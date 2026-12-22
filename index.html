@@ -136,7 +136,7 @@ function renderSummary(p,w){
  el("#week").onchange=ev=>{if(ev.target.value)renderSummary(p,monday(dateFrom(ev.target.value)))};
  el("#exportReport").onclick=()=>download("resumen-"+publishedPlans[p].name+"-"+w+".json",{type:"gym-report-v3",person:p,name:publishedPlans[p].name,week:w,sessions});
 }
-el("#homeButton").onclick=home;el("#summaryButton").onclick=summary;el("#workoutSummary").onclick=summary;el("#change").onclick=home;
+el("#summaryButton").onclick=summary;el("#workoutSummary").onclick=summary;el("#change").onclick=home;
 el("#reset").onclick=()=>el("#confirm").showModal();el("#cancel").onclick=()=>el("#confirm").close();
 el("#accept").onclick=()=>{delete records[recordKey(person,session.week,day)];save("gymSessionsV3",records);el("#confirm").close();index=part=0;loadSession();renderWorkout()};
 home();requestAnimationFrame(animate);
