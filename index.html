@@ -24,7 +24,7 @@ a{color:#c6ff67}.frames{background:radial-gradient(ellipse at center,#34463c,#19
 @media(max-width:560px){.profiles{grid-template-columns:1fr}.profile{padding:16px}}
 
 [hidden]{display:none!important}.profiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.profile{display:flex;align-items:center;gap:14px;text-align:left;background:#1a2425;color:#edf3ef;border:1px solid #43534b;border-radius:18px;padding:20px}.profile:hover{border-color:#c6ff67}.avatar{width:48px;height:48px;display:grid;place-items:center;background:#c6ff67;color:#172213;border-radius:13px;font-size:24px;font-weight:750}.profile strong,.profile small{display:block}.profile small,.muted{color:#a5b5af}.arrow{margin-left:auto;color:#c6ff67}.actions,.fields{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0;align-items:end}.fields>label{flex:1;min-width:120px}label{display:block;color:#c5d3cb;font-size:14px;margin:8px 0}input,select,textarea{display:block;width:100%;margin-top:5px;background:#111a1b;color:#edf3ef;border:1px solid #465549;border-radius:8px;padding:9px;font:inherit}.editRow{background:#1a2425;border:1px solid #33423e;border-radius:15px;padding:16px;margin:12px 0}.reportRow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #33423e}.summaryStats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}.summaryStats div{background:#26352d;border-radius:12px;padding:12px}.summaryStats strong,.summaryStats small{display:block}.summaryStats strong{font-size:22px;color:#c6ff67}.summaryStats small{color:#a5b5af}.fileLabel{display:inline-block;cursor:pointer}.fileLabel input{font-size:12px;max-width:260px}#notice,#message{position:fixed;bottom:16px;right:16px;background:#c6ff67;color:#172213;padding:12px;border-radius:10px;z-index:5}.days{grid-template-columns:repeat(3,1fr)}.hero h1{font-size:clamp(30px,4vw,48px)}@media(max-width:560px){.profiles{grid-template-columns:1fr}.summaryStats{grid-template-columns:repeat(2,1fr)}}
-</style>
+.logTitle{font-size:14px;font-weight:700;margin:18px 0 8px}.logCard{border:1px solid #465549;border-radius:12px;margin:7px 0;padding:10px 12px;background:#202c28}.logCard summary,.summaryLog summary{cursor:pointer;color:#c6ff67;font-weight:650}.logFields{display:grid;grid-template-columns:minmax(90px,1fr) auto minmax(100px,1fr);gap:10px;align-items:center}.kgValue{color:#c6ff67;font-size:13px;white-space:nowrap}.logMove strong{display:block;margin-top:8px}.summaryLog{margin:6px 0 12px;font-size:13px}.logSummary{padding:5px 0;color:#c5d3cb}@media(max-width:520px){.logFields{grid-template-columns:1fr 1fr}.kgValue{grid-column:1/-1;grid-row:2}}</style>
 </head>
 <body><main class="shell">
 <header class="top"><div class="brand"><span class="logo">▰</span> Mi rutina</div><button class="plain" id="summaryButton">Resumen semanal</button></header>
@@ -51,6 +51,43 @@ function dateFrom(s){let [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,
 function monday(d=new Date()){let x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return dateKey(x)}
 function download(name,obj){let url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));let a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 let records=read("gymSessionsV3",{}),person=null,day=1,index=0,part=0,session=null,screen="home",week=monday(),phase=0,last=0,frame="";
+let activeLog=0;
+function movements(e){
+ let reps=String(e.reps).split(/\s*\/\s*/);
+ return (e.parts?.length?e.parts:[{label:e.name}]).map((p,i)=>({label:p.label,planned:reps[i]||reps[0]}));
+}
+function kg(lb){return (Number(lb)*0.45359237).toLocaleString("es-UY",{maximumFractionDigits:2})}
+function logFor(e,n,defaults=false){
+ e.logs??=[];e.logs[n]??={weights:[],reps:[]};
+ let l=e.logs[n];l.weights??=[];l.reps??=[];
+ if(defaults)movements(e).forEach((m,j)=>{if(l.reps[j]==null||l.reps[j]==="")l.reps[j]=String(m.planned).match(/\d+/)?.[0]||""});
+ return l;
+}
+function logFields(e){
+ return '<div class="logTitle">Peso y repeticiones por serie</div>'+e.checks.map((done,n)=>{
+ let l=e.logs?.[n]||{},label=n<e.sets?"Serie "+(n+1):"Extra "+(n-e.sets+1);
+ return '<details class="logCard" name="seriesLog" data-log="'+n+'" '+(n===activeLog?"open":"")+'><summary>'+label+(done?" · realizada":"")+'</summary>'+
+ movements(e).map((m,j)=>{let w=l.weights?.[j]??"",r=l.reps?.[j]??"";
+ return '<div class="logMove">'+(e.parts?.length?'<strong>'+h(m.label)+'</strong>':"")+
+ '<div class="logFields"><label>Peso (lb)<input type="number" inputmode="decimal" min="0" step="any" data-weight="'+n+'" data-move="'+j+'" value="'+h(w)+'" placeholder="Ej. 10"></label>'+
+ '<span class="kgValue" id="kg-'+n+'-'+j+'">'+(w!==""?h(w)+' lb ('+kg(w)+' kg)':"— kg")+'</span>'+
+ '<label>Repeticiones reales<input type="number" inputmode="numeric" min="0" step="1" data-reps="'+n+'" data-move="'+j+'" value="'+h(r)+'" placeholder="'+h(String(m.planned).match(/\d+/)?.[0]||"Reps")+'"></label></div></div>'
+ }).join("")+'</details>'
+ }).join("");
+}
+function logSummary(e){
+ let rows=e.checks.map((done,n)=>{
+  let l=e.logs?.[n];if(!done||!l)return "";
+  let values=movements(e).map((m,j)=>{
+   let w=l.weights?.[j],r=l.reps?.[j],parts=[];
+   if(w!==undefined&&w!==null&&w!=="")parts.push(h(w)+" lb ("+kg(w)+" kg)");
+   if(r!==undefined&&r!==null&&r!=="")parts.push(h(r)+" reps");
+   return parts.length?(e.parts?.length?h(m.label)+": ":"")+parts.join(" · "):"";
+  }).filter(Boolean);
+  return values.length?'<div class="logSummary">'+(n<e.sets?"Serie "+(n+1):"Extra "+(n-e.sets+1))+' · '+values.join(" / ")+'</div>':"";
+ }).join("");
+ return rows?'<details class="summaryLog"><summary>Ver pesos y repeticiones</summary>'+rows+'</details>':"";
+}
 const recordKey=(p,w,d)=>p+"|"+w+"|"+d;
 function migrate(){
  if(read("gymMigratedV3",false))return;
@@ -93,12 +130,12 @@ function progress(){
 }
 function renderWorkout(){
  el("#days").innerHTML=days.map(d=>'<button class="day '+(day===d?"active":"")+'" data-day="'+d+'">'+labels[d]+'</button>').join("");
- document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{day=+b.dataset.day;index=part=0;loadSession();renderWorkout()});
+ document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{day=+b.dataset.day;index=part=activeLog=0;loadSession();renderWorkout()});
  progress();renderList();detail();
 }
 function renderList(){
  el("#items").innerHTML=session.exercises.map((e,i)=>'<button class="item '+(i===index?"selected":"")+'" data-i="'+i+'"><span class="num">'+String(i+1).padStart(2,"0")+'</span><span><b>'+h(e.name)+'</b><small>'+e.sets+' × '+h(e.reps)+' · '+e.checks.filter(Boolean).length+' hechas</small></span></button>').join("");
- document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{index=+b.dataset.i;part=0;renderList();detail();if(innerWidth<=700)el("#detail").scrollIntoView({behavior:"smooth"})});
+ document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{index=+b.dataset.i;part=activeLog=0;renderList();detail();if(innerWidth<=700)el("#detail").scrollIntoView({behavior:"smooth"})});
 }
 function detail(){
  let e=session.exercises[index];if(!e){el("#detail").innerHTML='<p class="muted">No hay ejercicios para este día.</p>';return}
@@ -106,14 +143,17 @@ function detail(){
  (e.parts?.length?'<div class="checks">'+e.parts.map((p,i)=>'<button class="plain" data-part="'+i+'" aria-pressed="'+(part===i)+'">'+h(p.label)+'</button>').join("")+'</div>':"")+
  '<div class="visual"><div class="frames"><img id="drawing" alt="Demostración"><div id="poses" class="posePair" hidden>'+curlPoses.map((s,i)=>'<figure><img src="'+s+'" alt="Posición '+(i+1)+'"><figcaption>Posición '+(i+1)+'</figcaption></figure>').join("")+'</div></div><div class="vbar"><span>Demostración ilustrada</span><button class="plain" id="pause">Pausar</button></div></div>'+
  '<div class="section">Cómo hacerlo</div><ol class="steps">'+e.steps.map(s=>'<li>'+h(s)+'</li>').join("")+'</ol>'+
- '<div class="sets"><div class="section">Series realizadas</div><div class="checks">'+e.checks.map((v,n)=>'<button class="check '+(v?"done":"")+'" data-set="'+n+'">'+(v?"✓ ":"")+(n<e.sets?"Serie "+(n+1):"Extra "+(n-e.sets+1))+'</button>').join("")+'</div><div class="actions"><button class="plain" id="add">+ Hice una serie extra</button>'+(e.checks.length>e.sets?'<button class="plain" id="remove">Quitar última extra</button>':"")+'</div></div>'+
+ '<div class="sets"><div class="section">Series realizadas</div><div class="checks">'+e.checks.map((v,n)=>'<button class="check '+(v?"done":"")+'" data-set="'+n+'">'+(v?"✓ ":"")+(n<e.sets?"Serie "+(n+1):"Extra "+(n-e.sets+1))+'</button>').join("")+'</div><div class="actions"><button class="plain" id="add">+ Hice una serie extra</button>'+(e.checks.length>e.sets?'<button class="plain" id="remove">Quitar última extra</button>':"")+'</div>'+logFields(e)+'</div>'+
  '<div class="foot"><button class="plain" id="prev" '+(index===0?"disabled":"")+'>Anterior</button><button class="next" id="next">Siguiente →</button></div>';
  document.querySelectorAll("[data-part]").forEach(b=>b.onclick=()=>{part=+b.dataset.part;detail()});
- document.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{let n=+b.dataset.set;e.checks[n]=!e.checks[n];persist();progress();renderList();detail()});
- el("#add").onclick=()=>{e.checks.push(true);persist();progress();renderList();detail()};
- if(el("#remove"))el("#remove").onclick=()=>{e.checks.pop();persist();progress();renderList();detail()};
- el("#prev").onclick=()=>{if(index>0){index--;part=0;renderList();detail()}};
- el("#next").onclick=()=>{index=(index+1)%session.exercises.length;part=0;renderList();detail()};
+ document.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{let n=+b.dataset.set;activeLog=n;e.checks[n]=!e.checks[n];if(e.checks[n])logFor(e,n,true);persist();progress();renderList();detail()});
+ document.querySelectorAll("[data-log]").forEach(d=>d.ontoggle=()=>{if(d.open)activeLog=+d.dataset.log});
+ document.querySelectorAll("[data-weight]").forEach(b=>b.oninput=()=>{let n=+b.dataset.weight,j=+b.dataset.move;if(!b.validity.valid)return;logFor(e,n).weights[j]=b.value;el("#kg-"+n+"-"+j).textContent=b.value===""?"— kg":b.value+" lb ("+kg(b.value)+" kg)";persist()});
+ document.querySelectorAll("[data-reps]").forEach(b=>b.oninput=()=>{if(!b.validity.valid)return;logFor(e,+b.dataset.reps).reps[+b.dataset.move]=b.value;persist()});
+ el("#add").onclick=()=>{e.checks.push(true);activeLog=e.checks.length-1;logFor(e,activeLog,true);persist();progress();renderList();detail()};
+ if(el("#remove"))el("#remove").onclick=()=>{e.checks.pop();if(e.logs)e.logs.pop();activeLog=0;persist();progress();renderList();detail()};
+ el("#prev").onclick=()=>{if(index>0){index--;part=activeLog=0;renderList();detail()}};
+ el("#next").onclick=()=>{index=(index+1)%session.exercises.length;part=activeLog=0;renderList();detail()};
  el("#pause").onclick=()=>{paused=!paused;el("#pause").textContent=paused?"Reproducir":"Pausar"};
  el("#pause").textContent=paused?"Reproducir":"Pausar";frame="";draw();
 }
@@ -136,7 +176,7 @@ function renderSummary(p,w){
  el("#summary").innerHTML='<div class="prow"><h2>Resumen semanal</h2><button class="plain" id="summaryBack">Volver</button></div>'+
  '<div class="fields"><label>Perfil <select id="summaryPerson">'+Object.entries(publishedPlans).map(([id,x])=>'<option value="'+h(id)+'" '+(id===p?"selected":"")+'>'+h(x.name)+'</option>').join("")+'</select></label><label>Semana <input type="date" id="week" value="'+w+'"></label></div>'+
  '<div class="summaryStats"><div><strong>'+sessions.length+'</strong><small>Sesiones</small></div><div><strong>'+(t.done+t.extra)+'</strong><small>Completadas</small></div><div><strong>'+t.expected+'</strong><small>Esperadas</small></div><div><strong>+'+t.extra+'</strong><small>Extra</small></div></div>'+
- (sessions.length?sessions.map(s=>'<article class="editRow"><h3>'+labels[s.day]+'</h3>'+s.exercises.map(e=>{let a=stats([e]);return '<div class="reportRow"><span>'+h(e.name)+'</span><strong>'+a.done+'/'+a.expected+(a.extra?" +"+a.extra+" extra":"")+'</strong></div>'}).join("")+'</article>').join(""):'<p class="muted">No hay sesiones registradas esta semana.</p>')+
+ (sessions.length?sessions.map(s=>'<article class="editRow"><h3>'+labels[s.day]+'</h3>'+s.exercises.map(e=>{let a=stats([e]);return '<div class="reportRow"><span>'+h(e.name)+'</span><strong>'+a.done+'/'+a.expected+(a.extra?" +"+a.extra+" extra":"")+'</strong></div>'+logSummary(e)}).join("")+'</article>').join(""):'<p class="muted">No hay sesiones registradas esta semana.</p>')+
  '<button class="next" id="exportReport" '+(sessions.length?"":"disabled")+'>Exportar informe para el profe</button><p class="note">El informe se descarga como archivo para compartirlo con el profe.</p>';
  el("#summaryBack").onclick=goHome;el("#summaryPerson").onchange=ev=>renderSummary(ev.target.value,w);
  el("#week").onchange=ev=>{if(ev.target.value)renderSummary(p,monday(dateFrom(ev.target.value)))};
