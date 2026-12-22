@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rutina de Vale</title></head>
+<body><p>Cargando rutina de Vale…</p>
+<script>
+fetch("../index.html").then(r=>{if(!r.ok)throw Error();return r.text()}).then(html=>{
+ const start="home();requestAnimationFrame(animate);";
+ const direct='home();document.querySelector(\'[data-person="valentina"]\').click();requestAnimationFrame(animate);';
+ if(!html.includes(start)){location.replace("../");return}
+ html=html.replace(start,direct);
+ document.open();document.write(html);document.close();
+}).catch(()=>{document.body.innerHTML='<p>No se pudo cargar la rutina. <a href="../">Abrir página principal</a></p>'});
+</script></body></html>
