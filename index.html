@@ -71,7 +71,13 @@ function view(s){screen=s;for(let id of ["home","workout","summary"])el("#"+id).
 function home(){
  person=null;session=null;view("home");el("#subtitle").textContent="Elige tu perfil para entrenar.";
  el("#home").innerHTML='<div class="section">Perfiles disponibles</div><div class="profiles">'+Object.entries(publishedPlans).map(([id,p])=>'<button class="profile" data-person="'+h(id)+'"><span class="avatar">'+h(p.name[0])+'</span><span><strong>'+h(p.name)+'</strong><small>Ver rutina</small></span><span class="arrow">→</span></button>').join("")+'</div>';
- document.querySelectorAll("[data-person]").forEach(b=>b.onclick=()=>{person=b.dataset.person;day=1;index=part=0;loadSession();view("workout");el("#subtitle").textContent="Rutina de "+publishedPlans[person].name;renderWorkout()});
+ document.querySelectorAll("[data-person]").forEach(b=>b.onclick=()=>{let p=b.dataset.person,slug=p==="roy"?"roy":p==="valentina"?"vale":null;
+ if(slug&&location.hostname==="rodrigotabeiraa.github.io"&&!location.pathname.endsWith("/"+slug+"/")){location.href="https://rodrigotabeiraa.github.io/Tu-entrenamiento/"+slug+"/";return}
+ person=p;day=1;index=part=0;loadSession();view("workout");el("#subtitle").textContent="Rutina de "+publishedPlans[person].name;renderWorkout()});
+}
+function goHome(){
+ if(location.hostname==="rodrigotabeiraa.github.io"&&/\/(roy|vale)\/$/.test(location.pathname)){location.href="https://rodrigotabeiraa.github.io/Tu-entrenamiento/";return}
+ home();
 }
 function loadSession(){
  let w=monday(),key=recordKey(person,w,day);
@@ -132,11 +138,11 @@ function renderSummary(p,w){
  '<div class="summaryStats"><div><strong>'+sessions.length+'</strong><small>Sesiones</small></div><div><strong>'+(t.done+t.extra)+'</strong><small>Completadas</small></div><div><strong>'+t.expected+'</strong><small>Esperadas</small></div><div><strong>+'+t.extra+'</strong><small>Extra</small></div></div>'+
  (sessions.length?sessions.map(s=>'<article class="editRow"><h3>'+labels[s.day]+'</h3>'+s.exercises.map(e=>{let a=stats([e]);return '<div class="reportRow"><span>'+h(e.name)+'</span><strong>'+a.done+'/'+a.expected+(a.extra?" +"+a.extra+" extra":"")+'</strong></div>'}).join("")+'</article>').join(""):'<p class="muted">No hay sesiones registradas esta semana.</p>')+
  '<button class="next" id="exportReport" '+(sessions.length?"":"disabled")+'>Exportar informe para el profe</button><p class="note">El informe se descarga como archivo para compartirlo con el profe.</p>';
- el("#summaryBack").onclick=home;el("#summaryPerson").onchange=ev=>renderSummary(ev.target.value,w);
+ el("#summaryBack").onclick=goHome;el("#summaryPerson").onchange=ev=>renderSummary(ev.target.value,w);
  el("#week").onchange=ev=>{if(ev.target.value)renderSummary(p,monday(dateFrom(ev.target.value)))};
  el("#exportReport").onclick=()=>download("resumen-"+publishedPlans[p].name+"-"+w+".json",{type:"gym-report-v3",person:p,name:publishedPlans[p].name,week:w,sessions});
 }
-el("#summaryButton").onclick=summary;el("#workoutSummary").onclick=summary;el("#change").onclick=home;
+el("#summaryButton").onclick=summary;el("#workoutSummary").onclick=summary;el("#change").onclick=goHome;
 el("#reset").onclick=()=>el("#confirm").showModal();el("#cancel").onclick=()=>el("#confirm").close();
 el("#accept").onclick=()=>{delete records[recordKey(person,session.week,day)];save("gymSessionsV3",records);el("#confirm").close();index=part=0;loadSession();renderWorkout()};
 home();requestAnimationFrame(animate);
