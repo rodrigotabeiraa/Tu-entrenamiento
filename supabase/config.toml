@@ -2,3 +2,6 @@ project_id = "sqfziboliplkftfwwfxk"
 
 [functions.gym-user-admin]
 verify_jwt = true
+
+[functions.gym-sign-in]
+verify_jwt = false
