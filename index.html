@@ -259,7 +259,7 @@ function profileCode(p){
  let n=String(p?.display_name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
  if(n.startsWith("roy"))return "roy";
  if(n.startsWith("vale"))return "valentina";
- return null;
+ return p?.id?"user-"+p.id:null;
 }
 function authMessage(message,bad=false){let out=el("#authMessage");if(out){out.textContent=message||"";out.style.color=bad?"#ff5968":""}}
 function setCloudStatus(message,bad=false){let out=el("#cloudStatus");if(out){out.textContent=message||"";out.style.color=bad?"#ff5968":""}}
@@ -294,11 +294,11 @@ async function activateAuth(user){
  let {data,error}=await gymSupabase.from("gym_profiles").select("id,display_name,role").eq("id",user.id).single();
  if(error||!data){authUser=null;authMessage("No aparece el perfil de GYM MOTI. Revisa que el usuario se haya creado después de instalar las tablas.",true);return}
  authProfile=data;person=profileCode(data);
- if(data.role==="athlete"&&!person){authUser=null;authMessage("Este usuario todavía no está asociado a Roy o Vale. Avísale al profe.",true);return}
  if(data.role==="athlete"){
   let {data:routine,error:routineError}=await gymSupabase.from("gym_routines").select("plan").eq("profile_id",user.id).maybeSingle();
   if(routineError)throw routineError;
   if(routine?.plan?.days)publishedPlans[person]=routine.plan;
+  else if(!publishedPlans[person])publishedPlans[person]={name:data.display_name,days:{1:[],3:[],5:[]}};
   await loadCloudSessions();
   el("#summaryButton").hidden=false;
  } else {
@@ -311,11 +311,11 @@ async function activateAuth(user){
   return;
  }
  el("#subtitle").textContent="Rutina de "+publishedPlans[person].name;
- let expectedPath=person==="roy"?"roy":"vale";
- if(location.hostname==="rodrigotabeiraa.github.io"&&!location.pathname.endsWith("/"+expectedPath+"/")){
+ let expectedPath=person==="roy"?"roy":person==="valentina"?"vale":null;
+ if(expectedPath&&location.hostname==="rodrigotabeiraa.github.io"&&!location.pathname.endsWith("/"+expectedPath+"/")){
   location.href="https://rodrigotabeiraa.github.io/Tu-entrenamiento/"+expectedPath+"/";return
  }
- if(location.pathname.endsWith("/"+expectedPath+"/")){
+ if(expectedPath&&location.pathname.endsWith("/"+expectedPath+"/")){
   day=1;index=part=0;loadSession();view("workout");renderWorkout();
  }else{
   el("#home").innerHTML='<div class="section">Tu perfil</div><div class="profiles"><button class="profile" data-person="'+h(person)+'"><span class="avatar">'+h(publishedPlans[person].name[0])+'</span><span><strong>'+h(publishedPlans[person].name)+'</strong><small>Ver mi rutina</small></span><span class="arrow">→</span></button></div>';
