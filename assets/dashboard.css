@@ -66,6 +66,57 @@
 }
 .dashboard fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .dashboard button { min-height: 44px; }
+.athlete-profile [hidden] { display: none !important; }
+.athlete-nav {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 5px;
+  padding: 5px;
+  background: #171519;
+  border: 1px solid #39323a;
+  border-radius: 14px;
+}
+.athlete-nav button {
+  min-width: 0;
+  padding: 7px 4px;
+  background: transparent;
+  color: #dfd8e1;
+  border: 0;
+  border-radius: 9px;
+  font-size: clamp(12px,2.9vw,15px);
+  font-weight: 650;
+  line-height: 1.25;
+}
+.athlete-nav button:hover { background:#29222a;color:#fff; }
+.athlete-nav button[aria-pressed="true"] {
+  background: #43242e;
+  color: #ffc5ce;
+  box-shadow: inset 0 -2px #ff6578;
+}
+.account-identity { display:grid;gap:10px;margin:14px 0 0; }
+.account-identity div { padding:10px 12px;border-radius:10px;background:#231f25; }
+.account-identity dd { font-size:16px;overflow-wrap:anywhere; }
+.account-password-form { display:grid;gap:12px;margin-top:16px; }
+.account-password-form p { margin:0; }
+.account-password-field { position:relative;margin-top:5px; }
+.account-password-field input { margin:0;padding-right:78px; }
+.account-password-field button {
+  position:absolute;
+  top:2px;
+  right:2px;
+  margin:0;
+  min-height:42px;
+  min-width:50px;
+  padding:5px 7px;
+  color:#ffc5ce;
+  background:#211b22;
+  border-color:transparent;
+  font-size:13px;
+}
+.account-password-field button:focus-visible { outline-offset:-2px; }
+.account-password-code { display:grid;gap:8px;justify-items:start; }
+.account-password-actions { display:grid;gap:8px;justify-items:start; }
+.account-password-actions .account-error { color:#ff9aa7; }
 .dashboard .dash-choice { text-align: left; padding: 14px; }
 .dashboard .dash-choice strong, .dashboard .dash-choice small { display: block; }
 .dashboard .dash-choice small { color: #d2d2d7; margin-top: 4px; }
@@ -102,4 +153,8 @@
 }
 @media (max-width: 360px) {
   .dashboard .dash-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .athlete-profile .dash-welcome .next { width:100%; }
+  .account-password-actions .next { width:100%; }
 }

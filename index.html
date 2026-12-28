@@ -4,11 +4,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GYM MOTI · Gimnasio</title>
 <script src="assets/account-login.js"></script>
-<link rel="stylesheet" href="assets/dashboard.css?v=20261228-measurements">
+<link rel="stylesheet" href="assets/dashboard.css?v=20261228-profile">
 <script src="assets/training-attendance.js"></script>
 <script src="assets/body-measurements.js"></script>
 <script src="assets/exercise-catalog.js?v=20261228-extra-dialog"></script>
-<script src="assets/athlete-dashboard.js?v=20261228-extras"></script>
+<script src="assets/athlete-dashboard.js?v=20261228-profile"></script>
 <style>
   #openExtraExercise{width:100%;min-height:44px;margin-bottom:12px}
   .session-active #pageIntro { margin:14px 0; }
@@ -185,6 +185,22 @@ function createGymClient(projectUrl, publishableKey) {
     saveSession(asSession(result.data));
     return session;
   }
+  async function authenticatedAuthRequest(path, method, body) {
+    try {
+      const current = await ensureFreshSession();
+      if (!current?.access_token) return {error:{code:"session_not_found"}};
+      const response = await fetch(base + "/auth/v1/" + path,{
+        method,
+        headers:{apikey:publishableKey,Authorization:"Bearer "+current.access_token,"Content-Type":"application/json"},
+        ...(body ? {body:JSON.stringify(body)} : {})
+      });
+      const payload = await response.json().catch(()=>null);
+      if (!response.ok) return {error:{code:payload?.code || payload?.error_code,status:response.status}};
+      return {data:payload,error:null};
+    } catch {
+      return {error:{code:"network_error"}};
+    }
+  }
   const auth = {
     async signInWithPassword({ identifier, password }) {
       let result;
@@ -204,6 +220,18 @@ function createGymClient(projectUrl, publishableKey) {
     async getSession() {
       const current = await ensureFreshSession();
       return { data: { session: current }, error: null };
+    },
+    async changePassword({ currentPassword, newPassword, code }) {
+      const result = await authenticatedAuthRequest("user","PUT",{
+        current_password:currentPassword,password:newPassword,...(code ? {nonce:code} : {})
+      });
+      if (!result.error && result.data?.id && session?.user.id===result.data.id) {
+        saveSession({...session,user:result.data});
+      }
+      return result;
+    },
+    requestPasswordCode() {
+      return authenticatedAuthRequest("reauthenticate","GET");
     },
     async signOut() {
       const current = await ensureFreshSession();
@@ -456,9 +484,9 @@ async function initAuth(){
  try{
   const saved=JSON.parse(localStorage.getItem("gym-moti-remembered-login")||"null");
   const identifier=saved?.identifier||saved?.email;
-  if(identifier&&saved?.password){
+  if(identifier){
    el("#loginEmail").value=identifier;
-   el("#loginPassword").value=saved.password;
+   el("#loginPassword").value=saved.password||"";
    el("#rememberLogin").checked=true;
   }
  }catch{}
@@ -565,7 +593,7 @@ function home(){
  }
  person=profileCode(authProfile);
  el("#subtitle").textContent="";
- renderAthleteDashboard(el("#home"),authProfile,records,()=>{
+ renderAthleteDashboard(el("#home"),authProfile,authUser.email,records,()=>{
   day=1;index=part=0;loadSession();view("workout");
   el("#subtitle").textContent="Rutina de "+publishedPlans[person].name;
   renderWorkout();
