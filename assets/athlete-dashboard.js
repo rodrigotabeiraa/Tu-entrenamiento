@@ -9,10 +9,29 @@ const exerciseMuscles = {
 };
 
 function renderAthleteDashboard(root, profile, history, openRoutine) {
+  const athlete = profileCode(profile);
+  const today = dateKey(new Date());
+  const trainings = Object.values(history).filter(item =>
+    item.person === athlete && completedTraining(item)
+  );
+  const attendance = trainingAttendance(athlete,trainings,today);
+  const firstDate = attendance[0];
+  const trainingNumber = attendance.includes(today) ? attendance.length : attendance.length + 1;
+  const trainingLabel = attendance.includes(today) ? "Tu entrenamiento de hoy" : "Tu próximo entrenamiento";
+  const startLabel = firstDate
+    ? dateFrom(firstDate).toLocaleDateString("es-UY",{
+        weekday:"long", day:"numeric", month:"long", year:"numeric"
+      })
+    : "Aún no registrado";
+
   root.innerHTML = `
     <div class="dashboard">
       <section class="dash-card dash-welcome">
-        <div><h2>Bienvenido, ${h(profile.display_name)}</h2><p class="muted">Tu progreso de entrenamiento</p></div>
+        <div>
+          <h2>Bienvenido, ${h(profile.display_name)}</h2>
+          <p class="dash-training-number">${trainingLabel} <strong>n.º ${trainingNumber}</strong></p>
+          <p class="muted">Fecha de inicio: ${h(startLabel)} · ${attendance.length} ${attendance.length === 1 ? "día entrenado" : "días entrenados"}</p>
+        </div>
         <button class="next" type="button" data-open-routine>Ir a mi rutina →</button>
       </section>
       <section class="dash-card">
@@ -65,19 +84,14 @@ function renderAthleteDashboard(root, profile, history, openRoutine) {
   const groups = [...new Set(Object.values(exerciseMuscles))].sort((a,b) => a.localeCompare(b,"es"));
   muscle.replaceChildren(new Option("Todos"), ...[...groups, "Otros"].map(group => new Option(group)));
 
-  const trainings = Object.values(history).filter(item =>
-    item.person === profileCode(profile) && Array.isArray(item.exercises) &&
-    item.exercises.some(exercise => exercise.checks?.some(Boolean))
-  );
-  const trainingDate = item => item.date || trainingSlotDate(item.week, item.day);
   const recentWeeks = [3,2,1,0].map(offset => {
     const start = dateFrom(monday());
     start.setDate(start.getDate() - 7 * offset);
     return dateKey(start);
   });
-  const weekCounts = recentWeeks.map(week => new Set(trainings.map(trainingDate).filter(date =>
-    date && monday(dateFrom(date)) === week
-  )).size);
+  const weekCounts = recentWeeks.map(week => attendance.filter(date =>
+    monday(dateFrom(date)) === week
+  ).length);
   find("[data-activity]").innerHTML = recentWeeks.map((week, index) =>
     dashboardBar(dateFrom(week).toLocaleDateString("es-UY",{day:"numeric",month:"short"}),
       weekCounts[index], 7, weekCounts[index] === 1 ? "1 día" : weekCounts[index] + " días")
@@ -85,7 +99,7 @@ function renderAthleteDashboard(root, profile, history, openRoutine) {
 
   function renderStats() {
     const start = period.value === "week" ? monday() : recentWeeks[0];
-    const selected = trainings.filter(item => period.value === "all" || trainingDate(item) >= start);
+    const selected = trainings.filter(item => period.value === "all" || recordedTrainingDate(item) >= start);
     const lifts = new Map();
     let series = 0;
     let repetitions = 0;
@@ -109,7 +123,7 @@ function renderAthleteDashboard(root, profile, history, openRoutine) {
         });
       }
     }
-    const dates = [...new Set(selected.map(trainingDate).filter(Boolean))].sort();
+    const dates = period.value === "all" ? attendance : attendance.filter(date => date >= start);
     const last = dates.at(-1);
     find("[data-stats]").innerHTML = [
       ["Días entrenados", dates.length], ["Series realizadas", series],
@@ -126,13 +140,6 @@ function renderAthleteDashboard(root, profile, history, openRoutine) {
   period.onchange = muscle.onchange = renderStats;
   renderStats();
   setupBodyMetrics(find("[data-body-form]"), profile.id);
-}
-
-function trainingSlotDate(week, day) {
-  if (!week || ![1,3,5].includes(Number(day))) return "";
-  const date = dateFrom(week);
-  date.setDate(date.getDate() + Number(day) - 1);
-  return dateKey(date);
 }
 
 function dashboardBar(label, value, max, display) {

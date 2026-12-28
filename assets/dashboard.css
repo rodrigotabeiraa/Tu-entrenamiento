@@ -20,6 +20,8 @@
 }
 .dashboard h2, .dashboard h3 { margin: 0 0 8px; }
 .dashboard h2 { overflow-wrap: anywhere; font-size: clamp(25px, 4vw, 36px); }
+.dashboard .dash-training-number { margin: 8px 0 4px; font-size: clamp(18px, 3.5vw, 24px); }
+.dashboard .dash-training-number strong { color: #ff8390; }
 .dashboard h3 { font-size: 19px; }
 .dashboard p { line-height: 1.45; }
 .dashboard .dash-stats, .dashboard .dash-actions {
