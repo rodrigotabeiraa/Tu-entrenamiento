@@ -1,0 +1,200 @@
+const exerciseMuscles = {
+  chest:"Pecho", fly:"Pecho", incline:"Pecho",
+  shoulder:"Hombros", lateral:"Hombros", upright:"Hombros",
+  row:"Espalda", rowProne:"Espalda", pulldown:"Espalda",
+  curl:"Bíceps", curlDumbbell:"Bíceps", dumbCurl:"Bíceps",
+  triceps:"Tríceps", dip:"Tríceps",
+  legpress:"Cuádriceps", quad:"Cuádriceps", goblet:"Cuádriceps", lunge:"Cuádriceps",
+  legcurl:"Isquiotibiales", calf:"Pantorrillas", abductor:"Abductores", adductor:"Aductores"
+};
+
+function renderAthleteDashboard(root, profile, history, openRoutine) {
+  root.innerHTML = `
+    <div class="dashboard">
+      <section class="dash-card dash-welcome">
+        <div><h2>Bienvenido, ${h(profile.display_name)}</h2><p class="muted">Tu progreso de entrenamiento</p></div>
+        <button class="next" type="button" data-open-routine>Ir a mi rutina →</button>
+      </section>
+      <section class="dash-card">
+        <h3>Actividad de las últimas 4 semanas</h3>
+        <ul class="dash-bars" data-activity></ul>
+      </section>
+      <div class="dash-columns">
+        <section class="dash-card">
+          <h3>Entrenamientos y cargas</h3>
+          <div class="dash-fields">
+            <label>Período<select data-period>
+              <option value="week">Esta semana</option>
+              <option value="month" selected>Últimas 4 semanas</option>
+              <option value="all">Todo el historial</option>
+            </select></label>
+            <label>Grupo muscular<select data-muscle></select></label>
+          </div>
+          <dl class="dash-stats" data-stats></dl>
+          <p class="muted dash-caption">Mayor peso registrado por ejercicio en series realizadas. Cada ejercicio se agrupa por su músculo principal.</p>
+          <ul class="dash-bars" data-lifts></ul>
+          <p class="muted" data-no-lifts hidden>Aún no hay cargas registradas para esta selección.</p>
+        </section>
+        <section class="dash-card">
+          <h3>Mis datos corporales</h3>
+          <form data-body-form>
+            <fieldset>
+              <div class="dash-fields">
+                <label>Peso (kg)<input name="weight_kg" type="number" inputmode="decimal" min="1" max="500" step="0.1" required></label>
+                <label>Altura (cm)<input name="height_cm" type="number" inputmode="decimal" min="30" max="300" step="0.1" required></label>
+                <label>Edad (años)<input name="age" type="number" inputmode="numeric" min="1" max="120"></label>
+                <label>Sexo<select name="sex">
+                  <option value="">Prefiero no indicar</option><option value="female">Femenino</option>
+                  <option value="male">Masculino</option><option value="other">Otro</option>
+                </select></label>
+              </div>
+              <button type="submit" class="plain">Guardar datos</button>
+            </fieldset>
+            <p class="dash-result"><strong data-bmi>IMC —</strong></p>
+            <p class="muted dash-caption">Índice de masa corporal = peso (kg) ÷ altura (m)².</p>
+            <p class="muted dash-caption" role="status" data-body-status></p>
+          </form>
+        </section>
+      </div>
+    </div>`;
+
+  const find = selector => root.querySelector(selector);
+  find("[data-open-routine]").onclick = openRoutine;
+  const period = find("[data-period]");
+  const muscle = find("[data-muscle]");
+  const groups = [...new Set(Object.values(exerciseMuscles))].sort((a,b) => a.localeCompare(b,"es"));
+  muscle.replaceChildren(new Option("Todos"), ...[...groups, "Otros"].map(group => new Option(group)));
+
+  const trainings = Object.values(history).filter(item =>
+    item.person === profileCode(profile) && Array.isArray(item.exercises) &&
+    item.exercises.some(exercise => exercise.checks?.some(Boolean))
+  );
+  const trainingDate = item => item.date || trainingSlotDate(item.week, item.day);
+  const recentWeeks = [3,2,1,0].map(offset => {
+    const start = dateFrom(monday());
+    start.setDate(start.getDate() - 7 * offset);
+    return dateKey(start);
+  });
+  const weekCounts = recentWeeks.map(week => new Set(trainings.map(trainingDate).filter(date =>
+    date && monday(dateFrom(date)) === week
+  )).size);
+  find("[data-activity]").innerHTML = recentWeeks.map((week, index) =>
+    dashboardBar(dateFrom(week).toLocaleDateString("es-UY",{day:"numeric",month:"short"}),
+      weekCounts[index], 7, weekCounts[index] === 1 ? "1 día" : weekCounts[index] + " días")
+  ).join("");
+
+  function renderStats() {
+    const start = period.value === "week" ? monday() : recentWeeks[0];
+    const selected = trainings.filter(item => period.value === "all" || trainingDate(item) >= start);
+    const lifts = new Map();
+    let series = 0;
+    let repetitions = 0;
+    for (const training of selected) {
+      for (const exercise of training.exercises) {
+        const moves = movements(exercise);
+        (exercise.checks || []).forEach((done, set) => {
+          if (!done) return;
+          series++;
+          moves.forEach((move, index) => {
+            const entry = exercise.logs?.[set]?.reps?.[index];
+            if (entry !== "" && entry != null && Number.isFinite(Number(entry))) repetitions += Number(entry);
+            const kind = exercise.parts?.[index]?.kind || exercise.kind;
+            const group = exerciseMuscles[kind] || "Otros";
+            const value = weightValue(exercise, set, index);
+            if (value === "" || !Number.isFinite(Number(value)) || Number(value) < 0) return;
+            const key = JSON.stringify([group,move.label]);
+            const best = lifts.get(key);
+            if (!best || Number(value) > best.weight) lifts.set(key,{group,name:move.label,weight:Number(value)});
+          });
+        });
+      }
+    }
+    const dates = [...new Set(selected.map(trainingDate).filter(Boolean))].sort();
+    const last = dates.at(-1);
+    find("[data-stats]").innerHTML = [
+      ["Días entrenados", dates.length], ["Series realizadas", series],
+      ["Reps. registradas", repetitions], ["Último entrenamiento", last ? dateFrom(last).toLocaleDateString("es-UY",{day:"numeric",month:"short"}) : "—"]
+    ].map(([label,value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("");
+    const visible = [...lifts.values()].filter(lift => muscle.selectedIndex === 0 || lift.group === muscle.value)
+      .sort((a,b) => b.weight - a.weight);
+    const ceiling = Math.max(1, ...visible.map(lift => lift.weight));
+    find("[data-lifts]").innerHTML = visible.map(lift =>
+      dashboardBar(lift.name, lift.weight, ceiling, lift.weight + " lb · " + kg(lift.weight) + " kg")
+    ).join("");
+    find("[data-no-lifts]").hidden = visible.length > 0;
+  }
+  period.onchange = muscle.onchange = renderStats;
+  renderStats();
+  setupBodyMetrics(find("[data-body-form]"), profile.id);
+}
+
+function trainingSlotDate(week, day) {
+  if (!week || ![1,3,5].includes(Number(day))) return "";
+  const date = dateFrom(week);
+  date.setDate(date.getDate() + Number(day) - 1);
+  return dateKey(date);
+}
+
+function dashboardBar(label, value, max, display) {
+  return `<li><div class="dash-bar-label"><span>${h(label)}</span><strong>${h(display)}</strong></div>
+    <meter min="0" max="${max}" value="${value}" aria-label="${h(label + ": " + display)}"></meter></li>`;
+}
+
+async function setupBodyMetrics(form, profileId) {
+  const key = "gym-body-metrics-" + profileId;
+  const fields = ["weight_kg","height_cm","age","sex"];
+  const status = form.querySelector("[data-body-status]");
+  const controls = form.querySelector("fieldset");
+  const output = form.querySelector("[data-bmi]");
+  const local = read(key,null);
+  function fill(values) {
+    for (const field of fields) form.elements[field].value = values?.[field] ?? "";
+    updateBMI();
+  }
+  function updateBMI() {
+    const weight = form.elements.weight_kg;
+    const height = form.elements.height_cm;
+    const valid = weight.validity.valid && height.validity.valid && weight.value && height.value;
+    const bmi = valid ? Number(weight.value) / ((Number(height.value) / 100) ** 2) : null;
+    output.textContent = "IMC " + (bmi == null ? "—" : bmi.toLocaleString("es-UY",{maximumFractionDigits:1}));
+  }
+  form.oninput = updateBMI;
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const values = { profile_id:profileId, updated_at:new Date().toISOString() };
+    for (const field of fields) {
+      const value = form.elements[field].value;
+      values[field] = value === "" ? null : field === "sex" ? value : Number(value);
+    }
+    controls.disabled = true;
+    status.textContent = "Guardando…";
+    try {
+      const {error} = await gymSupabase.from("gym_body_metrics").upsert(values,{onConflict:"profile_id"});
+      if (error) {
+        localStorage.setItem(key,JSON.stringify(values));
+        status.textContent = "Datos guardados en este dispositivo. Puedes volver a guardarlos para sincronizar.";
+      } else {
+        status.textContent = "Datos guardados en tu cuenta.";
+        try { localStorage.removeItem(key); } catch {}
+      }
+    } catch {
+      status.textContent = "No se pudieron guardar los datos.";
+    } finally {
+      controls.disabled = false;
+    }
+  };
+  fill(local);
+  controls.disabled = true;
+  try {
+    const {data,error} = await gymSupabase.from("gym_body_metrics")
+      .select("weight_kg,height_cm,age,sex,updated_at").eq("profile_id",profileId).maybeSingle();
+    if (data && (!local || Date.parse(data.updated_at) >= Date.parse(local.updated_at))) fill(data);
+    else if (local) status.textContent = "Datos pendientes de sincronizar.";
+    else if (error) status.textContent = "Puedes guardar tus datos en este dispositivo.";
+  } catch {
+    status.textContent = "Puedes guardar tus datos en este dispositivo.";
+  } finally {
+    controls.disabled = false;
+    updateBMI();
+  }
+}
