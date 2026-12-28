@@ -1,0 +1,65 @@
+.coach-nav {
+  position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;margin:0 0 18px;padding:5px;background:#18161a;border:1px solid #39323a;border-radius:14px;
+}
+.coach-nav button {
+  min-width:0;min-height:44px;padding:6px;border:0;border-radius:9px;
+  background:transparent;color:#dfd9e1;font-size:clamp(12px,2.5vw,15px);font-weight:650;line-height:1.2;
+}
+.coach-nav button:hover { background:#2b242e;color:white; }
+.coach-nav button[aria-current="page"] { background:#43242e;color:#ffc5ce;box-shadow:inset 0 -2px #ff6578; }
+.coach-heading { display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px; }
+.coach-heading p { margin:0; }
+.coach-heading:focus { outline:none; }
+.coach-toolbar,.coach-athlete-actions { display:flex;flex-wrap:wrap;align-items:center;gap:8px; }
+.coach-directory-list { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px; }
+.coach-athlete-card { display:grid;gap:14px;align-content:start; }
+.coach-athlete-identity { display:flex;align-items:center;gap:12px;min-width:0; }
+.coach-athlete-identity h3 { margin:0;overflow-wrap:anywhere; }
+.coach-athlete-identity p { margin:4px 0 0;font-size:13px; }
+.coach-athlete-avatar {
+  display:grid;place-items:center;flex:none;width:43px;height:43px;border-radius:13px;
+  background:#38242d;color:#ff9aaa;font-size:17px;font-weight:750;
+}
+.coach-athlete-actions .plain { color:#e8dce3; }
+.coach-athlete-actions button { flex:1 1 auto;font-size:13px;line-height:1.25; }
+.coach-library { max-width:480px; }
+.coach-empty { margin:0;color:#d0c9d2; }
+.coach-plan-tools summary,.coach-exercise-fields summary { cursor:pointer;color:#f4a4b3; }
+.coach-plan-tools summary { width:max-content;max-width:100%;padding:5px 0; }
+.coach-plan-tools input { margin:0; }
+.coach-plan-tools .coach-export { margin:10px 0; }
+.coach-plan-header { background:linear-gradient(110deg,#2b1b22,#171719 80%); }
+.coach-plan-header .plain { margin-bottom:12px; }
+.coach-plan-header h2 { margin-bottom:4px; }
+.coach-plan-actions { display:flex;gap:8px;align-items:center;flex-wrap:wrap; }
+.coach-plan-actions label { flex:1 1 220px; }
+.coach-exercise-list { display:grid;gap:10px; }
+.coach-exercise-header { display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px; }
+.coach-exercise-name { display:flex;align-items:center;gap:9px;min-width:0;overflow-wrap:anywhere; }
+.coach-exercise-buttons { display:flex;flex-wrap:wrap;gap:5px; }
+.coach-exercise-buttons .plain { min-width:44px;min-height:44px; }
+.coach-exercise-fields[open] summary { margin-bottom:10px; }
+.coach-exercise-fields textarea {
+  display:block;width:100%;margin-top:5px;border:1px solid #55515b;border-radius:8px;
+  background:#101012;color:#f4f4f5;padding:9px;font:inherit;font-size:16px;
+}
+.coach-exercise-fields>label { margin-bottom:10px; }
+.coach-plan-save { display:flex;flex-wrap:wrap;gap:10px;align-items:center; }
+.coach-plan-save p { margin:0; }
+.coach-plan-day-button small { white-space:normal; }
+.coach-dialog {
+  color-scheme:dark;width:min(calc(100% - 24px),440px);max-width:none;padding:clamp(14px,4vw,22px);
+}
+.coach-dialog h2 { margin-top:0; }
+.coach-dialog label { display:block;margin:12px 0;color:#dedde1; }
+.coach-dialog input {
+  display:block;width:100%;min-height:44px;margin-top:5px;border:1px solid #55515b;border-radius:8px;
+  padding:8px;background:#101012;color:#f4f4f5;font:inherit;font-size:16px;
+}
+.coach-dialog button { min-height:44px; }
+@media(max-width:480px) {
+  .coach-heading { align-items:flex-start; }
+  .coach-plan-save,.coach-toolbar { align-items:stretch; }
+  .coach-toolbar button,.coach-plan-save button { flex:1 1 auto; }
+}

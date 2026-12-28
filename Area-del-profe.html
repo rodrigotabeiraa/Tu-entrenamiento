@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GYM MOTI · Gimnasio</title>
 <link rel="stylesheet" href="assets/dashboard.css?v=20261228-measurements">
+<link rel="stylesheet" href="assets/coach.css">
 <script src="assets/training-attendance.js"></script>
 <script src="assets/body-measurements.js"></script>
 <style>
@@ -40,12 +41,12 @@ a{color:#ff5968}.frames{background:radial-gradient(ellipse at center,#34262b,#14
 <section class="hero"><div class="tag">Prof. Matías Latorre</div><h1>Gestión de entrenamiento</h1><p>Rutinas e informes semanales.</p></section>
 <section id="teacherLogin" class="detail"><h2>Inicia sesión como profe</h2><form id="teacherLoginForm"><label>Correo electrónico<input id="teacherEmail" type="email" autocomplete="username" required></label><label>Contraseña<span class="passwordField"><input id="teacherPassword" type="password" autocomplete="current-password" required><button class="plain passwordToggle" id="toggleTeacherPassword" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span></label><button class="next" type="submit">Entrar</button><p class="note" id="teacherAuthMessage" role="status"></p></form></section>
 <div id="teacherUI" hidden>
-<nav class="actions" aria-label="Menú del profe"><button type="button" class="plain" data-section="overview">Inicio</button><button type="button" class="plain" data-section="plans">Usuarios y rutinas</button><button type="button" class="plain" data-section="reports">Resúmenes semanales</button></nav>
+<nav class="coach-nav" aria-label="Menú del profe"><button type="button" data-section="overview">Inicio</button><button type="button" data-section="plans">Atletas y rutinas</button><button type="button" data-section="reports">Resúmenes semanales</button></nav>
 <section id="teacherOverview" class="dashboard" hidden></section>
-<section id="planPanel"></section><section id="reportPanel" hidden></section><div id="message" hidden></div>
+<section id="planPanel" class="dashboard" hidden></section><section id="reportPanel" hidden></section><div id="message" role="status" hidden></div>
 <p class="note">Las rutinas y los resúmenes se guardan en Supabase.</p></div></main>
-<dialog id="newUserDialog"><h2>Crear usuario</h2><p class="muted">La cuenta tendrá acceso solo a su rutina.</p><form id="newUserForm"><label>Nombre<input id="newUserName" autocomplete="name" maxlength="60" required></label><label>Correo<input id="newUserEmail" type="email" autocomplete="email" required></label><label>Contraseña temporal<input id="newUserPassword" type="password" autocomplete="new-password" minlength="8" required></label><p class="note" id="newUserMessage" role="status"></p><div class="foot"><button class="plain" type="button" onclick="document.querySelector('#newUserDialog').close()">Cancelar</button><button class="next" type="submit">Crear cuenta</button></div></form></dialog>
-<dialog id="resetPasswordDialog"><h2>Restablecer contraseña</h2><p>Nueva contraseña temporal para <strong id="resetForName"></strong>.</p><form id="resetPasswordForm"><label>Nueva contraseña temporal<input id="resetPasswordValue" type="password" autocomplete="new-password" minlength="8" required></label><p class="note" id="resetPasswordMessage" role="status"></p><div class="foot"><button class="plain" type="button" onclick="document.querySelector('#resetPasswordDialog').close()">Cancelar</button><button class="next" type="submit">Guardar contraseña</button></div></form></dialog><script>
+<dialog id="newUserDialog" class="coach-dialog" aria-labelledby="newAthleteTitle"><h2 id="newAthleteTitle">Crear atleta</h2><p class="muted">La cuenta tendrá acceso a su propia rutina.</p><form id="newUserForm" class="coach-dialog-form"><label>Nombre<input id="newUserName" autocomplete="name" maxlength="60" required></label><label>Correo<input id="newUserEmail" type="email" autocomplete="email" required></label><label>Contraseña temporal<input id="newUserPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label><p class="note" id="newUserMessage" role="status"></p><div class="foot"><button class="plain" type="button" onclick="document.querySelector('#newUserDialog').close()">Cancelar</button><button class="next" type="submit">Crear cuenta</button></div></form></dialog>
+<dialog id="resetPasswordDialog" class="coach-dialog" aria-labelledby="resetAthleteTitle"><h2 id="resetAthleteTitle">Restablecer contraseña</h2><p>Nueva contraseña para <strong id="resetForName"></strong>.</p><form id="resetPasswordForm" class="coach-dialog-form"><label>Nueva contraseña<input id="resetPasswordValue" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="resetPasswordHint" required></label><p class="muted" id="resetPasswordHint">Usa al menos 8 caracteres y compártela en privado con el atleta.</p><p class="note" id="resetPasswordMessage" role="status"></p><div class="foot"><button class="plain" type="button" onclick="document.querySelector('#resetPasswordDialog').close()">Cancelar</button><button class="next" type="submit">Guardar contraseña</button></div></form></dialog><script>
 </script></script><script>const GYM_SUPABASE_URL="https://sqfziboliplkftfwwfxk.supabase.co";const GYM_SUPABASE_KEY="sb_publishable_JhwNpnlHPjwhuQqykb1aow_AD-nS-7z";
 function createGymClient(projectUrl, publishableKey) {
   const base = projectUrl.replace(/\/$/, "");
@@ -278,6 +279,8 @@ function read(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{retur
 function save(){try{localStorage.setItem("teacherPlansV3",JSON.stringify(plans));localStorage.setItem("teacherReportsV3",JSON.stringify(reports))}catch{message("No se pudo guardar en este navegador.")}}
 let plans=copy(initialPlans),reports=read("teacherReportsV3",[]),person=Object.keys(plans)[0],day=1,section="overview",teacherUser=null,teacherProfile=null,profileIds={};
 let reportFilter=null, teacherDataReady=false;
+let directoryQuery="";
+const dirtyPlans=new Set();
 function userKey(name,id){let s=String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();return s.startsWith("roy")?"roy":s.startsWith("vale")?"valentina":id?"user-"+id:null}
 function teacherAuthMessage(s,bad=false){el("#teacherAuthMessage").textContent=s;el("#teacherAuthMessage").style.color=bad?"#ff5968":""}
 async function loadCloudTeacherData(){
@@ -289,6 +292,7 @@ async function loadCloudTeacherData(){
   if(!plans[key])plans[key]={name:p.display_name,days:{1:[],3:[],5:[]}};
   let {data:routine,error:rErr}=await gymSupabase.from("gym_routines").select("plan").eq("profile_id",p.id).maybeSingle();
   if(rErr)throw rErr;
+  if(dirtyPlans.has(key))continue;
   if(routine?.plan)plans[key]=routine.plan;
   else if(initialPlans[key]){
    plans[key]=copy(initialPlans[key]);
@@ -323,9 +327,9 @@ async function loadCloudTeacherReports(){
  reports=[...grouped.values()].sort((a,b)=>b.week.localeCompare(a.week)||a.name.localeCompare(b.name));
  save();
 }
-async function saveCloudPlan(key){
- let profileId=profileIds[key];if(!profileId){message("No se encontró la cuenta de ese usuario en Supabase.");return false}
- let {error}=await gymSupabase.from("gym_routines").upsert({profile_id:profileId,plan:plans[key],updated_by:teacherUser.id},{onConflict:"profile_id"});
+async function saveCloudPlan(key,plan){
+ let profileId=profileIds[key];if(!profileId){message("No se encontró la cuenta de ese atleta en Supabase.");return false}
+ let {error}=await gymSupabase.from("gym_routines").upsert({profile_id:profileId,plan,updated_by:teacherUser.id},{onConflict:"profile_id"});
  if(error){message("No se pudieron sincronizar los cambios.");return false}
  save();return true;
 }
@@ -348,8 +352,8 @@ function chooseSection(s, filter=null){
  el("#planPanel").hidden=s!=="plans";
  el("#reportPanel").hidden=s!=="reports";
  document.querySelectorAll("[data-section]").forEach(button=>
-  button.setAttribute("aria-pressed",String(button.dataset.section===s)));
- if(s==="plans")renderPlan();
+  button.dataset.section===s?button.setAttribute("aria-current","page"):button.removeAttribute("aria-current"));
+ if(s==="plans")renderAthleteDirectory(true);
  else if(s==="reports"){renderReports();refreshTeacherReports()}
  else renderTeacherOverview();
 }
@@ -400,7 +404,7 @@ function renderTeacherOverview(){
     : '<p class="muted">No se pudo cargar el avance semanal.</p>'}
   </section>
   <div class="dash-actions">
-   <button class="plain dash-choice" type="button" data-open-plans><strong>Usuarios y rutinas →</strong><small>Administra cuentas y planes de entrenamiento.</small></button>
+   <button class="plain dash-choice" type="button" data-open-plans><strong>Atletas y rutinas →</strong><small>Administra cuentas y planes de entrenamiento.</small></button>
    <button class="plain dash-choice" type="button" data-open-all><strong>Historial de informes →</strong><small>Consulta semanas anteriores.</small></button>
   </div>`;
  overview.querySelector("[data-week-reports]").onclick=()=>chooseSection("reports",{week});
@@ -413,33 +417,250 @@ function renderTeacherOverview(){
   };
  });
 }
-function renderPlan(){
- let p=plans[person],ex=p.days[day];
- el("#planPanel").innerHTML='<div class="fields"><label>Usuario <select id="person">'+Object.entries(plans).map(([id,x])=>'<option value="'+h(id)+'" '+(id===person?"selected":"")+'>'+h(x.name)+'</option>').join("")+'</select></label><button class="plain" id="refreshCloud">Actualizar usuarios</button><button class="plain" id="createUser">+ Crear usuario</button><button class="plain" id="resetPassword" '+(profileIds[person]?"":"hidden")+'>Restablecer contraseña</button></div>'+
- '<div class="days">'+days.map(d=>'<button class="day '+(day===d?"active":"")+'" data-day="'+d+'">'+labels[d]+'</button>').join("")+'</div>'+
- '<div class="section">Rutina de '+h(p.name)+' · '+labels[day]+'</div>'+
- '<div class="fields"><label>Agregar desde el catálogo <select id="catalogue">'+catalogue.map((e,i)=>'<option value="'+i+'">'+h(e.name)+'</option>').join("")+'</select></label><button class="plain" id="addExercise">+ Agregar</button></div>'+
- '<div id="editRows">'+ex.map((e,i)=>'<article class="editRow"><div class="prow"><strong>Ejercicio '+(i+1)+'</strong><div><button class="plain" data-up="'+i+'" '+(!i?"disabled":"")+'>↑</button> <button class="plain" data-down="'+i+'" '+(i===ex.length-1?"disabled":"")+'>↓</button> <button class="plain" data-remove="'+i+'">Quitar</button></div></div>'+
- '<label>Nombre <input data-field="name" data-i="'+i+'" value="'+h(e.name)+'" maxlength="150"></label><div class="fields"><label>Series <input type="number" min="1" max="30" data-field="sets" data-i="'+i+'" value="'+e.sets+'"></label><label>Repeticiones <input data-field="reps" data-i="'+i+'" value="'+h(e.reps)+'" maxlength="50"></label></div>'+
- '<label>Ilustración <select data-field="kind" data-i="'+i+'">'+Object.entries(kindNames).map(([k,n])=>'<option value="'+k+'" '+(e.kind===k?"selected":"")+'>'+h(n)+'</option>').join("")+'</select></label>'+
- '<label>Indicaciones (una por línea) <textarea data-field="steps" data-i="'+i+'" rows="3">'+h(e.steps.join("\n"))+'</textarea></label></article>').join("")+'</div>'+
- '<div class="actions"><button class="next" id="savePlan">Guardar rutina en Supabase</button></div>'+
- '<div class="actions"><button class="plain" id="backup">Exportar copia de rutinas</button><label class="plain fileLabel">Importar copia <input type="file" id="restore" accept=".json,application/json"></label></div>'+
- '<p class="note">Las rutinas se guardan en Supabase y aparecen al iniciar sesión en el perfil.</p>';
- el("#person").onchange=e=>{person=e.target.value;day=1;renderPlan()};
- el("#createUser").onclick=()=>{el("#newUserForm").reset();el("#newUserMessage").textContent="";el("#newUserDialog").showModal()};
- el("#newUserForm").onsubmit=async e=>{e.preventDefault();let button=el("#newUserForm button[type=submit]"),displayName=el("#newUserName").value.trim(),email=el("#newUserEmail").value.trim(),password=el("#newUserPassword").value;button.disabled=true;el("#newUserMessage").textContent="Creando cuenta…";try{let result=await manageUser({action:"create_user",displayName,email,password});await loadCloudTeacherData();person="user-"+result.user.id;day=1;el("#newUserDialog").close();renderPlan();message("Cuenta creada. Entrega la contraseña temporal al usuario.")}catch(error){el("#newUserMessage").textContent=error.message||"No se pudo crear la cuenta."}finally{button.disabled=false}};
- el("#resetPassword").onclick=()=>{el("#resetForName").textContent=plans[person]?.name||"usuario";el("#resetPasswordForm").reset();el("#resetPasswordMessage").textContent="";el("#resetPasswordDialog").showModal()};
- el("#resetPasswordForm").onsubmit=async e=>{e.preventDefault();let button=el("#resetPasswordForm button[type=submit]");button.disabled=true;el("#resetPasswordMessage").textContent="Actualizando contraseña…";try{await manageUser({action:"reset_password",userId:profileIds[person],password:el("#resetPasswordValue").value});el("#resetPasswordDialog").close();message("Contraseña restablecida. Comparte la nueva contraseña temporal con el usuario.")}catch(error){el("#resetPasswordMessage").textContent=error.message||"No se pudo restablecer la contraseña."}finally{button.disabled=false}};
- el("#refreshCloud").onclick=async()=>{try{await loadCloudTeacherData();person=Object.keys(plans)[0];renderPlan();message("Usuarios actualizados desde Supabase.")}catch{message("No se pudieron cargar los usuarios.")}};
- document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{day=+b.dataset.day;renderPlan()});
- el("#addExercise").onclick=()=>{if(ex.length>=30){message("Máximo 30 ejercicios por día.");return}let e=copy(catalogue[+el("#catalogue").value]);e.id="ex-"+Date.now()+"-"+Math.random().toString(36).slice(2,6);ex.push(e);renderPlan()};
- document.querySelectorAll("[data-field]").forEach(b=>b.oninput=()=>{let e=ex[+b.dataset.i],k=b.dataset.field;if(k==="sets")e.sets=Number(b.value);else if(k==="steps")e.steps=b.value.split("\n");else{if(k==="kind"&&e.kind!==b.value)delete e.parts;e[k]=b.value}});
- for(let [a,delta] of [["up",-1],["down",1]])document.querySelectorAll("[data-"+a+"]").forEach(b=>b.onclick=()=>{let i=+b.dataset[a],j=i+delta;if(j>=0&&j<ex.length){[ex[i],ex[j]]=[ex[j],ex[i]];renderPlan()}});
- document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{ex.splice(+b.dataset.remove,1);renderPlan()});
- el("#savePlan").onclick=async()=>{if(!validPlans(plans)){message("Revisa nombres, series y repeticiones.");return}el("#savePlan").disabled=true;let ok=await saveCloudPlan(person);el("#savePlan").disabled=false;if(ok)message("Rutina sincronizada con Supabase.")};
+function athleteNameKey(name){
+ return String(name).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("es").trim();
+}
+function renderAthleteDirectory(focus=false){
+ const panel=el("#planPanel");
+ panel.innerHTML=`
+  <div class="dash-card coach-heading" id="coachDirectoryTitle" tabindex="-1">
+   <h2>Atletas y rutinas</h2>
+   <div class="coach-toolbar">
+    <button class="plain" type="button" id="refreshAthletes">Actualizar</button>
+    <button class="next" type="button" id="createAthlete">+ Crear atleta</button>
+   </div>
+  </div>
+  <div class="dash-card">
+   <label class="coach-library">Buscar atleta<input type="search" id="athleteSearch" placeholder="Nombre del atleta"></label>
+   <p class="muted" id="athleteCount" role="status"></p>
+   <div class="coach-directory-list" id="athleteCards"></div>
+  </div>
+  <details class="dash-card coach-plan-tools">
+   <summary>Copias de rutinas</summary>
+   <button class="plain coach-export" type="button" id="backup">Exportar rutinas</button>
+   <label>Importar copia<input type="file" id="restore" accept=".json,application/json"></label>
+  </details>`;
+ const search=el("#athleteSearch");
+ search.value=directoryQuery;
+ search.oninput=()=>{directoryQuery=search.value;renderAthleteCards()};
+ el("#createAthlete").onclick=openCreateAthlete;
+ el("#refreshAthletes").onclick=async event=>{
+  const button=event.currentTarget;
+  button.disabled=true;
+  try{
+   await loadCloudTeacherData();
+   teacherDataReady=true;
+   if(button.isConnected)renderAthleteCards();
+   message("Lista de atletas actualizada.");
+  }catch{message("No se pudo actualizar la lista de atletas.")}
+  finally{button.disabled=false}
+ };
  el("#backup").onclick=()=>downloadJSON("rutinas-profesor.json",{type:"gym-plans-v3",plans});
- el("#restore").onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let o=JSON.parse(await f.text());if(o.type!=="gym-plans-v3"||!validPlans(o.plans))throw Error();if(confirm("¿Reemplazar las rutinas locales con esta copia?")){plans=copy(o.plans);person=Object.keys(plans)[0];day=1;save();renderPlan()}}catch{message("Copia de rutinas no válida.")}e.target.value=""};
+ el("#restore").onchange=async event=>{
+  const input=event.currentTarget,file=input.files[0];
+  if(!file)return;
+  try{
+   const backup=JSON.parse(await file.text());
+   if(backup.type!=="gym-plans-v3"||!validPlans(backup.plans))throw Error();
+   if(confirm("¿Cargar las rutinas de esta copia como cambios locales?")){
+    plans={...plans,...copy(backup.plans)};
+    Object.keys(backup.plans).forEach(key=>dirtyPlans.add(key));
+    save();
+    renderAthleteCards();
+    message("Copia cargada. Abre cada rutina para guardarla en la cuenta correspondiente.");
+   }
+  }catch{message("Copia de rutinas no válida.")}
+  finally{input.value=""}
+ };
+ renderAthleteCards();
+ if(focus){
+  window.scrollTo(0,0);
+  el("#coachDirectoryTitle").focus({preventScroll:true});
+ }
+}
+function renderAthleteCards(){
+ const query=athleteNameKey(directoryQuery);
+ const athletes=Object.entries(plans).filter(([,plan])=>athleteNameKey(plan.name).includes(query))
+  .sort(([a,left],[b,right])=>Number(Boolean(profileIds[b]))-Number(Boolean(profileIds[a]))||left.name.localeCompare(right.name,"es"));
+ el("#athleteCount").textContent=athletes.length+(athletes.length===1?" atleta":" atletas");
+ const cards=el("#athleteCards");
+ cards.innerHTML=athletes.length?athletes.map(([key,plan],index)=>{
+  const linked=Boolean(profileIds[key]);
+  const trainingDays=days.filter(day=>plan.days?.[day]?.length).length;
+  const initials=plan.name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join("").toLocaleUpperCase("es");
+  const detail=trainingDays?trainingDays+(trainingDays===1?" día con rutina":" días con rutina"):"Sin rutina asignada";
+  return `<article class="dash-card coach-athlete-card">
+   <div class="coach-athlete-identity"><span class="coach-athlete-avatar" aria-hidden="true">${h(initials||"A")}</span>
+    <div><h3>${h(plan.name)}</h3><p class="muted">${detail}${linked?"":" · Sin cuenta vinculada"}${dirtyPlans.has(key)?" · Cambios pendientes":""}</p></div>
+   </div>
+   <div class="coach-athlete-actions">
+    <button class="next" type="button" data-edit-athlete="${index}">Editar rutina</button>
+    ${linked?`<button class="plain" type="button" data-athlete-reports="${index}">Informes</button>
+    <button class="plain" type="button" data-reset-athlete="${index}">Contraseña</button>`:""}
+   </div></article>`;
+ }).join(""):'<p class="coach-empty">No hay atletas que coincidan con la búsqueda.</p>';
+ cards.querySelectorAll("[data-edit-athlete]").forEach(button=>button.onclick=()=>{
+  person=athletes[Number(button.dataset.editAthlete)][0];
+  day=days.find(value=>plans[person].days[value].length)||days[0];
+  renderPlan({focus:true});
+ });
+ cards.querySelectorAll("[data-athlete-reports]").forEach(button=>button.onclick=()=>{
+  const [key,plan]=athletes[Number(button.dataset.athleteReports)];
+  chooseSection("reports",{person:key,name:plan.name});
+ });
+ cards.querySelectorAll("[data-reset-athlete]").forEach(button=>button.onclick=()=>{
+  openResetAthletePassword(athletes[Number(button.dataset.resetAthlete)][0]);
+ });
+}
+function openCreateAthlete(){
+ const form=el("#newUserForm"),status=el("#newUserMessage"),dialog=el("#newUserDialog");
+ form.reset();
+ status.textContent="";
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  const button=form.querySelector("button[type=submit]");
+  button.disabled=true;
+  status.textContent="Creando cuenta…";
+  try{
+   const result=await manageUser({
+    action:"create_user",displayName:el("#newUserName").value.trim(),
+    email:el("#newUserEmail").value.trim(),password:el("#newUserPassword").value
+   });
+   const key=userKey(result.user.display_name,result.user.id);
+   profileIds[key]=result.user.id;
+   plans[key]??={name:result.user.display_name,days:{1:[],3:[],5:[]}};
+   directoryQuery="";
+   dialog.close();
+   renderAthleteDirectory(true);
+   message("Atleta creado. Comparte la contraseña temporal con esa persona.");
+  }catch(error){status.textContent=error.message||"No se pudo crear la cuenta."}
+  finally{button.disabled=false}
+ };
+ dialog.showModal();
+}
+function openResetAthletePassword(key){
+ const form=el("#resetPasswordForm"),status=el("#resetPasswordMessage"),dialog=el("#resetPasswordDialog");
+ el("#resetForName").textContent=plans[key].name;
+ form.reset();
+ status.textContent="";
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  const button=form.querySelector("button[type=submit]");
+  button.disabled=true;
+  status.textContent="Actualizando contraseña…";
+  try{
+   await manageUser({action:"reset_password",userId:profileIds[key],password:el("#resetPasswordValue").value});
+   dialog.close();
+   message("Contraseña restablecida. Comparte la nueva contraseña temporal con el atleta.");
+  }catch(error){status.textContent=error.message||"No se pudo restablecer la contraseña."}
+  finally{button.disabled=false}
+ };
+ dialog.showModal();
+}
+function renderPlan({focus=false,openIndex=-1}={}){
+ const key=person,plan=plans[key],exercises=plan.days[day],panel=el("#planPanel");
+ panel.innerHTML=`
+  <section class="dash-card coach-plan-header">
+   <button class="plain" type="button" id="backToAthletes">← Volver a atletas</button>
+   <h2 id="coachPlanTitle" tabindex="-1">Rutina de ${h(plan.name)}</h2>
+  </section>
+  <section class="dash-card">
+   <h3>Días de la rutina</h3>
+   <div class="days">${days.map(value=>{
+    const count=plan.days[value].length;
+    return `<button type="button" class="day coach-plan-day-button ${day===value?"active":""}" data-day="${value}" aria-pressed="${day===value}">${labels[value]}<small>${count} ${count===1?"ejercicio":"ejercicios"}</small></button>`;
+   }).join("")}</div>
+   <div class="coach-plan-actions">
+    <label>Agregar desde el catálogo<select id="catalogue">${catalogue.map((exercise,index)=>`<option value="${index}">${h(exercise.name)}</option>`).join("")}</select></label>
+    <button type="button" class="plain" id="addExercise">+ Agregar ejercicio</button>
+   </div>
+  </section>
+  <section class="coach-exercise-list" aria-label="Ejercicios del ${labels[day]}">
+   ${exercises.map((exercise,index)=>renderCoachExercise(exercise,index,exercises.length,openIndex===index)).join("")||
+    '<p class="dash-card coach-empty">Este día todavía no tiene ejercicios.</p>'}
+  </section>
+  <div class="dash-card coach-plan-save">
+   <button type="button" class="next" id="savePlan" ${profileIds[key]?"":"disabled"}>Guardar rutina</button>
+   <p id="planSaveStatus" class="muted" role="status">${profileIds[key]?(dirtyPlans.has(key)?"Cambios sin guardar.":""):"Vincula una cuenta de atleta para guardar esta rutina en Supabase."}</p>
+  </div>`;
+ const status=el("#planSaveStatus");
+ function markDirty(){
+  dirtyPlans.add(key);
+  status.textContent="Cambios sin guardar.";
+ }
+ el("#backToAthletes").onclick=()=>renderAthleteDirectory(true);
+ panel.querySelectorAll("[data-day]").forEach(button=>button.onclick=()=>{day=Number(button.dataset.day);renderPlan()});
+ el("#addExercise").onclick=()=>{
+  if(exercises.length>=30){message("Máximo 30 ejercicios por día.");return}
+  const exercise=copy(catalogue[Number(el("#catalogue").value)]);
+  exercise.id="ex-"+crypto.randomUUID();
+  exercises.push(exercise);
+  markDirty();
+  renderPlan({openIndex:exercises.length-1});
+ };
+ panel.querySelectorAll("[data-field]").forEach(field=>field.oninput=()=>{
+  const exercise=exercises[Number(field.dataset.i)],name=field.dataset.field;
+  if(name==="sets")exercise.sets=Number(field.value);
+  else if(name==="steps")exercise.steps=field.value.split("\n");
+  else{
+   if(name==="kind"&&exercise.kind!==field.value)delete exercise.parts;
+   exercise[name]=field.value;
+  }
+  if(name==="name")panel.querySelector('[data-exercise-title="'+field.dataset.i+'"]').textContent=field.value||"Ejercicio sin nombre";
+  markDirty();
+ });
+ for(const [action,delta] of [["up",-1],["down",1]]){
+  panel.querySelectorAll("[data-"+action+"]").forEach(button=>button.onclick=()=>{
+   const index=Number(button.dataset[action]),target=index+delta;
+   if(target<0||target>=exercises.length)return;
+   [exercises[index],exercises[target]]=[exercises[target],exercises[index]];
+   markDirty();
+   renderPlan();
+  });
+ }
+ panel.querySelectorAll("[data-remove]").forEach(button=>button.onclick=()=>{
+  exercises.splice(Number(button.dataset.remove),1);
+  markDirty();
+  renderPlan();
+ });
+ el("#savePlan").onclick=async event=>{
+  const button=event.currentTarget,snapshot=copy(plan);
+  if(!validPlans({[key]:snapshot})){status.textContent="Revisa los nombres, las series y las repeticiones.";return}
+  button.disabled=true;
+  status.textContent="Guardando rutina…";
+  try{
+   const saved=await saveCloudPlan(key,snapshot);
+   if(saved&&JSON.stringify(plans[key])===JSON.stringify(snapshot))dirtyPlans.delete(key);
+   status.textContent=saved?(dirtyPlans.has(key)?"Hay cambios nuevos sin guardar.":"Rutina guardada."):"No se pudo guardar. Vuelve a intentar.";
+  }catch{status.textContent="No se pudo guardar. Vuelve a intentar."}
+  finally{button.disabled=false}
+ };
+ if(focus){
+  window.scrollTo(0,0);
+  el("#coachPlanTitle").focus({preventScroll:true});
+ }
+}
+function renderCoachExercise(exercise,index,count,open){
+ return `<article class="dash-card">
+  <div class="coach-exercise-header">
+   <div class="coach-exercise-name"><span class="num" aria-label="Ejercicio ${index+1}">${index+1}</span><strong data-exercise-title="${index}">${h(exercise.name)}</strong></div>
+   <div class="coach-exercise-buttons">
+    <button type="button" class="plain" data-up="${index}" aria-label="Subir ${h(exercise.name)}" ${index===0?"disabled":""}>↑</button>
+    <button type="button" class="plain" data-down="${index}" aria-label="Bajar ${h(exercise.name)}" ${index===count-1?"disabled":""}>↓</button>
+    <button type="button" class="plain" data-remove="${index}">Quitar</button>
+   </div>
+  </div>
+  <details class="coach-exercise-fields" ${open?"open":""}>
+   <summary>Editar ejercicio · ${exercise.sets} series</summary>
+   <label>Nombre<input data-field="name" data-i="${index}" value="${h(exercise.name)}" maxlength="150"></label>
+   <div class="dash-fields">
+    <label>Series<input type="number" min="1" max="30" data-field="sets" data-i="${index}" value="${exercise.sets}"></label>
+    <label>Repeticiones<input data-field="reps" data-i="${index}" value="${h(exercise.reps)}" maxlength="50"></label>
+   </div>
+   <label>Ilustración<select data-field="kind" data-i="${index}">${Object.entries(kindNames).map(([kind,name])=>`<option value="${kind}" ${exercise.kind===kind?"selected":""}>${h(name)}</option>`).join("")}</select></label>
+   <label>Indicaciones (una por línea)<textarea data-field="steps" data-i="${index}" rows="3">${h(exercise.steps.join("\n"))}</textarea></label>
+  </details>
+ </article>`;
 }
 function validPlans(p){
  return p&&Object.keys(p).length>0&&Object.keys(p).length<=200&&Object.entries(p).every(([id,x])=>/^[a-zA-Z0-9-]+$/.test(id)&&typeof x.name==="string"&&x.name.trim().length>0&&x.name.length<=60&&x.days&&days.every(d=>Array.isArray(x.days[d])&&x.days[d].length<=30&&x.days[d].every(e=>typeof e.name==="string"&&e.name.trim()&&Number.isInteger(e.sets)&&e.sets>=1&&e.sets<=30&&String(e.reps).trim()&&Object.hasOwn(kindNames,e.kind)&&Array.isArray(e.steps)&&e.steps.every(s=>typeof s==="string"))));
@@ -464,10 +685,10 @@ function refreshTeacherReports(){
  });
 }
 function renderReports(){
- const visibleReports=reports.filter(report=>!reportFilter ||
-  (report.week===reportFilter.week && (!reportFilter.person || report.person===reportFilter.person)));
- const title=reportFilter ? 'Semana del '+h(reportFilter.week)+(reportFilter.name?' · '+h(reportFilter.name):'') : 'Informes semanales recibidos';
- el("#reportPanel").innerHTML='<div class="section">'+title+'</div><div class="actions"><button class="plain" type="button" id="refreshTeacherReports">Actualizar informes</button><span class="muted" id="refreshTeacherReportsStatus" role="status"></span></div><div id="coachBodyPanel" class="dashboard"></div><label class="plain fileLabel">Importar informes de usuarios <input type="file" id="reportsFile" multiple accept=".json,application/json"></label>'+
+ const visibleReports=reports.filter(report=>
+  (!reportFilter?.week||report.week===reportFilter.week)&&(!reportFilter?.person||report.person===reportFilter.person));
+ const title=[reportFilter?.week?"Semana del "+h(reportFilter.week):"Resúmenes semanales",h(reportFilter?.name)].filter(Boolean).join(" · ");
+ el("#reportPanel").innerHTML='<div class="section">'+title+'</div><div class="actions"><button class="plain" type="button" id="refreshTeacherReports">Actualizar informes</button><span class="muted" id="refreshTeacherReportsStatus" role="status"></span></div><div id="coachBodyPanel" class="dashboard"></div><label class="plain fileLabel">Importar informes de atletas <input type="file" id="reportsFile" multiple accept=".json,application/json"></label>'+
  (visibleReports.length?visibleReports.sort((a,b)=>b.week.localeCompare(a.week)).map(r=>{
  let sessions=r.sessions||[],all=sessions.flatMap(s=>s.exercises),expected=0,done=0,extra=0;
  for(const exercise of all){
