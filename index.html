@@ -6,13 +6,63 @@
 <link rel="stylesheet" href="assets/dashboard.css?v=20261228-measurements">
 <script src="assets/training-attendance.js"></script>
 <script src="assets/body-measurements.js"></script>
-<script src="assets/exercise-catalog.js"></script>
+<script src="assets/exercise-catalog.js?v=20261228-extra-dialog"></script>
 <script src="assets/athlete-dashboard.js?v=20261228-extras"></script>
 <style>
   #openExtraExercise{width:100%;min-height:44px;margin-bottom:12px}
-  #extraExerciseDialog{width:min(calc(100% - 28px),460px);max-width:none;max-height:90vh;overflow:auto}
-  #extraExerciseDialog input,#extraExerciseDialog select{min-height:44px;font-size:16px}
-  #extraExerciseDialog .foot button{min-height:44px}
+  #extraExerciseDialog {
+    width:min(calc(100% - 24px),540px);max-width:none;max-height:calc(100dvh - 32px);
+    margin:auto;padding:0;overflow:auto;color-scheme:dark;
+    border:1px solid #464048;border-radius:20px;background:#171719;color:#f4f4f5;
+    box-shadow:0 24px 80px #0009;
+  }
+  #extraExerciseDialog::backdrop { background:#080609bb; }
+  #extraExerciseForm { margin:0; }
+  .extraDialogHeader {
+    display:flex;align-items:center;gap:12px;padding:20px 22px;
+    border-bottom:1px solid #332b33;background:linear-gradient(110deg,#2b1b22,#171719 74%);
+  }
+  .extraDialogHeader h2 { margin:0;font-size:clamp(19px,4vw,24px);letter-spacing:-.025em;line-height:1.2; }
+  .extraDialogIcon {
+    display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:10px;
+    background:#43232d;color:#ff8291;font-size:23px;line-height:1;
+  }
+  .extraDialogBody { display:grid;gap:16px;padding:18px 22px 20px; }
+  .extraDialogLabel {
+    display:block;margin:0 0 7px;font-size:13px;font-weight:650;color:#ded7df;
+  }
+  .extraQuickChoices { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
+  .extraQuickChoice {
+    display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:62px;padding:8px 10px;
+    text-align:left;line-height:1.2;background:#211f24;border:1px solid #423b45;border-radius:10px;color:#f4f4f5;
+  }
+  .extraQuickChoice:hover { border-color:#ff8291; }
+  .extraQuickChoice[aria-pressed="true"] { border-color:#ff6578;background:#382028; }
+  .extraQuickChoice strong { font-size:13px; }
+  .extraQuickChoice small { font-size:11px;color:#d0bdc7; }
+  .extraSelect { display:block;position:relative; }
+  .extraSelect::after {
+    content:"";position:absolute;right:16px;top:calc(50% - 5px);width:8px;height:8px;
+    border-right:2px solid #c8bdc8;border-bottom:2px solid #c8bdc8;transform:rotate(45deg);pointer-events:none;
+  }
+  .extraNumberFields,.extraDialogActions { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+  .extraNumberFields>div { min-width:0; }
+  #extraExerciseDialog input,#extraExerciseDialog select {
+    display:block;width:100%;min-width:0;min-height:46px;margin:0;padding:10px 12px;
+    background:#101012;color:#f4f4f5;border:1px solid #504753;border-radius:10px;font:inherit;font-size:16px;
+  }
+  #extraExerciseDialog select { appearance:none;padding-right:36px; }
+  #extraExerciseDialog :is(input,select):focus-visible { outline:2px solid #ff6578;outline-offset:2px; }
+  .extraDialogActions { padding:14px 22px;border-top:1px solid #332b33;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr); }
+  .extraDialogActions button { min-height:44px;padding:8px 10px;font-size:14px;line-height:1.25; }
+  .extraDialogActions .plain { color:#ded7df; }
+  @media(max-width:480px) {
+    .extraDialogHeader,.extraDialogBody,.extraDialogActions { padding-left:14px;padding-right:14px; }
+  }
+  @media(max-width:360px) {
+    .extraQuickChoices { grid-template-columns:1fr;gap:6px; }
+    .extraQuickChoice { min-height:44px;flex-direction:row;justify-content:space-between;align-items:center; }
+  }
   .exercisePhoto{display:block;width:100%;max-height:520px;object-fit:contain;background:#101012}
 </style>
 <style>
@@ -55,13 +105,22 @@ a{color:#ff5968}.frames{background:radial-gradient(ellipse at center,#34262b,#14
 <div class="layout"><section class="list"><h2 class="section">Ejercicios del día</h2><button type="button" class="plain" id="openExtraExercise">+ Agregar ejercicio extra</button><div id="items"></div></section><section class="detail" id="detail"></section></div></section>
 <dialog id="extraExerciseDialog" aria-labelledby="extraExerciseTitle">
  <form id="extraExerciseForm">
-  <h2 id="extraExerciseTitle">Agregar ejercicio extra</h2>
-  <label for="extraExercise">Ejercicio</label><select id="extraExercise" required></select>
-  <div class="fields">
-   <label>Series<input id="extraSets" type="number" min="1" max="30" step="1" inputmode="numeric" value="1" required></label>
-   <label>Repeticiones por serie<input id="extraReps" type="number" min="1" max="999" step="1" inputmode="numeric" required></label>
+  <div class="extraDialogHeader"><span class="extraDialogIcon" aria-hidden="true">+</span><h2 id="extraExerciseTitle" tabindex="-1" autofocus>Agregar ejercicio extra</h2></div>
+  <div class="extraDialogBody">
+   <div>
+    <p class="extraDialogLabel" id="extraQuickLabel">Extras frecuentes</p>
+    <div class="extraQuickChoices" id="extraQuickChoices" role="group" aria-labelledby="extraQuickLabel"></div>
+   </div>
+   <div>
+    <label class="extraDialogLabel" for="extraExercise">Ejercicio</label>
+    <span class="extraSelect"><select id="extraExercise" required></select></span>
+   </div>
+   <div class="extraNumberFields">
+    <div><label class="extraDialogLabel" for="extraSets">Series</label><input id="extraSets" type="number" min="1" max="30" step="1" inputmode="numeric" value="1" required></div>
+    <div><label class="extraDialogLabel" for="extraReps">Reps. por serie</label><input id="extraReps" type="number" min="1" max="999" step="1" inputmode="numeric" required></div>
+   </div>
   </div>
-  <div class="foot"><button type="button" class="plain" id="cancelExtraExercise">Cancelar</button><button type="submit" class="next">Agregar a esta sesión</button></div>
+  <div class="extraDialogActions"><button type="button" class="plain" id="cancelExtraExercise">Cancelar</button><button type="submit" class="next">Agregar a la sesión</button></div>
  </form>
 </dialog>
 <section id="summary" hidden></section>
@@ -534,12 +593,28 @@ function openExtraExercise(){
   ...groupExercises(catalog.slice(recommendedExtras.length)).map(([group,entries])=>
    optionGroup(group,entries.map(({exercise,index})=>({exercise,index:index+recommendedExtras.length}))))
  );
- selector.onchange=()=>{
+ const quickChoices=el("#extraQuickChoices");
+ const quickButtons=recommendedExtras.map((exercise,index)=>{
+  const button=document.createElement("button");
+  button.type="button";
+  button.className="extraQuickChoice";
+  button.innerHTML="<strong>"+h(exercise.shortName)+"</strong><small>"+h(muscleGroup(exercise))+"</small>";
+  button.onclick=()=>{
+   if(selector.value===String(index))return;
+   selector.value=String(index);
+   updateSelection();
+  };
+  return button;
+ });
+ quickChoices.replaceChildren(...quickButtons);
+ function updateSelection(){
   const exercise=catalog[Number(selector.value)];
   const reps=Number(String(exercise.reps).match(/\d+/)?.[0]);
   el("#extraReps").value=reps>0&&reps<=999?reps:12;
- };
- selector.onchange();
+  quickButtons.forEach((button,index)=>button.setAttribute("aria-pressed",String(selector.value===String(index))));
+ }
+ selector.onchange=updateSelection;
+ updateSelection();
  form.onsubmit=event=>{
   event.preventDefault();
   if(!form.reportValidity())return;
