@@ -39,13 +39,13 @@ a{color:#ff5968}.frames{background:radial-gradient(ellipse at center,#34262b,#14
 <section id="authGate" class="detail"><h2>Inicia sesión</h2><p class="muted">Usa la cuenta de GYM MOTI que te asignó el profe.</p><form id="loginForm"><label>Correo electrónico<input id="loginEmail" type="email" autocomplete="username" required></label><label>Contraseña<input id="loginPassword" type="password" autocomplete="current-password" required></label><button class="next" type="submit">Entrar</button><p class="note" id="authMessage" role="status"></p></form></section>
 <section id="home"></section>
 <section id="workout" hidden><div class="actions"><button class="plain" id="change">← Cambiar perfil</button><button class="plain" id="workoutSummary">Mi resumen</button></div>
-<nav id="days" class="days"></nav><section class="progress"><div class="prow"><div><strong id="progressText"></strong> <span class="pill" id="extraText" hidden></span><div class="muted" id="totalText"></div></div><button class="plain" id="reset">Reiniciar sesión</button></div><div class="track"><div id="fill" class="fill"></div></div></section>
+<nav id="days" class="days"></nav><section class="progress"><div class="prow"><div><strong id="progressText"></strong> <span class="pill" id="extraText" hidden></span><div class="muted" id="totalText"></div></div></div><div class="track"><div id="fill" class="fill"></div></div></section>
 <div class="layout"><section class="list"><h2 class="section">Ejercicios del día</h2><div id="items"></div></section><section class="detail" id="detail"></section></div></section>
 <section id="summary" hidden></section>
 <aside id="restPanel" hidden aria-label="Temporizador de descanso"><div><span id="restStatus">Descanso entre series</span><strong id="restTime">02:00</strong></div><div class="actions"><button class="plain" id="restPause">Pausar</button><button class="plain" id="restSkip">Omitir</button></div></aside>
 <p class="note">El progreso se guarda en este navegador. Exporta tu informe semanal para compartirlo con el profe. Las ilustraciones son orientativas.</p>
 <p class="note">Ilustraciones de <a href="https://github.com/ozansozuozgit/flow-exercise-dataset">Flow Exercise Dataset</a> · CC0-1.0. Silla de posteriores de <a href="https://commons.wikimedia.org/wiki/File:Seated_leg_curl_1.svg">Everkinetic</a> (<a href="https://commons.wikimedia.org/wiki/File:Seated_leg_curl_2.svg">segunda pose</a>), <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, sin cambios.</p>
-</main><dialog id="confirm"><h3>¿Reiniciar sesión?</h3><p>Se borrarán las marcas de este día y semana.</p><div class="foot"><button class="plain" id="cancel">Cancelar</button><button class="next" id="accept">Reiniciar</button></div></dialog><script>
+</main><script>
 </script></script><script>const GYM_SUPABASE_URL="https://sqfziboliplkftfwwfxk.supabase.co";const GYM_SUPABASE_KEY="sb_publishable_JhwNpnlHPjwhuQqykb1aow_AD-nS-7z";
 function createGymClient(projectUrl, publishableKey) {
   const base = projectUrl.replace(/\/$/, "");
@@ -536,8 +536,6 @@ function renderSummary(p,w){
  el("#exportData").onclick=()=>download("resumen-"+publishedPlans[p].name+"-"+w+".json",{type:"gym-report-v3",person:p,name:publishedPlans[p].name,week:w,sessions});
 }
 el("#summaryButton").onclick=summary;el("#workoutSummary").onclick=summary;el("#change").onclick=goHome;
-el("#reset").onclick=()=>el("#confirm").showModal();el("#cancel").onclick=()=>el("#confirm").close();
-el("#accept").onclick=async()=>{let key=recordKey(person,session.week,day);delete records[key];save("gymSessionsV3",records);if(authUser&&authProfile?.role==="athlete"){let {error}=await gymSupabase.from("gym_sessions").delete().eq("profile_id",authUser.id).eq("week_start",session.week).eq("training_day",day);setCloudStatus(error?"Error al sincronizar":"Sincronizado",!!error)}el("#confirm").close();index=part=0;loadSession();renderWorkout()};
 home();requestAnimationFrame(animate);initAuth().catch(e=>authMessage(e.message||"No se pudo conectar con Supabase.",true));
 
 </script></body></html>
