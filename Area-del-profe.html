@@ -260,7 +260,12 @@ function logSummary(e){
   let l=e.logs?.[n];if(!done||!l)return "";
   let count=e.parts?.length||1,values=[];
   for(let j=0;j<count;j++){
-   let w=l.weights?.[j],r=l.reps?.[j],parts=[];
+   let w;
+   for(let i=n;i>=0;i--){
+    const value=e.logs?.[i]?.weights?.[j];
+    if(value!==undefined&&value!==null&&value!==""){w=value;break}
+   }
+   let r=l.reps?.[j],parts=[];
    if(w!==undefined&&w!==null&&w!=="")parts.push(h(w)+" lb ("+(Number(w)*0.45359237).toLocaleString("es-UY",{maximumFractionDigits:2})+" kg)");
    if(r!==undefined&&r!==null&&r!=="")parts.push(h(r)+" reps");
    if(parts.length)values.push((e.parts?.[j]?h(e.parts[j].label)+": ":"")+parts.join(" · "));
@@ -291,16 +296,32 @@ async function loadCloudTeacherData(){
    if(seedErr)throw seedErr;
   }
  }
- let {data:rows,error:sErr}=await gymSupabase.from("gym_sessions").select("profile_id,week_start,training_day,trained_on,exercises").order("week_start",{ascending:false});
- if(sErr)throw sErr;
- let byId=new Map((profiles||[]).map(p=>[p.id,p])),grouped=new Map();
- for(let row of rows||[]){
-  let pr=byId.get(row.profile_id);if(!pr)continue;let key=userKey(pr.display_name,pr.id);if(!key)continue;
-  let groupKey=key+"|"+row.week_start,report=grouped.get(groupKey);
-  if(!report){report={type:"gym-report-v3",person:key,name:plans[key]?.name||pr.display_name,week:row.week_start,sessions:[]};grouped.set(groupKey,report)}
+ await loadCloudTeacherReports();
+}
+async function loadCloudTeacherReports(){
+ const {data:rows,error}=await gymSupabase.from("gym_sessions")
+  .select("profile_id,week_start,training_day,trained_on,exercises")
+  .order("week_start",{ascending:false}).order("training_day");
+ if(error)throw error;
+ const byId=new Map(Object.entries(profileIds).map(([key,id])=>[id,key]));
+ const grouped=new Map();
+ for(const row of rows||[]){
+  const key=byId.get(row.profile_id);
+  if(!key)continue;
+  const groupKey=key+"|"+row.week_start;
+  let report=grouped.get(groupKey);
+  if(!report){
+   report={type:"gym-report-v3",person:key,name:plans[key]?.name||"Atleta",week:row.week_start,sessions:[]};
+   grouped.set(groupKey,report);
+  }
   report.sessions.push({person:key,week:row.week_start,day:row.training_day,date:row.trained_on,exercises:row.exercises||[]});
  }
- reports=[...grouped.values()].sort((a,b)=>b.week.localeCompare(a.week)||a.name.localeCompare(b.name));save();
+ for(const report of reports){
+  const key=report.person+"|"+report.week;
+  if(report.imported&&!grouped.has(key))grouped.set(key,report);
+ }
+ reports=[...grouped.values()].sort((a,b)=>b.week.localeCompare(a.week)||a.name.localeCompare(b.name));
+ save();
 }
 async function saveCloudPlan(key){
  let profileId=profileIds[key];if(!profileId){message("No se encontró la cuenta de ese usuario en Supabase.");return false}
@@ -329,7 +350,7 @@ function chooseSection(s, filter=null){
  document.querySelectorAll("[data-section]").forEach(button=>
   button.setAttribute("aria-pressed",String(button.dataset.section===s)));
  if(s==="plans")renderPlan();
- else if(s==="reports")renderReports();
+ else if(s==="reports"){renderReports();refreshTeacherReports()}
  else renderTeacherOverview();
 }
 function renderTeacherOverview(){
@@ -423,11 +444,30 @@ function renderPlan(){
 function validPlans(p){
  return p&&Object.keys(p).length>0&&Object.keys(p).length<=200&&Object.entries(p).every(([id,x])=>/^[a-zA-Z0-9-]+$/.test(id)&&typeof x.name==="string"&&x.name.trim().length>0&&x.name.length<=60&&x.days&&days.every(d=>Array.isArray(x.days[d])&&x.days[d].length<=30&&x.days[d].every(e=>typeof e.name==="string"&&e.name.trim()&&Number.isInteger(e.sets)&&e.sets>=1&&e.sets<=30&&String(e.reps).trim()&&Object.hasOwn(kindNames,e.kind)&&Array.isArray(e.steps)&&e.steps.every(s=>typeof s==="string"))));
 }
+let teacherReportRefresh=null;
+function refreshTeacherReports(){
+ const button=el("#refreshTeacherReports"),status=el("#refreshTeacherReportsStatus");
+ button.disabled=true;
+ status.textContent="Actualizando informes…";
+ if(!teacherReportRefresh){
+  teacherReportRefresh=loadCloudTeacherReports().finally(()=>{teacherReportRefresh=null});
+ }
+ const filter=reportFilter;
+ teacherReportRefresh.then(()=>{
+  if(section==="reports"&&reportFilter===filter&&button.isConnected){
+   renderReports();
+   el("#refreshTeacherReportsStatus").textContent="Informes actualizados.";
+  }
+ }).catch(()=>{
+  button.disabled=false;
+  status.textContent="No se pudieron actualizar los informes. Vuelve a intentar.";
+ });
+}
 function renderReports(){
  const visibleReports=reports.filter(report=>!reportFilter ||
   (report.week===reportFilter.week && (!reportFilter.person || report.person===reportFilter.person)));
  const title=reportFilter ? 'Semana del '+h(reportFilter.week)+(reportFilter.name?' · '+h(reportFilter.name):'') : 'Informes semanales recibidos';
- el("#reportPanel").innerHTML='<div class="section">'+title+'</div><div id="coachBodyPanel" class="dashboard"></div><label class="plain fileLabel">Importar informes de usuarios <input type="file" id="reportsFile" multiple accept=".json,application/json"></label>'+
+ el("#reportPanel").innerHTML='<div class="section">'+title+'</div><div class="actions"><button class="plain" type="button" id="refreshTeacherReports">Actualizar informes</button><span class="muted" id="refreshTeacherReportsStatus" role="status"></span></div><div id="coachBodyPanel" class="dashboard"></div><label class="plain fileLabel">Importar informes de usuarios <input type="file" id="reportsFile" multiple accept=".json,application/json"></label>'+
  (visibleReports.length?visibleReports.sort((a,b)=>b.week.localeCompare(a.week)).map(r=>{
  let sessions=r.sessions||[],all=sessions.flatMap(s=>s.exercises),expected=0,done=0,extra=0;
  for(const exercise of all){
@@ -447,7 +487,8 @@ function renderReports(){
  }).join("")).join("")+
  '<div class="actions"><button class="plain" data-pdf="'+reports.indexOf(r)+'">Descargar PDF</button><button class="plain" data-report="'+reports.indexOf(r)+'">Quitar informe local</button></div></article>'
  }).join(""):'<p class="muted">No hay entrenamientos registrados para esta selección.</p>');
- el("#reportsFile").onchange=async ev=>{let files=Array.from(ev.target.files);let added=0;for(let f of files){try{let r=JSON.parse(await f.text());if(r.type!=="gym-report-v3"||typeof r.person!=="string"||typeof r.name!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.week)||!Array.isArray(r.sessions)||!r.sessions.every(s=>days.includes(s.day)&&Array.isArray(s.exercises)&&s.exercises.every(e=>typeof e.name==="string"&&Number.isInteger(e.sets)&&e.sets>0&&Array.isArray(e.checks)&&e.checks.every(v=>typeof v==="boolean"))))throw Error();reports=reports.filter(x=>x.person!==r.person||x.week!==r.week);reports.push(r);added++}catch{message("Se omitió un informe no válido.")}}save();renderReports();if(added)message("Informes importados: "+added)};
+ el("#refreshTeacherReports").onclick=refreshTeacherReports;
+ el("#reportsFile").onchange=async ev=>{let files=Array.from(ev.target.files);let added=0;for(let f of files){try{let r=JSON.parse(await f.text());if(r.type!=="gym-report-v3"||typeof r.person!=="string"||typeof r.name!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.week)||!Array.isArray(r.sessions)||!r.sessions.every(s=>days.includes(s.day)&&Array.isArray(s.exercises)&&s.exercises.every(e=>typeof e.name==="string"&&Number.isInteger(e.sets)&&e.sets>0&&Array.isArray(e.checks)&&e.checks.every(v=>typeof v==="boolean"))))throw Error();reports=reports.filter(x=>x.person!==r.person||x.week!==r.week);reports.push({...r,imported:true});added++}catch{message("Se omitió un informe no válido.")}}save();renderReports();if(added)message("Informes importados: "+added)};
  document.querySelectorAll("[data-report]").forEach(b=>b.onclick=()=>{if(confirm("¿Quitar este informe local?")){reports.splice(+b.dataset.report,1);save();renderReports()}});
  document.querySelectorAll("[data-pdf]").forEach(b=>b.onclick=()=>exportWeeklyPDF(reports[+b.dataset.pdf]));
  renderCoachBodyPanel(el("#coachBodyPanel"));

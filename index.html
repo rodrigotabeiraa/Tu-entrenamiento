@@ -10,6 +10,10 @@
 <script src="assets/athlete-dashboard.js?v=20261228-extras"></script>
 <style>
   #openExtraExercise{width:100%;min-height:44px;margin-bottom:12px}
+  .extraExerciseRow { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center; }
+  .extraExerciseRow .item { min-width:0; }
+  .extraExerciseRow .item b { overflow-wrap:anywhere; }
+  .removeExtraEntry { min-height:44px;min-width:44px;font-size:13px; }
   #extraExerciseDialog {
     width:min(calc(100% - 24px),540px);max-width:none;max-height:calc(100dvh - 32px);
     margin:auto;padding:0;overflow:auto;color-scheme:dark;
@@ -350,7 +354,7 @@ function dateFrom(s){let [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,
 function monday(d=new Date()){let x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return dateKey(x)}
 function download(name,obj){let url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));let a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 let records=read("gymSessionsV3",{}),person=null,day=1,index=0,part=0,session=null,screen="home",week=monday(),phase=0,last=0,frame="";
-let authUser=null,authProfile=null,cloudTimers=new Map();
+let authUser=null,authProfile=null,cloudTimers=new Map(),cloudWrites=new Map();
 function profileCode(p){
  if(p?.role==="coach")return "coach";
  let n=String(p?.display_name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
@@ -360,14 +364,29 @@ function profileCode(p){
 }
 function authMessage(message,bad=false){let out=el("#authMessage");if(out){out.textContent=message||"";out.style.color=bad?"#ff5968":""}}
 function setCloudStatus(message,bad=false){let out=el("#cloudStatus");if(out){out.textContent=message||"";out.style.color=bad?"#ff5968":""}}
-function remoteShape(s){
- return {profile_id:authUser.id,week_start:s.week,training_day:s.day,trained_on:s.date||dateKey(new Date()),exercises:s.exercises,updated_at:s.updatedAt||new Date().toISOString()};
+function remoteShape(s,userId){
+ return {profile_id:userId,week_start:s.week,training_day:s.day,trained_on:s.date||dateKey(new Date()),exercises:s.exercises,updated_at:s.updatedAt||new Date().toISOString()};
 }
-async function pushSession(s){
- if(!authUser||authProfile?.role!=="athlete")return;
- setCloudStatus("Sincronizando…");
- let {error}=await gymSupabase.from("gym_sessions").upsert(remoteShape(s),{onConflict:"profile_id,week_start,training_day"});
- setCloudStatus(error?"Error al sincronizar":"Sincronizado",!!error);
+function pushSession(s,userId=authUser?.id){
+ if(!s||!userId||authUser?.id!==userId||authProfile?.role!=="athlete")return Promise.resolve(false);
+ const key=recordKey(userId,s.week,s.day);
+ const previous=cloudWrites.get(key)||Promise.resolve();
+ const operation=previous.then(async()=>{
+  if(authUser?.id!==userId)return false;
+  setCloudStatus("Sincronizando…");
+  let synced=false;
+  try{
+   const {error}=await gymSupabase.from("gym_sessions").upsert(remoteShape(s,userId),{onConflict:"profile_id,week_start,training_day"});
+   synced=!error;
+  }catch{}
+  if(authUser?.id===userId&&cloudWrites.get(key)===operation){
+   setCloudStatus(synced?"Sincronizado":"Guardado localmente · sincronización pendiente",!synced);
+  }
+  return synced;
+ });
+ cloudWrites.set(key,operation);
+ operation.then(()=>{if(cloudWrites.get(key)===operation)cloudWrites.delete(key)});
+ return operation;
 }
 async function loadCloudSessions(){
  let local=copy(records),{data,error}=await gymSupabase.from("gym_sessions").select("week_start,training_day,trained_on,exercises,updated_at").eq("profile_id",authUser.id);
@@ -377,14 +396,17 @@ async function loadCloudSessions(){
   let s={person,week:row.week_start,day:row.training_day,date:row.trained_on,exercises:row.exercises,updatedAt:row.updated_at};
   let k=recordKey(person,s.week,s.day);records[k]=s;remoteKeys.add(k);
  }
- save("gymSessionsV3",records);
+ let synced=true;
  for(let [k,s] of Object.entries(local)){
   if(s.person!==person||!Array.isArray(s.exercises))continue;
   let current=records[k];
-  if(!remoteKeys.has(k)){records[k]=s;await pushSession(s);continue}
-  if(s.updatedAt&&current.updatedAt&&Date.parse(s.updatedAt)>Date.parse(current.updatedAt)){records[k]=s;await pushSession(s)}
+  if(!remoteKeys.has(k)||(s.updatedAt&&Date.parse(s.updatedAt)>Date.parse(current.updatedAt))){
+   records[k]=s;
+   if(!await pushSession(s))synced=false;
+  }
  }
- setCloudStatus("Sincronizado");
+ save("gymSessionsV3",records);
+ setCloudStatus(synced?"Sincronizado":"Guardado localmente · sincronización pendiente",!synced);
 }
 async function activateAuth(user){
  authUser=user;
@@ -542,8 +564,23 @@ function loadSession(){
  }
  index=0;
 }
-function persist(){if(!session.date)session.date=dateKey(new Date());session.updatedAt=new Date().toISOString();records[recordKey(person,session.week,day)]=copy(session);save("gymSessionsV3",records);if(authUser&&authProfile?.role==="athlete"){let k=recordKey(person,session.week,day);clearTimeout(cloudTimers.get(k));cloudTimers.set(k,setTimeout(()=>pushSession(copy(sessionForKey(k))),450))}}
-function sessionForKey(k){return records[k]}
+function persist(syncNow=false){
+ if(!session.date)session.date=dateKey(new Date());
+ const previousTime=Date.parse(session.updatedAt)||0;
+ session.updatedAt=new Date(Math.max(Date.now(),previousTime+1)).toISOString();
+ const key=recordKey(person,session.week,day);
+ records[key]=copy(session);
+ save("gymSessionsV3",records);
+ if(!authUser||authProfile?.role!=="athlete")return;
+ const userId=authUser.id;
+ clearTimeout(cloudTimers.get(key));
+ const sync=()=>{
+  cloudTimers.delete(key);
+  return pushSession(copy(records[key]),userId);
+ };
+ if(syncNow)sync();
+ else cloudTimers.set(key,setTimeout(sync,450));
+}
 function stats(ex){
  let expected=0,done=0,extra=0;
  for(const exercise of ex){
@@ -570,11 +607,35 @@ function renderWorkout(){
 function renderList(){
  el("#items").innerHTML=session.exercises.map((exercise,position)=>{
   const extraBadge=exercise.isExtra?' <span class="extraBadge">Extra</span>':'';
-  return '<button class="item '+(position===index?"selected":"")+'" data-i="'+position+'"><span class="num">'+
+  const item='<button class="item '+(position===index?"selected":"")+'" data-i="'+position+'"><span class="num">'+
    String(position+1).padStart(2,"0")+'</span><span><b>'+h(exercise.name)+extraBadge+
    '</b><small>'+exercise.checks.length+' series · '+exercise.checks.filter(Boolean).length+' hechas</small></span></button>';
+  if(!exercise.isExtra)return item;
+  return '<div class="extraExerciseRow">'+item+'<button class="plain removeExtraEntry" type="button" data-remove-extra="'+position+
+   '" aria-label="Quitar '+h(exercise.name)+'">Quitar</button></div>';
  }).join("");
  document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{index=+b.dataset.i;part=activeLog=0;renderList();detail();if(innerWidth<=700)el("#detail").scrollIntoView({behavior:"smooth"})});
+ document.querySelectorAll("[data-remove-extra]").forEach(button=>{
+  button.onclick=()=>removeExtraExercise(Number(button.dataset.removeExtra));
+ });
+}
+function removeExtraExercise(position){
+ const exercise=session.exercises[position];
+ if(!exercise?.isExtra)return;
+ if((exercise.checks.some(Boolean)||exercise.logs?.some(Boolean))&&!confirm("¿Quitar este ejercicio extra y su registro?"))return;
+ if(restState?.person===person&&restState?.week===session.week&&restState?.day===day){
+  if(restState.exercise===position)stopRest();
+  else if(restState.exercise>position){restState.exercise--;save("gymRestV2",restState)}
+ }
+ session.exercises.splice(position,1);
+ if(index>position)index--;
+ else if(index===position){
+  index=Math.max(0,Math.min(index,session.exercises.length-1));
+  part=activeLog=0;
+ }
+ persist(true);
+ renderWorkout();
+ el("#openExtraExercise").focus({preventScroll:true});
 }
 function openExtraExercise(){
  const plan=publishedPlans[person];
@@ -628,7 +689,7 @@ function openExtraExercise(){
   session.exercises.push(extra);
   index=session.exercises.length-1;
   part=activeLog=0;
-  persist();
+  persist(true);
   dialog.close();
   renderWorkout();
   el("#exerciseTitle").focus();
@@ -661,19 +722,7 @@ function detail(){
  document.querySelectorAll("[data-reps]").forEach(b=>b.oninput=()=>{if(!b.validity.valid)return;logFor(e,+b.dataset.reps).reps[+b.dataset.move]=b.value;persist()});
  el("#add").onclick=()=>{e.checks.push(false);activeLog=e.checks.length-1;persist();progress();renderList();detail()};
  if(el("#remove"))el("#remove").onclick=()=>{e.checks.pop();if(e.logs)e.logs.pop();activeLog=0;stopRest();persist();progress();renderList();detail()};
- if(e.isExtra)el("#removeExtraExercise").onclick=()=>{
-  if((e.checks.some(Boolean)||e.logs?.some(Boolean))&&!confirm("¿Quitar este ejercicio extra y su registro?"))return;
-  if(restState?.person===person&&restState?.week===session.week&&restState?.day===day){
-   if(restState.exercise===index)stopRest();
-   else if(restState.exercise>index){restState.exercise--;save("gymRestV2",restState)}
-  }
-  session.exercises.splice(index,1);
-  index=Math.max(0,Math.min(index,session.exercises.length-1));
-  part=activeLog=0;
-  persist();
-  renderWorkout();
-  el("#openExtraExercise").focus();
- };
+ if(e.isExtra)el("#removeExtraExercise").onclick=()=>removeExtraExercise(index);
  el("#prev").onclick=()=>{if(index>0){index--;part=activeLog=0;renderList();detail()}};
  el("#next").onclick=()=>{index=(index+1)%session.exercises.length;part=activeLog=0;renderList();detail()};
  const pause=el("#pause");
