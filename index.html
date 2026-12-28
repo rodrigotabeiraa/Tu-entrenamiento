@@ -295,10 +295,6 @@ async function activateAuth(user){
  if(error||!data){authUser=null;authMessage("No aparece el perfil de GYM MOTI. Revisa que el usuario se haya creado después de instalar las tablas.",true);return}
  authProfile=data;person=profileCode(data);
  if(data.role==="athlete"&&!person){authUser=null;authMessage("Este usuario todavía no está asociado a Roy o Vale. Avísale al profe.",true);return}
- let expected=location.pathname.match(/\/(roy|vale)\/$/)?.[1];
- if(expected&&((expected==="roy"&&person!=="roy")||(expected==="vale"&&person!=="valentina"))){
-  authUser=null;authProfile=null;await gymSupabase.auth.signOut();authMessage("Esta cuenta no corresponde a este perfil.",true);return
- }
  if(data.role==="athlete"){
   let {data:routine,error:routineError}=await gymSupabase.from("gym_routines").select("plan").eq("profile_id",user.id).maybeSingle();
   if(routineError)throw routineError;
@@ -311,8 +307,7 @@ async function activateAuth(user){
  el("#authGate").hidden=true;el("#logout").hidden=false;
  home();
  if(data.role==="coach"){
-  el("#subtitle").textContent="Sesión de profesor iniciada.";
-  el("#home").innerHTML='<div class="editRow"><h2>Área del profesor</h2><p>Rutinas y resúmenes semanales sincronizados con Supabase.</p><a class="next" href="Area-del-profe.html">Abrir panel del profe</a></div>';
+  location.href="Area-del-profe.html";
   return;
  }
  el("#subtitle").textContent="Rutina de "+publishedPlans[person].name;
