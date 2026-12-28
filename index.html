@@ -6,7 +6,17 @@
 <link rel="stylesheet" href="assets/dashboard.css?v=20261228-measurements">
 <script src="assets/training-attendance.js"></script>
 <script src="assets/body-measurements.js"></script>
-<script src="assets/athlete-dashboard.js?v=20261228-measurements"></script>
+<script src="assets/exercise-catalog.js"></script>
+<script src="assets/athlete-dashboard.js?v=20261228-extras"></script>
+<style>
+  #openExtraExercise{width:100%;min-height:44px;margin-bottom:12px}
+  #extraExerciseDialog{width:min(calc(100% - 28px),460px);max-width:none;max-height:90vh;overflow:auto}
+  #extraExerciseDialog input,#extraExerciseDialog select{min-height:44px;font-size:16px}
+  #extraExerciseDialog .foot button{min-height:44px}
+  .exerciseGroup:not(:first-child){margin-top:16px}
+  .exerciseGroup h3{margin:4px 0;color:#b4b4bc;font-size:13px}
+  .exercisePhoto{display:block;width:100%;max-height:520px;object-fit:contain;background:#101012}
+</style>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b0b0d;color:#f4f4f5;font-family:system-ui,-apple-system,Segoe UI,sans-serif}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #ff5968;outline-offset:3px}.shell{max-width:1180px;margin:auto;padding:26px 24px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.02em}.logo{background:#ff5968;color:#ffffff;border-radius:13px;width:42px;height:42px;display:grid;place-items:center;font-size:24px}.tag{color:#b4b4bc;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.hero{margin:34px 0 22px}.hero h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.055em;line-height:1.05;margin:8px 0}.hero p,.muted{color:#b4b4bc;margin:0}.days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}.day{border:1px solid #34343a;background:#171719;color:#d2d2d7;border-radius:12px;padding:12px 6px;font-weight:650}.day small{display:block;font-size:10px;font-weight:500;margin-top:3px}.day.active{background:#ff5968;border-color:#ff5968;color:#ffffff}.progress{background:#171719;border:1px solid #34343a;border-radius:16px;padding:16px 18px;margin-bottom:20px}.prow{display:flex;justify-content:space-between;align-items:center;gap:12px}.track{height:8px;background:#34343a;border-radius:20px;overflow:hidden;margin-top:12px}.fill{height:100%;background:#ff5968;transition:width .2s}.layout{display:grid;grid-template-columns:minmax(250px,.82fr) minmax(0,1.4fr);gap:18px;align-items:start}.list,.detail{background:#171719;border:1px solid #34343a;border-radius:19px;padding:18px}.section{font-size:12px;color:#b4b4bc;text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin:0 0 12px}.item{width:100%;text-align:left;display:flex;align-items:center;gap:12px;border:1px solid transparent;background:transparent;color:#f4f4f5;border-radius:12px;padding:12px 8px;margin:3px 0}.item:hover{background:#272126}.item.selected{background:#301b20;border-color:#dc3045}.num{width:32px;height:32px;flex:none;border-radius:10px;background:#2b2226;color:#ff5968;display:grid;place-items:center;font-size:13px;font-weight:750}.item b{display:block;font-size:15px;line-height:1.25}.item small{display:block;color:#b4b4bc;margin-top:4px}.detail h2{font-size:clamp(24px,3vw,36px);letter-spacing:-.045em;line-height:1.1;margin:4px 0 10px}.pill{display:inline-block;color:#ff5968;background:#301b20;border:1px solid #65303a;border-radius:20px;padding:5px 11px;font-size:13px;font-weight:650}.visual{margin:16px 0;background:#101012;border:1px solid #34343a;border-radius:15px;overflow:hidden}.visual svg{width:100%;display:block;max-height:290px}.vbar{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;border-top:1px solid #34343a;color:#b4b4bc;font-size:12px}.plain{background:transparent;color:#ff5968;border:1px solid #45454d;border-radius:9px;padding:6px 10px}.steps{padding-left:22px;color:#dedee2;line-height:1.5;margin:8px 0 20px}.steps li{padding:2px 0}.sets{border-top:1px solid #34343a;padding-top:16px}.checks{display:flex;gap:8px;flex-wrap:wrap}.check{min-width:66px;flex:1;border:1px solid #45454d;border-radius:12px;padding:11px 6px;background:#222226;color:#dedee2;font-weight:650}.check.done{background:#ff5968;color:#ffffff;border-color:#ff5968}.foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:8px}.next{background:#ff5968;border:0;color:#ffffff;border-radius:11px;font-weight:750;padding:10px 16px}.note{color:#b4b4bc;font-size:13px;line-height:1.5;margin-top:20px}.empty{padding:36px 18px;text-align:center;background:#171719;border:1px solid #34343a;border-radius:18px}.empty h2{margin-top:0}dialog{background:#171719;color:#f4f4f5;border:1px solid #55555d;border-radius:16px;max-width:360px}dialog::backdrop{background:#0009}
 @media(max-width:700px){.shell{padding:18px 14px 36px}.hero{margin:24px 0 12px}.layout{grid-template-columns:1fr}.days{gap:5px}.day{font-size:14px;padding:9px 2px}.list,.detail{padding:14px}.list .item{padding:8px}.tag.hide{display:none}.detail{scroll-margin-top:8px}}
@@ -44,7 +54,18 @@ a{color:#ff5968}.frames{background:radial-gradient(ellipse at center,#34262b,#14
 <section id="home"></section>
 <section id="workout" hidden><div class="actions"><button class="plain" id="change">← Mi inicio</button><button class="plain" id="workoutSummary">Mi resumen</button></div>
 <nav id="days" class="days"></nav><section class="progress"><div class="prow"><div><strong id="progressText"></strong> <span class="pill" id="extraText" hidden></span><div class="muted" id="totalText"></div></div></div><div class="track"><div id="fill" class="fill"></div></div></section>
-<div class="layout"><section class="list"><h2 class="section">Ejercicios del día</h2><div id="items"></div></section><section class="detail" id="detail"></section></div></section>
+<div class="layout"><section class="list"><h2 class="section">Ejercicios del día</h2><button type="button" class="plain" id="openExtraExercise">+ Agregar ejercicio extra</button><div id="items"></div></section><section class="detail" id="detail"></section></div></section>
+<dialog id="extraExerciseDialog" aria-labelledby="extraExerciseTitle">
+ <form id="extraExerciseForm">
+  <h2 id="extraExerciseTitle">Agregar ejercicio extra</h2>
+  <label for="extraExercise">Ejercicio</label><select id="extraExercise" required></select>
+  <div class="fields">
+   <label>Series<input id="extraSets" type="number" min="1" max="30" step="1" inputmode="numeric" value="1" required></label>
+   <label>Repeticiones por serie<input id="extraReps" type="number" min="1" max="999" step="1" inputmode="numeric" required></label>
+  </div>
+  <div class="foot"><button type="button" class="plain" id="cancelExtraExercise">Cancelar</button><button type="submit" class="next">Agregar a esta sesión</button></div>
+ </form>
+</dialog>
 <section id="summary" hidden></section>
 <aside id="restPanel" hidden aria-label="Temporizador de descanso"><div><span id="restStatus">Descanso entre series</span><strong id="restTime">02:00</strong></div><div class="actions"><button class="plain" id="restPause">Pausar</button><button class="plain" id="restSkip">Omitir</button></div></aside>
 <p class="note">El progreso se guarda en este navegador. Exporta tu informe semanal para compartirlo con el profe. Las ilustraciones son orientativas.</p>
@@ -204,7 +225,7 @@ function weeklyPDFBytes(report){
  function ensure(n){if(y+n>788)newPage()}
  function wrap(s,max){let lines=[],line="";for(let word of clean(s).split(/\s+/)){if(line&&line.length+word.length+1>max){lines.push(line);line=""}line+=(line?" ":"")+word}if(line)lines.push(line);return lines}
  let expected=0,done=0,extra=0;
- for(let s of sessions)for(let e of s.exercises||[]){expected+=Number(e.sets)||0;(e.checks||[]).forEach((v,i)=>{if(v){done++;if(i>=e.sets)extra++}})}
+ for(let s of sessions)for(let e of s.exercises||[]){if(!e.isExtra)expected+=Number(e.sets)||0;(e.checks||[]).forEach((v,i)=>{if(v){done++;if(e.isExtra||i>=e.sets)extra++}})}
  newPage();
  let cards=[["Sesiones",sessions.length],["Completadas",done],["Esperadas",expected],["Extra",extra]];
  cards.forEach(([label,value],i)=>{let x=32+i*135;rect(x,y,125,55,panel);rect(x,y,3,55,"0.79 0.08 0.16");txt(value,x+9,y+4,22,true,ink);txt(label,x+9,y+31,10,false,muted)});y+=72;
@@ -214,12 +235,16 @@ function weeklyPDFBytes(report){
   for(let e of s.exercises||[]){
    if(!(e.checks||[]).some(Boolean))continue;
    ensure(36);
-   for(let line of wrap(e.name,72)){ensure(16);txt(line,38,y,12,true,accent);y+=16}
+   for(let line of wrap(e.name+(e.isExtra?" (ejercicio extra)":""),72)){ensure(16);txt(line,38,y,12,true,accent);y+=16}
    (e.checks||[]).forEach((checked,n)=>{
     if(!checked)return;
     let l=e.logs?.[n]||{},parts=e.parts?.length?e.parts:[{label:""}],values=[];
     parts.forEach((p,j)=>{
-     let w=l.weights?.[j];if(w===undefined&&n>0)w=e.logs?.[0]?.weights?.[j];
+     let w;
+     for(let i=n;i>=0;i--){
+      const value=e.logs?.[i]?.weights?.[j];
+      if(value!==undefined&&value!==null&&value!==""){w=value;break}
+     }
      let r=l.reps?.[j],v=[];
      if(w!==undefined&&w!==""&&w!==null)v.push(w+" lb ("+(Number(w)*0.45359237).toLocaleString("es-UY",{maximumFractionDigits:2})+" kg)");
      if(r!==undefined&&r!==""&&r!==null)v.push(r+" reps");
@@ -258,6 +283,7 @@ function exportWeeklyPDF(report){
 
 const days=[1,3,5], labels={1:"Lunes",3:"Miércoles",5:"Viernes"};
 const copy=x=>JSON.parse(JSON.stringify(x));
+const baseExercisePlans=copy(Object.values(publishedPlans));
 const h=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const el=s=>document.querySelector(s);
 function read(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
@@ -457,10 +483,22 @@ function loadSession(){
   }
   e.priorWeights=dateFrom(source.week).toLocaleDateString("es-UY");
  }
+ index=workoutOrder()[0]??0;
 }
 function persist(){if(!session.date)session.date=dateKey(new Date());session.updatedAt=new Date().toISOString();records[recordKey(person,session.week,day)]=copy(session);save("gymSessionsV3",records);if(authUser&&authProfile?.role==="athlete"){let k=recordKey(person,session.week,day);clearTimeout(cloudTimers.get(k));cloudTimers.set(k,setTimeout(()=>pushSession(copy(sessionForKey(k))),450))}}
 function sessionForKey(k){return records[k]}
-function stats(ex){let expected=0,done=0,extra=0;for(let e of ex){expected+=e.sets;e.checks.forEach((v,i)=>{if(v){if(i<e.sets)done++;else extra++}})}return {expected,done,extra}}
+function stats(ex){
+ let expected=0,done=0,extra=0;
+ for(const exercise of ex){
+  if(!exercise.isExtra)expected+=exercise.sets;
+  exercise.checks.forEach((checked,index)=>{
+   if(!checked)return;
+   if(exercise.isExtra||index>=exercise.sets)extra++;
+   else done++;
+  });
+ }
+ return {expected,done,extra};
+}
 function progress(){
  let t=stats(session.exercises);el("#progressText").textContent=t.done+" de "+t.expected+" esperadas";
  el("#extraText").textContent="+"+t.extra+" extra";el("#extraText").hidden=!t.extra;
@@ -472,18 +510,78 @@ function renderWorkout(){
  document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{day=+b.dataset.day;index=part=activeLog=0;loadSession();renderWorkout()});
  progress();renderList();detail();renderRest();
 }
+function workoutOrder(){
+ return groupExercises(session.exercises).flatMap(([,entries])=>entries.map(entry=>entry.index));
+}
 function renderList(){
- el("#items").innerHTML=session.exercises.map((e,i)=>'<button class="item '+(i===index?"selected":"")+'" data-i="'+i+'"><span class="num">'+String(i+1).padStart(2,"0")+'</span><span><b>'+h(e.name)+'</b><small>'+e.sets+' × '+h(e.reps)+' · '+e.checks.filter(Boolean).length+' hechas</small></span></button>').join("");
+ let position=0;
+ el("#items").innerHTML=groupExercises(session.exercises).map(([group,entries])=>
+  '<section class="exerciseGroup"><h3>'+h(group)+'</h3>'+
+  entries.map(({exercise:e,index:i})=>'<button class="item '+(i===index?"selected":"")+'" data-i="'+i+'"><span class="num">'+
+   String(++position).padStart(2,"0")+'</span><span><b>'+h(e.name)+(e.isExtra?' <span class="extraBadge">Extra</span>':'')+
+   '</b><small>'+e.checks.length+' series · '+e.checks.filter(Boolean).length+' hechas</small></span></button>').join("")+
+  '</section>').join("");
  document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{index=+b.dataset.i;part=activeLog=0;renderList();detail();if(innerWidth<=700)el("#detail").scrollIntoView({behavior:"smooth"})});
 }
+function openExtraExercise(){
+ const plan=publishedPlans[person];
+ const available=[...session.exercises.filter(exercise=>!exercise.isExtra),...Object.values(plan.days).flat()];
+ const catalog=buildExtraCatalog(baseExercisePlans,available);
+ const dialog=el("#extraExerciseDialog"),form=el("#extraExerciseForm"),selector=el("#extraExercise");
+ form.reset();
+ function optionGroup(label,entries){
+  const group=document.createElement("optgroup");
+  group.label=label;
+  group.append(...entries.map(({exercise,index})=>new Option(exercise.name,String(index))));
+  return group;
+ }
+ selector.replaceChildren(
+  optionGroup("Extras frecuentes",recommendedExtras.map((exercise,index)=>({exercise,index}))),
+  ...groupExercises(catalog.slice(recommendedExtras.length)).map(([group,entries])=>
+   optionGroup(group,entries.map(({exercise,index})=>({exercise,index:index+recommendedExtras.length}))))
+ );
+ selector.onchange=()=>{
+  const exercise=catalog[Number(selector.value)];
+  const reps=Number(String(exercise.reps).match(/\d+/)?.[0]);
+  el("#extraReps").value=reps>0&&reps<=999?reps:12;
+ };
+ selector.onchange();
+ form.onsubmit=event=>{
+  event.preventDefault();
+  if(!form.reportValidity())return;
+  const exercise=catalog[Number(selector.value)];
+  const sets=el("#extraSets").valueAsNumber,reps=el("#extraReps").valueAsNumber;
+  const extra={
+   name:exercise.name,kind:exercise.kind,sets,reps,isExtra:true,
+   steps:copy(exercise.steps||[]),checks:Array(sets).fill(false)
+  };
+  if(exercise.parts?.length)extra.parts=copy(exercise.parts);
+  session.exercises.push(extra);
+  index=session.exercises.length-1;
+  part=activeLog=0;
+  persist();
+  dialog.close();
+  renderWorkout();
+  el("#exerciseTitle").focus();
+ };
+ dialog.showModal();
+}
+el("#openExtraExercise").onclick=openExtraExercise;
+el("#cancelExtraExercise").onclick=()=>el("#extraExerciseDialog").close();
+
 function detail(){
  let e=session.exercises[index];if(!e){el("#detail").innerHTML='<p class="muted">No hay ejercicios para este día.</p>';return}
- el("#detail").innerHTML='<div class="section">Ejercicio '+(index+1)+' de '+session.exercises.length+'</div><h2>'+h(e.name)+'</h2><span class="pill">'+e.sets+' series esperadas · '+h(e.reps)+' repeticiones</span>'+
+ const order=workoutOrder(),position=order.indexOf(index);
+ const reference=recommendedExtras.find(exercise=>exercise.kind===e.kind);
+ const visual=reference?'<div class="visual"><img class="exercisePhoto" src="'+reference.photo+'" alt="Guía de la máquina: '+h(reference.name)+'"></div>':
+  '<div class="visual"><div class="frames"><img id="drawing" alt="Demostración"><div id="poses" class="posePair" hidden>'+curlPoses.map((s,i)=>'<figure><img src="'+s+'" alt="Posición '+(i+1)+'"><figcaption>Posición '+(i+1)+'</figcaption></figure>').join("")+'</div></div><div class="vbar"><span>Demostración ilustrada</span><button class="plain" id="pause">Pausar</button></div></div>';
+ el("#detail").innerHTML='<div class="section">Ejercicio '+(position+1)+' de '+order.length+' · '+h(muscleGroup(e))+'</div><h2 id="exerciseTitle" tabindex="-1">'+h(e.name)+'</h2><span class="pill">'+(e.isExtra?'Ejercicio extra · ':'')+e.checks.length+' series · '+h(e.reps)+' repeticiones</span>'+
  (e.parts?.length?'<div class="checks">'+e.parts.map((p,i)=>'<button class="plain" data-part="'+i+'" aria-pressed="'+(part===i)+'">'+h(p.label)+'</button>').join("")+'</div>':"")+
- '<div class="visual"><div class="frames"><img id="drawing" alt="Demostración"><div id="poses" class="posePair" hidden>'+curlPoses.map((s,i)=>'<figure><img src="'+s+'" alt="Posición '+(i+1)+'"><figcaption>Posición '+(i+1)+'</figcaption></figure>').join("")+'</div></div><div class="vbar"><span>Demostración ilustrada</span><button class="plain" id="pause">Pausar</button></div></div>'+
+ visual+
  '<div class="section">Cómo hacerlo</div><ol class="steps">'+e.steps.map(s=>'<li>'+h(s)+'</li>').join("")+'</ol>'+
  '<div class="sets">'+logFields(e)+'<p class="note">Al marcar una serie sin indicar repeticiones, se usan las previstas. Puedes cambiarlas.</p><div class="actions"><button class="plain" id="add">+ Agregar serie extra</button>'+(e.checks.length>e.sets?'<button class="plain" id="remove">Quitar última extra</button>':"")+'</div></div>'+
- '<div class="foot"><button class="plain" id="prev" '+(index===0?"disabled":"")+'>Anterior</button><button class="next" id="next">Siguiente →</button></div>';
+ (e.isExtra?'<button type="button" class="plain" id="removeExtraExercise">Quitar ejercicio extra</button>':"")+
+ '<div class="foot"><button class="plain" id="prev" '+(position===0?"disabled":"")+'>Anterior</button><button class="next" id="next">Siguiente →</button></div>';
  document.querySelectorAll("[data-part]").forEach(b=>b.onclick=()=>{part=+b.dataset.part;detail()});
  document.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{
   let n=+b.dataset.set;activeLog=n;e.checks[n]=!e.checks[n];
@@ -495,10 +593,26 @@ function detail(){
  document.querySelectorAll("[data-reps]").forEach(b=>b.oninput=()=>{if(!b.validity.valid)return;logFor(e,+b.dataset.reps).reps[+b.dataset.move]=b.value;persist()});
  el("#add").onclick=()=>{e.checks.push(false);activeLog=e.checks.length-1;persist();progress();renderList();detail()};
  if(el("#remove"))el("#remove").onclick=()=>{e.checks.pop();if(e.logs)e.logs.pop();activeLog=0;stopRest();persist();progress();renderList();detail()};
- el("#prev").onclick=()=>{if(index>0){index--;part=activeLog=0;renderList();detail()}};
- el("#next").onclick=()=>{index=(index+1)%session.exercises.length;part=activeLog=0;renderList();detail()};
- el("#pause").onclick=()=>{paused=!paused;el("#pause").textContent=paused?"Reproducir":"Pausar"};
- el("#pause").textContent=paused?"Reproducir":"Pausar";frame="";draw();
+ if(e.isExtra)el("#removeExtraExercise").onclick=()=>{
+  if((e.checks.some(Boolean)||e.logs?.some(Boolean))&&!confirm("¿Quitar este ejercicio extra y su registro?"))return;
+  if(restState?.person===person&&restState?.week===session.week&&restState?.day===day){
+   if(restState.exercise===index)stopRest();
+   else if(restState.exercise>index){restState.exercise--;save("gymRestV2",restState)}
+  }
+  session.exercises.splice(index,1);
+  index=workoutOrder()[0]??0;
+  part=activeLog=0;
+  persist();
+  renderWorkout();
+  el("#openExtraExercise").focus();
+ };
+ el("#prev").onclick=()=>{if(position>0){index=order[position-1];part=activeLog=0;renderList();detail()}};
+ el("#next").onclick=()=>{index=order[(position+1)%order.length];part=activeLog=0;renderList();detail()};
+ const pause=el("#pause");
+ if(pause){
+  pause.onclick=()=>{paused=!paused;pause.textContent=paused?"Reproducir":"Pausar"};
+  pause.textContent=paused?"Reproducir":"Pausar";frame="";draw();
+ }
 }
 let paused=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let restState=read("gymRestV2",null);
@@ -549,7 +663,11 @@ function renderSummary(p,w){
  el("#summary").innerHTML='<div class="prow"><h2>Resumen semanal</h2><button class="plain" id="summaryBack">Volver</button></div>'+
  '<div class="fields"><label>Perfil<input value="'+h(publishedPlans[p].name)+'" readonly></label><label>Semana <input type="date" id="week" value="'+w+'"></label></div>'+
  '<div class="summaryStats"><div><strong>'+sessions.length+'</strong><small>Sesiones</small></div><div><strong>'+(t.done+t.extra)+'</strong><small>Completadas</small></div><div><strong>'+t.expected+'</strong><small>Esperadas</small></div><div><strong>+'+t.extra+'</strong><small>Extra</small></div></div>'+
- (sessions.length?sessions.map(s=>'<article class="editRow"><h3>'+labels[s.day]+'</h3>'+s.exercises.map(e=>{let a=stats([e]);return '<div class="reportRow"><span>'+h(e.name)+'</span><strong>'+a.done+'/'+a.expected+(a.extra?" +"+a.extra+" extra":"")+'</strong></div>'+logSummary(e)}).join("")+'</article>').join(""):'<p class="muted">No hay sesiones registradas esta semana.</p>')+
+ (sessions.length?sessions.map(s=>'<article class="editRow"><h3>'+labels[s.day]+'</h3>'+s.exercises.map(e=>{
+  const a=stats([e]);
+  const progress=e.isExtra?a.extra+" series hechas":a.done+"/"+a.expected+(a.extra?" +"+a.extra+" extra":"");
+  return '<div class="reportRow"><span>'+h(e.name)+(e.isExtra?' · Extra':'')+'</span><strong>'+progress+'</strong></div>'+logSummary(e);
+ }).join("")+'</article>').join(""):'<p class="muted">No hay sesiones registradas esta semana.</p>')+
  '<div class="actions"><button class="next" id="exportReport" '+(sessions.length?"":"disabled")+'>Descargar resumen PDF</button><button class="plain" id="exportData" '+(sessions.length?"":"disabled")+'>Exportar datos para el profe</button></div><p class="note">El PDF se puede compartir. El archivo de datos se importa en el área del profe.</p>';
  el("#summaryBack").onclick=goHome;
  el("#week").onchange=ev=>{if(ev.target.value)renderSummary(p,monday(dateFrom(ev.target.value)))};

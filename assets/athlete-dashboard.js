@@ -1,13 +1,3 @@
-const exerciseMuscles = {
-  chest:"Pecho", fly:"Pecho", incline:"Pecho",
-  shoulder:"Hombros", lateral:"Hombros", upright:"Hombros",
-  row:"Espalda", rowProne:"Espalda", pulldown:"Espalda",
-  curl:"Bíceps", curlDumbbell:"Bíceps", dumbCurl:"Bíceps",
-  triceps:"Tríceps", dip:"Tríceps",
-  legpress:"Cuádriceps", quad:"Cuádriceps", goblet:"Cuádriceps", lunge:"Cuádriceps",
-  legcurl:"Isquiotibiales", calf:"Pantorrillas", abductor:"Abductores", adductor:"Aductores"
-};
-
 function renderAthleteDashboard(root, profile, history, openRoutine) {
   const athlete = profileCode(profile);
   const today = dateKey(new Date());

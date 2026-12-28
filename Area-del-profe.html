@@ -196,7 +196,7 @@ function weeklyPDFBytes(report){
  function ensure(n){if(y+n>788)newPage()}
  function wrap(s,max){let lines=[],line="";for(let word of clean(s).split(/\s+/)){if(line&&line.length+word.length+1>max){lines.push(line);line=""}line+=(line?" ":"")+word}if(line)lines.push(line);return lines}
  let expected=0,done=0,extra=0;
- for(let s of sessions)for(let e of s.exercises||[]){expected+=Number(e.sets)||0;(e.checks||[]).forEach((v,i)=>{if(v){done++;if(i>=e.sets)extra++}})}
+ for(let s of sessions)for(let e of s.exercises||[]){if(!e.isExtra)expected+=Number(e.sets)||0;(e.checks||[]).forEach((v,i)=>{if(v){done++;if(e.isExtra||i>=e.sets)extra++}})}
  newPage();
  let cards=[["Sesiones",sessions.length],["Completadas",done],["Esperadas",expected],["Extra",extra]];
  cards.forEach(([label,value],i)=>{let x=32+i*135;rect(x,y,125,55,panel);rect(x,y,3,55,"0.79 0.08 0.16");txt(value,x+9,y+4,22,true,ink);txt(label,x+9,y+31,10,false,muted)});y+=72;
@@ -206,12 +206,16 @@ function weeklyPDFBytes(report){
   for(let e of s.exercises||[]){
    if(!(e.checks||[]).some(Boolean))continue;
    ensure(36);
-   for(let line of wrap(e.name,72)){ensure(16);txt(line,38,y,12,true,accent);y+=16}
+   for(let line of wrap(e.name+(e.isExtra?" (ejercicio extra)":""),72)){ensure(16);txt(line,38,y,12,true,accent);y+=16}
    (e.checks||[]).forEach((checked,n)=>{
     if(!checked)return;
     let l=e.logs?.[n]||{},parts=e.parts?.length?e.parts:[{label:""}],values=[];
     parts.forEach((p,j)=>{
-     let w=l.weights?.[j];if(w===undefined&&n>0)w=e.logs?.[0]?.weights?.[j];
+     let w;
+     for(let i=n;i>=0;i--){
+      const value=e.logs?.[i]?.weights?.[j];
+      if(value!==undefined&&value!==null&&value!==""){w=value;break}
+     }
      let r=l.reps?.[j],v=[];
      if(w!==undefined&&w!==""&&w!==null)v.push(w+" lb ("+(Number(w)*0.45359237).toLocaleString("es-UY",{maximumFractionDigits:2})+" kg)");
      if(r!==undefined&&r!==""&&r!==null)v.push(r+" reps");
@@ -426,9 +430,21 @@ function renderReports(){
  el("#reportPanel").innerHTML='<div class="section">'+title+'</div><div id="coachBodyPanel" class="dashboard"></div><label class="plain fileLabel">Importar informes de usuarios <input type="file" id="reportsFile" multiple accept=".json,application/json"></label>'+
  (visibleReports.length?visibleReports.sort((a,b)=>b.week.localeCompare(a.week)).map(r=>{
  let sessions=r.sessions||[],all=sessions.flatMap(s=>s.exercises),expected=0,done=0,extra=0;
- for(let e of all){expected+=e.sets;e.checks.forEach((v,n)=>{if(v){if(n<e.sets)done++;else extra++}})}
+ for(const exercise of all){
+  if(!exercise.isExtra)expected+=exercise.sets;
+  exercise.checks.forEach((checked,index)=>{
+   if(!checked)return;
+   if(exercise.isExtra||index>=exercise.sets)extra++;
+   else done++;
+  });
+ }
  return '<article class="editRow"><h2>'+h(r.name)+'</h2><p class="muted">Semana del '+h(r.week)+'</p><div class="summaryStats"><div><strong>'+sessions.length+'</strong><small>Sesiones</small></div><div><strong>'+done+'</strong><small>Esperadas hechas</small></div><div><strong>'+expected+'</strong><small>Esperadas</small></div><div><strong>+'+extra+'</strong><small>Extra</small></div></div>'+
- sessions.map(s=>'<h3>'+h(labels[s.day])+'</h3>'+s.exercises.map(e=>{let a=e.checks.slice(0,e.sets).filter(Boolean).length,b=e.checks.slice(e.sets).filter(Boolean).length;return '<div class="reportRow"><span>'+h(e.name)+'</span><strong>'+a+'/'+e.sets+(b?" +"+b+" extra":"")+'</strong></div>'+logSummary(e)}).join("")).join("")+
+ sessions.map(s=>'<h3>'+h(labels[s.day])+'</h3>'+s.exercises.map(e=>{
+  const done=e.checks.slice(0,e.sets).filter(Boolean).length;
+  const extra=e.checks.slice(e.sets).filter(Boolean).length;
+  const progress=e.isExtra?(done+extra)+" series hechas":done+"/"+e.sets+(extra?" +"+extra+" extra":"");
+  return '<div class="reportRow"><span>'+h(e.name)+(e.isExtra?' · Extra':'')+'</span><strong>'+progress+'</strong></div>'+logSummary(e);
+ }).join("")).join("")+
  '<div class="actions"><button class="plain" data-pdf="'+reports.indexOf(r)+'">Descargar PDF</button><button class="plain" data-report="'+reports.indexOf(r)+'">Quitar informe local</button></div></article>'
  }).join(""):'<p class="muted">No hay entrenamientos registrados para esta selección.</p>');
  el("#reportsFile").onchange=async ev=>{let files=Array.from(ev.target.files);let added=0;for(let f of files){try{let r=JSON.parse(await f.text());if(r.type!=="gym-report-v3"||typeof r.person!=="string"||typeof r.name!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.week)||!Array.isArray(r.sessions)||!r.sessions.every(s=>days.includes(s.day)&&Array.isArray(s.exercises)&&s.exercises.every(e=>typeof e.name==="string"&&Number.isInteger(e.sets)&&e.sets>0&&Array.isArray(e.checks)&&e.checks.every(v=>typeof v==="boolean"))))throw Error();reports=reports.filter(x=>x.person!==r.person||x.week!==r.week);reports.push(r);added++}catch{message("Se omitió un informe no válido.")}}save();renderReports();if(added)message("Informes importados: "+added)};
