@@ -335,7 +335,7 @@ function showLogin(message="",bad=false){
 }
 async function initAuth(){
  showLogin();
- if(!window.supabase?.createClient){authMessage("No se pudo cargar la conexión. Revisa internet y vuelve a intentar.",true);return}
+ if(!gymSupabase?.auth||!gymSupabase?.from){authMessage("No se pudo cargar la conexión. Revisa internet y vuelve a intentar.",true);return}
  let {data,error}=await gymSupabase.auth.getSession();
  if(error){authMessage(error.message,true);return}
  if(data.session)await activateAuth(data.session.user);
