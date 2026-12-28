@@ -345,12 +345,15 @@ el("#loginForm").onsubmit=async event=>{
 el("#logout").onclick=async()=>{await gymSupabase.auth.signOut();showLogin("Sesión cerrada.")};
 let activeLog=0;
 function weightValue(e,n,j){
- let value=e.logs?.[n]?.weights?.[j];
- return value===undefined&&n>0?(e.logs?.[0]?.weights?.[j]??""):(value??"");
+ for(let i=n;i>=0;i--){
+  let value=e.logs?.[i]?.weights?.[j];
+  if(value!==undefined&&value!==null&&value!=="")return value;
+ }
+ return "";
 }
 function updateInherited(e,j){
  for(let n=1;n<e.checks.length;n++){
-  if(e.logs?.[n]?.weights?.[j]!==undefined)continue;
+  let own=e.logs?.[n]?.weights?.[j];if(own!==undefined&&own!==null&&own!=="")continue;
   let input=el('#weight-'+n+'-'+j),out=el('#kg-'+n+'-'+j),w=weightValue(e,n,j);
   if(input)input.value=w;if(out)out.textContent=w!==""?w+" lb ("+kg(w)+" kg)":"— kg";
  }
@@ -367,7 +370,7 @@ function logFor(e,n,defaults=false){
  return l;
 }
 function logFields(e){
- return '<div class="logTitle">Series · peso y repeticiones</div><p class="muted">El peso de la primera serie se aplica a las siguientes hasta que lo modifiques.</p>'+e.checks.map((done,n)=>{
+ return '<div class="logTitle">Series · peso y repeticiones</div><p class="muted">Cada serie hereda el último peso ingresado; al cambiar uno, se actualizan las siguientes hasta otro cambio.</p>'+e.checks.map((done,n)=>{
  let l=e.logs?.[n]||{},label=n<e.sets?"Serie "+(n+1):"Extra "+(n-e.sets+1);
  return '<div class="logCard '+(done?"seriesDone":"")+'"><div class="seriesHead"><strong>'+label+'</strong><button class="check '+(done?"done":"")+'" data-set="'+n+'" aria-pressed="'+done+'">'+(done?"✓ Realizada":"Marcar realizada")+'</button></div>'+
  (n===0&&e.priorWeights?'<p class="muted">Peso de referencia de la semana del '+h(e.priorWeights)+'. Puedes modificarlo.</p>':"")+
@@ -428,18 +431,25 @@ function loadSession(){
  let w=monday(),key=recordKey(person,w,day);
  activeLog=0;
  session=records[key]?copy(records[key]):{person,week:w,day,date:dateKey(new Date()),exercises:(publishedPlans[person].days[day]||[]).map(e=>({...copy(e),checks:Array(e.sets).fill(false)}))};
+ let previous=Object.values(records).filter(s=>s.person===person&&s.day===day&&s.week<w).sort((a,b)=>b.week.localeCompare(a.week));
  for(let e of session.exercises){
-  let previous=Object.values(records).filter(s=>s.person===person&&s.day===day&&s.week<w).sort((a,b)=>b.week.localeCompare(a.week));
-  let count=movements(e).length;
+  let count=movements(e).length,source=null,oldExercise=null;
+  for(let s of previous){
+   let old=s.exercises.find(x=>e.id?x.id===e.id:x.name===e.name);if(!old)continue;
+   let hasWeight=(old.logs||[]).some(log=>(log?.weights||[]).some(w=>w!==undefined&&w!==null&&w!==""));
+   if(hasWeight){source=s;oldExercise=old;break}
+  }
+  if(!source)continue;
   for(let j=0;j<count;j++){
-   if(e.logs?.[0]?.weights?.[j]!==undefined)continue;
-   for(let s of previous){
-    let old=s.exercises.find(x=>e.id?x.id===e.id:x.name===e.name);if(!old)continue;
-    let n=old.checks.findIndex((done,k)=>done&&weightValue(old,k,j)!=="");
-    if(n<0)continue;
-    logFor(e,0).weights[j]=weightValue(old,n,j);e.priorWeights=dateFrom(s.week).toLocaleDateString("es-UY");break;
+   let first=weightValue(oldExercise,0,j);
+   if(first==="")for(let n=0;n<(oldExercise.logs||[]).length;n++){let w=oldExercise.logs?.[n]?.weights?.[j];if(w!==undefined&&w!==null&&w!==""){first=w;break}}
+   if(first!==""&&e.logs?.[0]?.weights?.[j]===undefined)logFor(e,0).weights[j]=first;
+   for(let n=1;n<Math.min(e.checks.length,(oldExercise.logs||[]).length);n++){
+    let w=oldExercise.logs?.[n]?.weights?.[j];
+    if(w!==undefined&&w!==null&&w!==""&&e.logs?.[n]?.weights?.[j]===undefined)logFor(e,n).weights[j]=w;
    }
   }
+  e.priorWeights=dateFrom(source.week).toLocaleDateString("es-UY");
  }
 }
 function persist(){if(!session.date)session.date=dateKey(new Date());session.updatedAt=new Date().toISOString();records[recordKey(person,session.week,day)]=copy(session);save("gymSessionsV3",records);if(authUser&&authProfile?.role==="athlete"){let k=recordKey(person,session.week,day);clearTimeout(cloudTimers.get(k));cloudTimers.set(k,setTimeout(()=>pushSession(copy(sessionForKey(k))),450))}}
@@ -475,7 +485,7 @@ function detail(){
   else if(restState?.person===person&&restState?.week===session.week&&restState?.day===day&&restState?.exercise===index&&restState?.set===n)stopRest();
   persist();progress();renderList();detail()
  });
- document.querySelectorAll("[data-weight]").forEach(b=>b.oninput=()=>{let n=+b.dataset.weight,j=+b.dataset.move;if(!b.validity.valid)return;logFor(e,n).weights[j]=b.value;el("#kg-"+n+"-"+j).textContent=b.value===""?"— kg":b.value+" lb ("+kg(b.value)+" kg)";if(n===0)updateInherited(e,j);persist()});
+ document.querySelectorAll("[data-weight]").forEach(b=>b.oninput=()=>{let n=+b.dataset.weight,j=+b.dataset.move;if(!b.validity.valid)return;logFor(e,n).weights[j]=b.value;el("#kg-"+n+"-"+j).textContent=b.value===""?"— kg":b.value+" lb ("+kg(b.value)+" kg)";updateInherited(e,j);persist()});
  document.querySelectorAll("[data-reps]").forEach(b=>b.oninput=()=>{if(!b.validity.valid)return;logFor(e,+b.dataset.reps).reps[+b.dataset.move]=b.value;persist()});
  el("#add").onclick=()=>{e.checks.push(false);activeLog=e.checks.length-1;persist();progress();renderList();detail()};
  if(el("#remove"))el("#remove").onclick=()=>{e.checks.pop();if(e.logs)e.logs.pop();activeLog=0;stopRest();persist();progress();renderList();detail()};
