@@ -13,8 +13,6 @@
   #extraExerciseDialog{width:min(calc(100% - 28px),460px);max-width:none;max-height:90vh;overflow:auto}
   #extraExerciseDialog input,#extraExerciseDialog select{min-height:44px;font-size:16px}
   #extraExerciseDialog .foot button{min-height:44px}
-  .exerciseGroup:not(:first-child){margin-top:16px}
-  .exerciseGroup h3{margin:4px 0;color:#b4b4bc;font-size:13px}
   .exercisePhoto{display:block;width:100%;max-height:520px;object-fit:contain;background:#101012}
 </style>
 <style>
@@ -483,7 +481,7 @@ function loadSession(){
   }
   e.priorWeights=dateFrom(source.week).toLocaleDateString("es-UY");
  }
- index=workoutOrder()[0]??0;
+ index=0;
 }
 function persist(){if(!session.date)session.date=dateKey(new Date());session.updatedAt=new Date().toISOString();records[recordKey(person,session.week,day)]=copy(session);save("gymSessionsV3",records);if(authUser&&authProfile?.role==="athlete"){let k=recordKey(person,session.week,day);clearTimeout(cloudTimers.get(k));cloudTimers.set(k,setTimeout(()=>pushSession(copy(sessionForKey(k))),450))}}
 function sessionForKey(k){return records[k]}
@@ -510,17 +508,13 @@ function renderWorkout(){
  document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{day=+b.dataset.day;index=part=activeLog=0;loadSession();renderWorkout()});
  progress();renderList();detail();renderRest();
 }
-function workoutOrder(){
- return groupExercises(session.exercises).flatMap(([,entries])=>entries.map(entry=>entry.index));
-}
 function renderList(){
- let position=0;
- el("#items").innerHTML=groupExercises(session.exercises).map(([group,entries])=>
-  '<section class="exerciseGroup"><h3>'+h(group)+'</h3>'+
-  entries.map(({exercise:e,index:i})=>'<button class="item '+(i===index?"selected":"")+'" data-i="'+i+'"><span class="num">'+
-   String(++position).padStart(2,"0")+'</span><span><b>'+h(e.name)+(e.isExtra?' <span class="extraBadge">Extra</span>':'')+
-   '</b><small>'+e.checks.length+' series · '+e.checks.filter(Boolean).length+' hechas</small></span></button>').join("")+
-  '</section>').join("");
+ el("#items").innerHTML=session.exercises.map((exercise,position)=>{
+  const extraBadge=exercise.isExtra?' <span class="extraBadge">Extra</span>':'';
+  return '<button class="item '+(position===index?"selected":"")+'" data-i="'+position+'"><span class="num">'+
+   String(position+1).padStart(2,"0")+'</span><span><b>'+h(exercise.name)+extraBadge+
+   '</b><small>'+exercise.checks.length+' series · '+exercise.checks.filter(Boolean).length+' hechas</small></span></button>';
+ }).join("");
  document.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{index=+b.dataset.i;part=activeLog=0;renderList();detail();if(innerWidth<=700)el("#detail").scrollIntoView({behavior:"smooth"})});
 }
 function openExtraExercise(){
@@ -571,17 +565,16 @@ el("#cancelExtraExercise").onclick=()=>el("#extraExerciseDialog").close();
 
 function detail(){
  let e=session.exercises[index];if(!e){el("#detail").innerHTML='<p class="muted">No hay ejercicios para este día.</p>';return}
- const order=workoutOrder(),position=order.indexOf(index);
  const reference=recommendedExtras.find(exercise=>exercise.kind===e.kind);
  const visual=reference?'<div class="visual"><img class="exercisePhoto" src="'+reference.photo+'" alt="Guía de la máquina: '+h(reference.name)+'"></div>':
   '<div class="visual"><div class="frames"><img id="drawing" alt="Demostración"><div id="poses" class="posePair" hidden>'+curlPoses.map((s,i)=>'<figure><img src="'+s+'" alt="Posición '+(i+1)+'"><figcaption>Posición '+(i+1)+'</figcaption></figure>').join("")+'</div></div><div class="vbar"><span>Demostración ilustrada</span><button class="plain" id="pause">Pausar</button></div></div>';
- el("#detail").innerHTML='<div class="section">Ejercicio '+(position+1)+' de '+order.length+' · '+h(muscleGroup(e))+'</div><h2 id="exerciseTitle" tabindex="-1">'+h(e.name)+'</h2><span class="pill">'+(e.isExtra?'Ejercicio extra · ':'')+e.checks.length+' series · '+h(e.reps)+' repeticiones</span>'+
+ el("#detail").innerHTML='<div class="section">Ejercicio '+(index+1)+' de '+session.exercises.length+' · '+h(muscleGroup(e))+'</div><h2 id="exerciseTitle" tabindex="-1">'+h(e.name)+'</h2><span class="pill">'+(e.isExtra?'Ejercicio extra · ':'')+e.checks.length+' series · '+h(e.reps)+' repeticiones</span>'+
  (e.parts?.length?'<div class="checks">'+e.parts.map((p,i)=>'<button class="plain" data-part="'+i+'" aria-pressed="'+(part===i)+'">'+h(p.label)+'</button>').join("")+'</div>':"")+
  visual+
  '<div class="section">Cómo hacerlo</div><ol class="steps">'+e.steps.map(s=>'<li>'+h(s)+'</li>').join("")+'</ol>'+
  '<div class="sets">'+logFields(e)+'<p class="note">Al marcar una serie sin indicar repeticiones, se usan las previstas. Puedes cambiarlas.</p><div class="actions"><button class="plain" id="add">+ Agregar serie extra</button>'+(e.checks.length>e.sets?'<button class="plain" id="remove">Quitar última extra</button>':"")+'</div></div>'+
  (e.isExtra?'<button type="button" class="plain" id="removeExtraExercise">Quitar ejercicio extra</button>':"")+
- '<div class="foot"><button class="plain" id="prev" '+(position===0?"disabled":"")+'>Anterior</button><button class="next" id="next">Siguiente →</button></div>';
+ '<div class="foot"><button class="plain" id="prev" '+(index===0?"disabled":"")+'>Anterior</button><button class="next" id="next">Siguiente →</button></div>';
  document.querySelectorAll("[data-part]").forEach(b=>b.onclick=()=>{part=+b.dataset.part;detail()});
  document.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{
   let n=+b.dataset.set;activeLog=n;e.checks[n]=!e.checks[n];
@@ -600,14 +593,14 @@ function detail(){
    else if(restState.exercise>index){restState.exercise--;save("gymRestV2",restState)}
   }
   session.exercises.splice(index,1);
-  index=workoutOrder()[0]??0;
+  index=Math.max(0,Math.min(index,session.exercises.length-1));
   part=activeLog=0;
   persist();
   renderWorkout();
   el("#openExtraExercise").focus();
  };
- el("#prev").onclick=()=>{if(position>0){index=order[position-1];part=activeLog=0;renderList();detail()}};
- el("#next").onclick=()=>{index=order[(position+1)%order.length];part=activeLog=0;renderList();detail()};
+ el("#prev").onclick=()=>{if(index>0){index--;part=activeLog=0;renderList();detail()}};
+ el("#next").onclick=()=>{index=(index+1)%session.exercises.length;part=activeLog=0;renderList();detail()};
  const pause=el("#pause");
  if(pause){
   pause.onclick=()=>{paused=!paused;pause.textContent=paused?"Reproducir":"Pausar"};
