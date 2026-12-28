@@ -71,6 +71,8 @@ function renderAthleteDashboard(root, profile, history, openRoutine) {
             <p class="muted dash-caption">Índice de masa corporal = peso (kg) ÷ altura (m)².</p>
             <p class="muted dash-caption" role="status" data-body-status></p>
           </form>
+          <h3>Historial de mediciones</h3>
+          <div data-body-history aria-live="polite"></div>
         </section>
       </div>
     </div>`;
@@ -137,7 +139,7 @@ function renderAthleteDashboard(root, profile, history, openRoutine) {
   }
   period.onchange = muscle.onchange = renderStats;
   renderStats();
-  setupBodyMetrics(find("[data-body-form]"), profile.id);
+  setupBodyMetrics(find("[data-body-form]"),find("[data-body-history]"),profile.id);
 }
 
 function dashboardBar(label, value, max, display) {
@@ -145,13 +147,44 @@ function dashboardBar(label, value, max, display) {
     <meter min="0" max="${max}" value="${value}" aria-label="${h(label + ": " + display)}"></meter></li>`;
 }
 
-async function setupBodyMetrics(form, profileId) {
-  const key = "gym-body-metrics-" + profileId;
+async function setupBodyMetrics(form, history, profileId) {
+  const legacyKey = "gym-body-metrics-" + profileId;
+  const pendingKey = "gym-body-measurements-pending-" + profileId;
   const fields = ["weight_kg","height_cm","age","sex"];
   const status = form.querySelector("[data-body-status]");
   const controls = form.querySelector("fieldset");
   const output = form.querySelector("[data-bmi]");
-  const local = read(key,null);
+  const local = read(legacyKey,null);
+  let pending = read(pendingKey,[]);
+  const rows = new Map(pending.map(row=>[row.id,row]));
+
+  function legacyMeasurement(values,id) {
+    const timestamp = new Date(values.updated_at);
+    const row = {id,profile_id:profileId,measured_at:timestamp.toISOString(),measured_on:dateKey(timestamp)};
+    for (const field of fields) row[field] = values[field] ?? null;
+    return row;
+  }
+  function savePending(exclude = new Set()) {
+    const stored = new Map([...read(pendingKey,[]),...pending].map(row=>[row.id,row]));
+    for (const id of exclude) stored.delete(id);
+    pending = [...stored.values()];
+    localStorage.setItem(pendingKey,JSON.stringify(pending));
+  }
+  async function syncPending() {
+    if (!pending.length) return true;
+    const sent = pending.slice();
+    const {error} = await gymSupabase.from("gym_body_measurements")
+      .upsert(sent,{onConflict:"id",ignoreDuplicates:true});
+    if (error) return false;
+    const synced = new Set(sent.map(row=>row.id));
+    pending = pending.filter(row=>!synced.has(row.id));
+    for (const row of sent) rows.set(row.id,row);
+    try { savePending(synced); } catch {}
+    return true;
+  }
+  function renderHistory() {
+    renderBodyMeasurements(history,[...rows.values()],new Set(pending.map(row=>row.id)));
+  }
   function fill(values) {
     for (const field of fields) form.elements[field].value = values?.[field] ?? "";
     updateBMI();
@@ -166,40 +199,67 @@ async function setupBodyMetrics(form, profileId) {
   form.oninput = updateBMI;
   form.onsubmit = async event => {
     event.preventDefault();
-    const values = { profile_id:profileId, updated_at:new Date().toISOString() };
+    const now = new Date();
+    const values = {id:crypto.randomUUID(),profile_id:profileId,measured_at:now.toISOString(),measured_on:dateKey(now)};
     for (const field of fields) {
       const value = form.elements[field].value;
       values[field] = value === "" ? null : field === "sex" ? value : Number(value);
     }
     controls.disabled = true;
     status.textContent = "Guardando…";
+    pending.push(values);
+    let storedLocally = false;
     try {
-      const {error} = await gymSupabase.from("gym_body_metrics").upsert(values,{onConflict:"profile_id"});
-      if (error) {
-        localStorage.setItem(key,JSON.stringify(values));
-        status.textContent = "Datos guardados en este dispositivo. Puedes volver a guardarlos para sincronizar.";
+      try { savePending(); storedLocally = true; } catch {}
+      const synced = await syncPending();
+      if (synced || storedLocally) {
+        rows.set(values.id,values);
+        renderHistory();
+        status.textContent = synced ? "Medición guardada en tu cuenta."
+          : "Medición guardada en este dispositivo. Se sincronizará cuando vuelvas a abrir el panel con conexión.";
       } else {
-        status.textContent = "Datos guardados en tu cuenta.";
-        try { localStorage.removeItem(key); } catch {}
+        pending = pending.filter(row=>row.id!==values.id);
+        status.textContent = "No se pudo guardar la medición.";
       }
     } catch {
-      status.textContent = "No se pudieron guardar los datos.";
+      if (storedLocally) {
+        rows.set(values.id,values);
+        renderHistory();
+      } else {
+        pending = pending.filter(row=>row.id!==values.id);
+      }
+      status.textContent = storedLocally ? "Medición guardada en este dispositivo. Sincronización pendiente."
+        : "No se pudo guardar la medición.";
     } finally {
       controls.disabled = false;
     }
   };
-  fill(local);
   controls.disabled = true;
+  status.textContent = "Cargando mediciones…";
   try {
-    const {data,error} = await gymSupabase.from("gym_body_metrics")
-      .select("weight_kg,height_cm,age,sex,updated_at").eq("profile_id",profileId).maybeSingle();
-    if (data && (!local || Date.parse(data.updated_at) >= Date.parse(local.updated_at))) fill(data);
-    else if (local) status.textContent = "Datos pendientes de sincronizar.";
-    else if (error) status.textContent = "Puedes guardar tus datos en este dispositivo.";
+    if (local) {
+      const oldRow = legacyMeasurement(local,crypto.randomUUID());
+      const sameRecord = row => Date.parse(row.measured_at) === Date.parse(oldRow.measured_at);
+      if (![...rows.values()].some(sameRecord)) {
+        pending.push(oldRow);
+        rows.set(oldRow.id,oldRow);
+      }
+      try { savePending(); localStorage.removeItem(legacyKey); } catch {}
+    }
+    const cloud = await loadBodyMeasurements(gymSupabase,"gym_body_measurements",
+      "id,measured_at,measured_on,weight_kg,height_cm,age,sex",profileId);
+    for (const row of cloud) rows.set(row.id,row);
+    status.textContent = await syncPending() ? "" : "Hay mediciones pendientes de sincronizar.";
   } catch {
-    status.textContent = "Puedes guardar tus datos en este dispositivo.";
+    status.textContent = "No se pudo consultar el historial en línea. Puedes guardar mediciones en este dispositivo.";
+    try {
+      const {data} = await gymSupabase.from("gym_body_metrics")
+        .select("weight_kg,height_cm,age,sex,updated_at").eq("profile_id",profileId).maybeSingle();
+      if (data) rows.set(profileId,legacyMeasurement(data,profileId));
+    } catch {}
   } finally {
     controls.disabled = false;
-    updateBMI();
+    fill(sortBodyMeasurements([...rows.values()])[0]);
+    renderHistory();
   }
 }

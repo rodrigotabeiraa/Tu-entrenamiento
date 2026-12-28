@@ -82,6 +82,21 @@
 .dashboard meter::-moz-meter-bar { background: #ff5968; border-radius: 999px; }
 .dashboard .dash-caption { font-size: 13px; }
 .dashboard .dash-result { margin-bottom: 0; }
+.body-measurements {
+  width: 100%;
+  margin: 12px 0 0;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.body-measurements caption { color: #bdbac3; text-align: left; font-size: 12px; }
+.body-measurements th, .body-measurements td {
+  padding: 8px 5px;
+  vertical-align: top;
+  border-bottom: 1px solid #39363b;
+}
+.body-measurements small { display: block; color: #c4c4cb; font-size: 12px; font-weight: 400; }
 @media (max-width: 720px) {
   .dashboard .dash-columns { grid-template-columns: minmax(0, 1fr); }
 }
