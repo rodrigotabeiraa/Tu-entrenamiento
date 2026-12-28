@@ -16,8 +16,6 @@ function renderAthleteDashboard(root, profile, history, openRoutine) {
   );
   const attendance = trainingAttendance(athlete,trainings,today);
   const firstDate = attendance[0];
-  const trainingNumber = attendance.includes(today) ? attendance.length : attendance.length + 1;
-  const trainingLabel = attendance.includes(today) ? "Tu entrenamiento de hoy" : "Tu próximo entrenamiento";
   const startLabel = firstDate
     ? dateFrom(firstDate).toLocaleDateString("es-UY",{
         weekday:"long", day:"numeric", month:"long", year:"numeric"
@@ -29,8 +27,8 @@ function renderAthleteDashboard(root, profile, history, openRoutine) {
       <section class="dash-card dash-welcome">
         <div>
           <h2>Bienvenido, ${h(profile.display_name)}</h2>
-          <p class="dash-training-number">${trainingLabel} <strong>n.º ${trainingNumber}</strong></p>
-          <p class="muted">Fecha de inicio: ${h(startLabel)} · ${attendance.length} ${attendance.length === 1 ? "día entrenado" : "días entrenados"}</p>
+          <p class="dash-training-number">Llevas <strong>${attendance.length} ${attendance.length === 1 ? "día" : "días"} de entrenamiento</strong></p>
+          <p class="muted">Fecha de inicio: ${h(startLabel)}</p>
         </div>
         <button class="next" type="button" data-open-routine>Ir a mi rutina →</button>
       </section>
