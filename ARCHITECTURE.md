@@ -1,79 +1,71 @@
-# Arquitectura: objetivos y criterios de diseño
+# Arquitectura: criterios para tres productos independientes
 
-> Propuesta evolutiva para revisar contra el código y el esquema reales. No es un diseño de migración ejecutable ni una auditoría terminada. Véase [AGENTS.md](AGENTS.md), [PRODUCT_VISION.md](PRODUCT_VISION.md) y [ROADMAP.md](ROADMAP.md).
+> Propuesta evolutiva, no auditoría terminada ni migración ejecutable. La prioridad vigente es el piloto de un mes con la app actual. Ver [AGENTS.md](AGENTS.md), [PRODUCT_VISION.md](PRODUCT_VISION.md) y [ROADMAP.md](ROADMAP.md).
 
 ## Punto de partida
 
-AGENTS.md documenta una aplicación web con index.html y módulos JavaScript/CSS en assets/, con Supabase para autenticación, persistencia y permisos y archivos de funciones/migraciones en supabase/. Conservar la arquitectura y las convenciones actuales mientras se determine qué cambios son necesarios. No introducir frameworks, servicios, dependencias ni reescrituras por anticipado.
+AGENTS.md documenta una aplicación web con index.html y módulos JS/CSS en assets/, Supabase para autenticación, persistencia y permisos y funciones/migraciones en supabase/. Conservar arquitectura y convenciones vigentes. Auditar estado real antes de diseñar cambios; no reescribir, añadir dependencias ni imponer migraciones anticipadas.
 
-## Identidad, roles y organizaciones
+## Identidad, productos y límites de acceso
 
-- Una identidad autenticada por persona, independiente de sus roles.
-- Superadministrador global (solo propietario autorizado); atleta; entrenador; organización gimnasio con roles internos. No confundir el administrador local con el superadministrador.
-- Separar identidad, perfil deportivo, rol global, membresía por organización y relación/vínculo atleta-entrenador. Precisar qué combinaciones admite la primera versión.
-- Proteger el rol global mediante un mecanismo privilegiado en servidor; jamás a partir de un selector en el cliente, un correo codificado o metadatos editables por el usuario. Autenticación reforzada y recuperación segura.
-- Un entrenador puede operar de forma independiente o en una organización. Una cuenta puede elegir el contexto activo sin cambiar su identidad; el backend comprueba el contexto en cada operación.
-- Invitaciones de uso limitado, verificadas, con vencimiento y posibilidad de revocación. No conceder acceso deportivo o administrativo solo por conocer otro identificador.
-- Los accesos dependientes de un vínculo cesan al desvincularse; probar conservación del historial personal y los registros legítimamente retenidos por la organización.
+- Una infraestructura y una base de código con experiencias distintas, sin directorio ni conexiones comerciales entre **atleta individual**, **entrenador independiente** y **gimnasio**. No reutilizar las relaciones de la propuesta anterior como vínculos entre productos.
+- Separar identidad autenticada, rol global, tipo de producto/espacio de trabajo, roles locales, perfil deportivo y asignación interna. Un correo/identidad coincidente no otorga permisos en otro ámbito. No fusionar ni transferir historiales automáticamente.
+- El atleta independiente opera exclusivamente su cuenta y rutinas propias. El atleta de entrenador es un usuario autorizado en el espacio de ese entrenador. El socio/atleta del gimnasio pertenece al espacio de la organización.
+- El entrenador interno de gimnasio se autoriza por rol y asignación de atletas en ese gimnasio. No requiere suscripción individual; recepción y administración no ven historial deportivo ajeno por defecto. El propietario local no equivale a superadministrador.
+- Superadministrador exclusivo del verdadero propietario autenticado: autorización confiable en servidor, MFA, privilegios mínimos, auditoría, estado de cuenta y recuperación segura; no permitir correo codificado, metadatos editables ni selector en cliente para elevar roles.
+- Invitaciones/altas internas seguras: tokens de uso limitado, expiración, revocación, verificación de destino y autorización del emisor. Mantener flujo actual de contraseña temporal/restablecimiento seguro; no mostrar contraseñas a entrenadores o administradores. Puede existir un mecanismo legal/operativo de exportar o recuperar datos propios; no es vinculación comercial entre productos.
 
-## Responsabilidad de cada dominio de datos
+## Responsabilidad de datos
 
-| Dominio | Alcance de acceso previsto |
+| Dominio | Acceso previsto |
 | --- | --- |
-| Perfil e historial deportivo personal | Atleta y accesos explícitos otorgados por vínculos vigentes |
-| Rutinas propias / plantillas | Autor o entidad titular; entrega a destinatarios autorizados |
-| Rutinas asignadas y ejecución | Atleta destinatario y entrenador con permisos vigentes; respetar historial y autoría |
-| Socios, cuotas, pagos y asistencia de gimnasio | Organización y roles internos autorizados; vista propia del socio cuando corresponda |
-| Planes, suscripciones y operaciones del SaaS | Propietario global y cliente en lo relativo a su cuenta |
-| Auditoría y soporte | Accesos privilegiados delimitados, justificados, registrados y sujetos a retención |
+| Cuenta de atleta individual y su historial | Titular autorizado exclusivamente; no exponer a entrenador ni gimnasio |
+| Rutinas/plantillas de entrenador y ejecución de sus alumnos | Entrenador autorizado y alumno destinatario en su espacio; respetar historial y autoría |
+| Rutinas, ejecución y socios de gimnasio | Organización y roles autorizados; entrenador solo alumnos asignados y socio su información propia |
+| Cuotas, asistencia, ingresos/egresos del cliente | Solo organización/entrenador autorizado según rol; socio consulta lo propio cuando corresponda |
+| Planes, pagos y finanzas del SaaS | Superadministrador y clientes respecto de su propia suscripción |
+| Métricas de uso y soporte global | Conteos/metadatos minimizados y reportes enviados por usuarios; acceso personal excepcional, justificado y auditado |
 
-Definir límites y propiedad de datos antes de escribir migraciones; la tabla es conceptual, no un esquema SQL. Mantener separadas las finanzas internas de cada gimnasio y las finanzas del SaaS. No duplicar un atleta por cada relación.
+La tabla es conceptual. Definir titularidad, accesos y retención antes de escribir SQL. Preservar datos actuales y acceso legítimo a datos propios. Mantener separadas las finanzas del SaaS, entrenador y gimnasio. No crear enlaces de acceso cruzado.
 
-## Seguridad de Supabase y servidor
+## Suscripciones y capacidades comerciales
 
-- Inventariar políticas RLS, grants, funciones privilegiadas, consultas y flujos de autenticación; verificar autorización de lectura, inserción, actualización y eliminación.
-- Aplicar aislamiento y privilegio mínimo en el backend. No depender de ocultar botones, filtros en JavaScript o un identificador proporcionado por el cliente. No deshabilitar RLS.
-- Las claves privilegiadas, secretos de proveedores y gestión de cuentas deben permanecer estrictamente del lado servidor; nunca documentar ni registrar credenciales o datos reales.
-- Operaciones globales específicas con validación, confirmación, MFA y registros de auditoría de actor, acción, contexto y resultado; minimizar datos sensibles en los registros. No ofrecer exportación global indiscriminada.
-- Evitar escalación de roles y acceso cruzado incluso mediante llamadas directas a la API; comprobar también revocación, permisos de storage y consultas agregadas.
-- Mantener el flujo de contraseña temporal y restablecimiento seguro; no permitir que entrenadores o administradores consulten contraseñas personales.
-- Aplicar consentimiento, minimización, retención y mecanismos de acceso, rectificación y eliminación de datos según corresponda; revisar obligaciones aplicables antes de comercializar.
+Separar autorización sobre datos de derechos por suscripción. Un plan pagado nunca concede acceso a datos ajenos. Atleta individual Free/Pro puede tener funciones deportivas diferenciadas; **todo atleta incluido en un espacio de entrenador o gimnasio tiene acceso deportivo completo sin suscripción individual**. Las diferencias de niveles son herramientas del cliente, número de atletas activos y número de entrenadores activos de gimnasio, marca avanzada y páginas comerciales. Control técnico antiabuso y presupuesto de IA de forma transparente, sin quitar funciones deportivas de atletas cubiertos por el nivel contratado.
 
-## Derechos de suscripción
+- Modelar planes/capacidades y excepciones administrables; evitar valores fijos en frontend. Contar activos dentro del ámbito correcto; validar del lado servidor altas/reactivaciones/cambios de nivel, incluso operaciones concurrentes o reintentos.
+- Archivar preservando datos y bloquear reactivación si supera cupo; ante reducción o vencimiento, gracia y bloqueo de nuevas altas y acciones que exceden capacidad. No borrar historial; definir condiciones y exportación/acceso propio antes de suspensiones.
+- Excepción piloto gratuita explícita, administrada por el propietario: altas sin cupo comercial durante un mes, sin cobrar ni restringir alumnos actuales. Mantener controles técnicos de seguridad/abuso y monitoreo de recursos. Preparar vencimiento y revisión sin cortar inesperadamente uso ni borrar datos.
+- No activar servicios pagos, pasarelas, precios ni consumo de proveedores externos sin autorización.
 
-Separar permisos de seguridad (quién puede acceder a qué datos) de capacidades comerciales (qué funcionalidades y límites tiene cada plan). Configurar derechos por cuenta u organización y contexto; resolver de forma explícita la cobertura de atletas vinculados para no cobrar dos veces por las mismas capacidades. No usar un plan pagado como autorización para datos ajenos. Validar límites también del lado servidor. Prever altas, períodos de prueba, suspensión, renovación y cancelación sin borrar historiales ni bloquear indebidamente el acceso a datos propios.
+## Seguridad del backend y Supabase
 
-No activar pasarelas, cobros ni consumo pago externo hasta contar con autorización y validación de costos.
+- Inventariar RLS, grants, funciones privilegiadas, storage, consultas, autenticación y recuperaciones; revisar lectura, creación, edición y borrado.
+- Aislar cada espacio y rol también en llamadas directas a API, agregaciones y archivos; no confiar en ocultar botones, filtros cliente ni identificadores proporcionados por el usuario. Nunca deshabilitar RLS.
+- Claves de servicio, secretos de proveedores y gestión privilegiada solo servidor. No registrar credenciales ni datos personales innecesarios.
+- Operaciones globales específicas con MFA, validación, confirmación de acciones sensibles y auditoría de actor/acción/contexto/resultado. Para el piloto, priorizar un dashboard de conteos y actividad sin historiales personales; acceso individual de soporte excepcional solo según finalidad, alcance y registro.
+- Reportes de errores y sugerencias: creación por atleta o entrenador autenticado, descripción voluntaria, categoría, fecha/estado y contexto técnico minimizado del cliente. RLS para que el remitente pueda consultar solo sus reportes y su estado/respuesta; bandeja autorizada del propietario. Evitar envío automático de datos deportivos, secretos y capturas; adjuntos voluntarios con controles y retención.
+- Consentimiento, información al usuario, minimización, acceso, rectificación y eliminación según corresponda; no usar registros reales para experimentos destructivos ni usos fuera de finalidad. Revisar obligaciones antes de comercializar.
 
 ## MOTI Coach y analítica
 
-- Calcular indicadores sobre registros autorizados, con definiciones, unidades, ventanas temporales, datos mínimos y fuentes explícitas. Reutilizar cálculos entre atleta y entrenador.
-- Separar hechos calculados de interpretaciones, sugerencias y contenido educativo. No inventar estadísticas ni indicar IA generativa si el resultado viene solo de reglas.
-- Diseñar respuestas con incertidumbre, casos sin datos suficientes, justificación de alertas y control de cambios de rutinas por el profesional.
-- Si se evalúa IA externa: llamadas desde servidor, minimización de datos personales, control de acceso previo al envío, límites y presupuesto, latencia, calidad, fallback y revisión de privacidad. No exponer datos de una organización a otra ni al proveedor sin necesidad y base apropiada.
-- Registrar métricas de consumo y calidad sin conservar innecesariamente datos sensibles. Permitir activar/desactivar capacidades por etapas.
+- Cálculos reproducibles de fuerza, carga, constancia, volumen y progreso con definiciones y ventanas explícitas; separar resultados, interpretación, sugerencias y datos educativos.
+- No inventar estadísticas ni afirmar IA si solo son reglas; tratar datos insuficientes, incertidumbre, alertas, consejos variados y decisiones del profesional. No modificar rutinas asignadas automáticamente.
+- Si se evalúa IA externa: servidor, autorización previa del conjunto de datos, minimización/privacidad, costo, calidad, latencia, límites técnicos, fallback y supervisión. No enviar datos de otros espacios. Medir uso y calidad en el piloto con métricas no sensibles.
+- Los productos comerciales comparten módulos de análisis, no registros de usuarios.
 
-## Interfaz y PWA
+## Interfaz, PWA y marca
 
-Mantener un producto web responsive, con módulos reutilizables y navegación diferenciada por rol. Revisar primero el estado actual de instalación, manifest, service worker y estrategia de caché; no asumir que son inexistentes. Evitar guardar contenido personal o datos financieros en cachés compartidas. Verificar cierre de sesión, actualizaciones y sincronización, y no prometer funcionamiento offline completo hasta implementarlo y probarlo. Preparar variables de marca sin renombrar el producto sin aprobación.
+Mantener app web responsive y modular; comprobar manifest/service worker/instalación y caché antes de cambios. Evitar datos personales/financieros en cachés compartidas; verificar cierre de sesión y cambio de contexto. No prometer offline completo sin pruebas. Aplicar marca (nombre, logo, colores) a todos los gimnasios desde Starter mediante configuración segura por ámbito, no forks ni aplicaciones separadas. Niveles superiores pueden personalizar secciones, informes y página web. Páginas públicas opcionales para coach/gym, con contenido autorizado y sin datos de alumnos/socios; evaluar dominio y costos.
 
-## Migraciones y operación
+## Migraciones, operación y pruebas
 
-- Auditar esquema real y dependencias antes de definir tablas. Preferir cambios aditivos, compatibilidad transitoria, backfills verificables y migraciones versionadas.
-- Antes de cambios de datos: respaldo, plan de recuperación, pruebas en entorno controlado, revisión de resultados y aprobación del alcance. Evitar migraciones destructivas y modificaciones experimentales en producción.
-- Medir costos, rendimiento de consultas y almacenamiento; optimizar según necesidad; separar contextos de desarrollo y producción cuando proceda.
-- Mantener documentación de decisiones, incidencias, pruebas y cambios de versión. Preservar el historial de Git y no interferir con otras tareas.
+- Auditar esquema real; preferir cambios aditivos, compatibles, versionados y recuperables, con pruebas de regresión. Respaldo, recuperación y aprobación antes de migrar datos. No realizar cambios destructivos ni experimentar con cuentas reales.
+- Pilotar durante un mes con app actual; comenzar por correcciones, supervisión agregada y reportes si es seguro. No imponer nueva estructura comercial en producción durante la prueba.
+- Probar autenticación, contraseña temporal, sesiones semanales, asignaciones, historial, series, recuperación y sincronización. Verificar aislamiento entre productos y organizaciones, permisos de entrenador interno/administrador local, imposibilidad de escalar a superadministrador, cupos activos concurrentes, archivado/reactivación y preservación de historial tras cambios de plan.
+- Probar reportes: usuario solo ve lo propio, propietario autorizado responde, se evita contenido sensible automático; dashboard agregado no filtra historiales de particulares.
+- Probar recomendaciones de MOTI Coach con datos autorizados y sin datos suficientes. Documentar resultados, costos, problemas y decisiones.
+- No afirmar que funciones, entorno o flujos están listos hasta verificar; mantener AGENTS.md y evitar interferir con otras tareas.
 
-## Pruebas de aceptación esenciales
+## Decisiones abiertas
 
-- Los flujos actuales de inicio de sesión, rutinas por sesiones, asignación, registro de series, historial, sincronización y recuperación de cuentas continúan funcionando.
-- Un atleta independiente puede usar la plataforma sin pertenecer a una organización.
-- Entrenadores y gimnasios distintos no leen ni modifican registros entre sí sin autorización.
-- Cambiar de rol, aceptar/revocar invitaciones y finalizar membresías no eleva privilegios ni elimina historial personal.
-- Un usuario comercial no puede convertirse en superadministrador; las operaciones globales quedan auditadas.
-- Cada funcionalidad nueva tiene pruebas de permisos negativos y positivos, errores y límites; las migraciones son verificadas en datos de prueba.
-- MOTI Coach no expone información de terceros, no inventa datos y expresa cuándo no hay información suficiente.
-
-## Decisiones abiertas para la auditoría
-
-Revisar modelo de datos real y forma segura de migrarlo; modelo concreto de titularidad de rutinas y vínculos; políticas y permisos actuales; mecanismo de superadministración; estado real de PWA; alcance mínimo de gimnasios; arquitectura de MOTI Coach existente; pruebas disponibles, mecanismos de despliegue y estimación de costos. No tomar estas decisiones como definitivas sin evidencia y aprobación.
+Estado real de esquema/RLS/PWA y pruebas; mecanismo privilegiado y MFA compatible; excepción de piloto, métricas autorizadas y reportes mínimos; modelo de datos y migración compatible; reglas de gracia, derechos y cupos; costo de IA y alcance de páginas personalizadas. Revisar con el propietario antes de cambios importantes.
