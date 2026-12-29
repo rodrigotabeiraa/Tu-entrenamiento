@@ -307,3 +307,52 @@ dialog::backdrop {background:#080b0dc9}
 }
 .home-week-days:has(>button:only-child),.days:has(>button:only-child){grid-template-columns:1fr}
 .home-week-days:has(>button:nth-child(2):last-child),.days:has(>button:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* r15: the authenticated coach has one scrolling content pane and the same
+   fixed icon navigation as the athlete. No nested outer scrollbar. */
+body.moti-coach {overflow:hidden;overscroll-behavior:none}
+.moti-coach main.shell {
+  box-sizing:border-box;height:100vh;height:100dvh;max-width:1180px;
+  display:flex;flex-direction:column;overflow:hidden;
+  padding:max(12px,env(safe-area-inset-top,0px)) clamp(12px,3vw,24px) env(safe-area-inset-bottom,0px);
+}
+.moti-coach .top {flex:0 0 auto;margin:0 0 10px;min-width:0}
+.moti-coach .top .actions {gap:6px;margin:0;justify-content:flex-end;flex-wrap:wrap}
+.moti-coach .brand {font-size:clamp(20px,4.8vw,28px);gap:8px;white-space:nowrap}
+.moti-coach .brandMark {width:36px;height:36px}
+.moti-coach #logout {font-size:12px;min-height:40px;padding:7px 10px}
+.moti-coach #cloudStatus:empty {display:none}
+.moti-coach #cloudStatus {font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.moti-coach #home {flex:1 1 auto;min-height:0;min-width:0;display:flex;overflow:hidden}
+.moti-coach #home .coachPanel {
+  display:block;flex:1 1 auto;width:100%;height:100%;min-height:0;margin:0;
+  border:0;border-top:1px solid var(--moti-border);border-radius:0;background:var(--moti-bg);
+}
+.moti-coach .shell>.note,.moti-coach #appBuild {display:none}
+html.embedded main.shell {
+  padding-top:12px;padding-bottom:calc(86px + env(safe-area-inset-bottom,0px));
+  scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom,0px));
+}
+html.embedded {scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+.coach-nav.moti-bottom-nav {
+  top:auto;bottom:0;width:min(100%,1180px);margin:0;
+  grid-template-columns:repeat(6,minmax(0,1fr));border:0;border-top:1px solid var(--moti-border);
+  border-radius:0;z-index:7;box-shadow:0 -8px 22px #0a0d0f75;
+  padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px));
+  background:var(--moti-bg);
+}
+.coach-nav.moti-bottom-nav button {font-size:12px;min-height:49px;gap:4px;border-radius:11px;line-height:1.1;padding:5px 2px;white-space:nowrap}
+.coach-nav.moti-bottom-nav button svg {width:24px;height:24px}
+.coach-nav.moti-bottom-nav button[aria-current=page]{color:var(--moti-accent);background:#38262b99;box-shadow:none}
+.coach-nav.moti-bottom-nav button:focus-visible {outline-offset:-2px}
+.coach-credits {margin:10px 0;color:var(--moti-sub);font-size:12px}
+.coach-credits summary {cursor:pointer}
+@media(max-width:560px){
+  .moti-coach main.shell {padding-left:0;padding-right:0}
+  .moti-coach .top {padding:0 14px;flex-wrap:wrap}
+  .moti-coach .brandMark {width:33px;height:33px}
+  html.embedded main.shell {padding-left:14px;padding-right:14px}
+  .coach-nav.moti-bottom-nav {gap:2px;padding-left:4px;padding-right:4px}
+  .coach-nav.moti-bottom-nav button {font-size:10px;min-height:51px;padding:5px 1px}
+  .coach-nav.moti-bottom-nav button svg {width:22px;height:22px}
+}

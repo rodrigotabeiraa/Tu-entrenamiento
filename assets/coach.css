@@ -1,13 +1,3 @@
-.coach-nav {
-  position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
-  gap:6px;margin:0 0 18px;padding:5px;background:#18161a;border:1px solid #39323a;border-radius:14px;
-}
-.coach-nav button {
-  min-width:0;min-height:44px;padding:6px;border:0;border-radius:9px;
-  background:transparent;color:#dfd9e1;font-size:clamp(12px,2.5vw,15px);font-weight:650;line-height:1.2;
-}
-.coach-nav button:hover { background:#2b242e;color:white; }
-.coach-nav button[aria-current="page"] { background:#43242e;color:#ffc5ce;box-shadow:inset 0 -2px #ff6578; }
 .coach-heading { display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px; }
 .coach-heading p { margin:0; }
 .coach-heading:focus { outline:none; }
@@ -71,7 +61,6 @@
 .coach-account-form .account-error { color:#ff9aa7; }
 @media(max-width:480px) {
   .coach-directory-filters { grid-template-columns:minmax(0,1fr); }
-  .coach-nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .coach-heading { align-items:flex-start; }
   .coach-plan-save,.coach-toolbar { align-items:stretch; }
   .coach-toolbar button,.coach-plan-save button { flex:1 1 auto; }

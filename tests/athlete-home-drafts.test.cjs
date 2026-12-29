@@ -103,7 +103,7 @@ test("message drafts are scoped to signed-in viewer and recipient, and cleared o
 });
 test("home is default and direct day navigation, lazy stats, new notice API, draft saves wired",()=>{
  const athleteHtml=fs.readFileSync(path.join(root,"index.html"),"utf8"),dashboard=fs.readFileSync(path.join(root,"assets/athlete-dashboard.js"),"utf8"),coach=fs.readFileSync(path.join(root,"Area-del-profe.html"),"utf8");
- assert.match(athleteHtml,/assets\/athlete-home\.js\?v=20261229-r13/);
+ assert.match(athleteHtml,/assets\/athlete-home\.js\?v=20261229-r[0-9]+/);
  assert.match(athleteHtml,/async preferredDay=>/);
  assert.match(athleteHtml,/available.slots.some\(s=>s.day===preferredDay\)\?preferredDay:available.target.day/);
  assert.match(dashboard,/initialView="home"/);
@@ -164,12 +164,12 @@ test("r10 shared theme and navigation keep the original actions reachable",()=>{
  assert.match(dash,/data-profile-logout/);
  for(const key of ["home","routine","progress","profile"])assert.match(src,new RegExp('data-moti-nav="'+key+'"'));
  for(const page of [src,coach]){
-  assert.match(page,/assets\/moti-theme\.css\?v=20261229-r13/);
+  assert.match(page,/assets\/moti-theme\.css\?v=20261229-r[0-9]+/);
   assert.ok(page.lastIndexOf("assets/moti-theme.css")>page.lastIndexOf("</style>"));
  }
  assert.match(css,/--moti-action:#bb283b/);
  assert.match(css,/#restPanel \{bottom:calc\(var\(--moti-nav-height\)/);
- assert.match(src,/classList.remove\("session-active","moti-athlete-home","moti-athlete"\)/);
+ assert.match(src,/classList.remove\("session-active","moti-athlete-home","moti-athlete","moti-coach"\)/);
 });
 
 test("r10 home retains four core cards, moves profile features without losing their click handlers",()=>{
