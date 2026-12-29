@@ -40,3 +40,12 @@ Estas instrucciones aplican al repositorio completo. El objetivo es evolucionar 
 - Mantén los commits enfocados y descriptivos. Revisa el diff antes de guardar o publicar cambios; no incluyas archivos ajenos a la tarea.
 - Sigue el flujo de publicación del repositorio cuando la tarea lo autorice. Si la publicación requiere una operación de producción no autorizada, detente antes de realizarla.
 - Al terminar cada etapa, presenta un resumen breve: archivos o funciones modificados, pruebas realizadas y resultados, riesgos o limitaciones, y siguiente paso. Conserva en documentación del repositorio el contexto técnico útil para futuras etapas, sin registrar datos privados.
+
+## Dirección del producto y continuidad entre agentes
+
+- Antes de proponer cambios que afecten perfiles, arquitectura o comercialización, lee [PRODUCT_VISION.md](PRODUCT_VISION.md), [ROADMAP.md](ROADMAP.md) y [ARCHITECTURE.md](ARCHITECTURE.md).
+- Estos documentos establecen la visión del producto y un orden de trabajo propuesto, no prueban que las funcionalidades estén implementadas ni autorizan automáticamente su desarrollo.
+- Para evolucionar la aplicación hacia un SaaS, audita primero el estado actual y presenta un plan de brechas, prioridades, riesgos, preservación de datos y costos para aprobación. Respeta el alcance de otras tareas en curso.
+- Contempla cuatro perfiles: superadministrador exclusivo del propietario de la plataforma, atleta, entrenador y gimnasio, con los roles internos correspondientes. Mantén separados los permisos de seguridad y las capacidades comerciales.
+- MOTI Coach es una función central: usa y explica datos reales, distingue análisis por reglas de IA generativa y respeta la privacidad y los límites de consumo.
+- Mantén documentación funcional y técnica sin credenciales ni datos privados. No publiques precios, presupuestos ni proyecciones internas sin autorización.
