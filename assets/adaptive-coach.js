@@ -1,7 +1,7 @@
 // Local, explainable training insights. No API, automatic load changes,
 // body metrics, or assumptions that auto-filled repetitions really happened.
 const GymAdaptive = (() => {
-  const DAYS = {1:"Lunes",3:"Miércoles",5:"Viernes"};
+  const DAYS = {1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"};
   const EFFORT = {
     comfortable:"Cómodo · 3 o más reps de margen",
     challenging:"Exigente · 1–2 reps de margen",

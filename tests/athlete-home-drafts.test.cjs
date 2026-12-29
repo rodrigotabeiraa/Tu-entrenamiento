@@ -6,13 +6,42 @@ const copy=x=>JSON.parse(JSON.stringify(x)),memory=()=>{const m=new Map();return
 const week="2026-12-28",athlete="a",ex={id:"one",name:"Press",kind:"chest",sets:3,reps:12,steps:["Controlar"]};
 const plan={name:"Atleta A",days:{1:[ex],3:[{...ex,id:"two",name:"Prensa",kind:"legpress"}],5:[{...ex,id:"three",name:"Remo",kind:"row"}]}};
 function session(day,exercise,checks,extras=[]){return {person:athlete,week,day,date:day===1?"2026-12-28":day===3?"2026-12-30":"2027-01-01",exercises:[{...exercise,planExerciseId:exercise.id,checks},...extras]}}
-test("home targets actual weekday or next planned day, never defaults to Monday on Wednesday",()=>{
- assert.equal(home.build(plan,{},athlete,week,"2026-12-29",1).target.day,3);
- assert.equal(home.build(plan,{},athlete,week,"2026-12-30",1).target.day,3);
- assert.equal(home.build(plan,{},athlete,week,"2027-01-01",1).target.day,5);
- assert.equal(home.build(plan,{},athlete,week,"2027-01-03",1).target.day,5);
+test("flexible sessions start with the first pending slot on any weekday, including Sundays",()=>{
+ for(const today of ["2026-12-28","2026-12-29","2026-12-30","2027-01-01","2027-01-03"])assert.equal(home.build(plan,{},athlete,week,today,1).target.day,1);
  const empty={name:"Empty",days:{1:[],3:[],5:[]}};
- assert.equal(home.build(empty,{},athlete,week,"2026-12-30",1).target.available,false);
+ const model=home.build(empty,{},athlete,week,"2026-12-30",1);
+ assert.equal(model.target.available,false);assert.equal(model.weekComplete,false);
+});
+test("Rodrigo's early session 2 completion targets session 3, not Wednesday, even on Tuesday",()=>{
+ const first=session(1,ex,[true,true,true]);
+ const second={...session(3,plan.days[3][0],[true,true,true]),date:"2026-12-29"};
+ const third={...session(5,plan.days[5][0],[true,true,true]),date:"2026-12-30"};
+ const records={first,second};
+ const overview=home.build(plan,records,athlete,week,"2026-12-29",1);
+ assert.equal(overview.target.day,5);assert.equal(overview.completedSlots,2);
+ assert.equal(overview.slots[1].date,"2026-12-29");assert.equal(overview.slots[2].date,null);
+ assert.equal(overview.weekComplete,false);
+ const complete=home.build(plan,{...records,third},athlete,week,"2026-12-30",1);
+ assert.equal(complete.weekComplete,true);assert.equal(complete.completedSlots,3);assert.equal(complete.pending.length,0);
+ const nextWeek=home.build(plan,{...records,third},athlete,"2027-01-04","2027-01-04",1);
+ assert.equal(nextWeek.target.day,1);assert.equal(nextWeek.completedSlots,0);
+});
+test("respect out-of-order selection and prioritize a partially started session before other pending slots",()=>{
+ const third={...session(5,plan.days[5][0],[true,false,false]),date:"2026-12-29"};
+ const partial=home.build(plan,{third},athlete,week,"2026-12-29",1);
+ assert.equal(partial.target.day,5);assert.equal(partial.target.phase,"started");
+ const complete={...third,exercises:[{...third.exercises[0],checks:[true,true,true]}]};
+ const after=home.build(plan,{complete},athlete,week,"2026-12-29",1);
+ assert.equal(after.target.day,1);assert.equal(after.completedSlots,1);
+});
+test("first performed series updates the draft date; subsequent edits preserve the registered date",()=>{
+ const dateForSave=vm.runInContext("gymTrainingDateForSave",ctx);
+ const checked=session(3,plan.days[3][0],[true,false,false]);
+ const draft={...checked,date:"2026-12-28",exercises:[{...checked.exercises[0],checks:[false,false,false]}]};
+ const first={...checked,date:draft.date};
+ assert.equal(dateForSave(first,draft,"2026-12-29"),"2026-12-29");
+ assert.equal(dateForSave({...first,date:"2026-12-29"},first,"2026-12-30"),"2026-12-29");
+ assert.equal(dateForSave(draft,draft,"2026-12-29"),"2026-12-28");
 });
 test("home counts planned and extras independently, ignores another athlete and future actual dates",()=>{
  const replacement={id:"extra-1",name:"Otro",kind:"chest",sets:2,reps:12,steps:[],isExtra:true,checks:[true,true],alternativeFor:{originalId:"one"}};
@@ -26,7 +55,8 @@ test("home preview reconciles changed routine on a copy and retains historical w
  const s=session(1,ex,[true,false,false]);const after={...plan,days:{...plan.days,1:[{...ex,id:"new",kind:"row",name:"Remo"}]}};
  const result=home.build(after,{s},athlete,week,"2026-12-28",2);
  assert.equal(result.slots[0].done,1);assert.equal(result.slots[0].expected,4);assert.equal(s.exercises[0].name,"Press");
- assert.equal(home.build(plan,{s:session(1,ex,[true,true,true])},athlete,week,"2026-12-28",1).target.completion,true);
+ const done=home.build(plan,{s:session(1,ex,[true,true,true])},athlete,week,"2026-12-28",1);
+ assert.equal(done.slots[0].completion,true);assert.equal(done.target.day,3);
 });
 test("notice markers contain only ids and dates per account and never regress due to pagination",()=>{
  const store=memory(),message={id:"m1",created_at:"2026-12-28T00:00:00Z",body:"private content"},decision={id:"r1",status:"approved",decided_at:"2026-12-29T00:00:00Z",decision_note:"private note"};
@@ -73,7 +103,7 @@ test("message drafts are scoped to signed-in viewer and recipient, and cleared o
 });
 test("home is default and direct day navigation, lazy stats, new notice API, draft saves wired",()=>{
  const athleteHtml=fs.readFileSync(path.join(root,"index.html"),"utf8"),dashboard=fs.readFileSync(path.join(root,"assets/athlete-dashboard.js"),"utf8"),coach=fs.readFileSync(path.join(root,"Area-del-profe.html"),"utf8");
- assert.match(athleteHtml,/assets\/athlete-home\.js\?v=20261229-r10/);
+ assert.match(athleteHtml,/assets\/athlete-home\.js\?v=20261229-r12/);
  assert.match(athleteHtml,/async preferredDay=>/);
  assert.match(athleteHtml,/day=days.includes\(preferredDay\)\?preferredDay:days\[0\]/);
  assert.match(dashboard,/initialView="home"/);
@@ -134,7 +164,7 @@ test("r10 shared theme and navigation keep the original actions reachable",()=>{
  assert.match(dash,/data-profile-logout/);
  for(const key of ["home","routine","progress","profile"])assert.match(src,new RegExp('data-moti-nav="'+key+'"'));
  for(const page of [src,coach]){
-  assert.match(page,/assets\/moti-theme\.css\?v=20261229-r11/);
+  assert.match(page,/assets\/moti-theme\.css\?v=20261229-r12/);
   assert.ok(page.lastIndexOf("assets/moti-theme.css")>page.lastIndexOf("</style>"));
  }
  assert.match(css,/--moti-action:#bb283b/);
@@ -149,9 +179,10 @@ test("r10 home retains four core cards, moves profile features without losing th
  const start={},dayButton={dataset:{homeDay:"5"}},panelButton={dataset:{homePanel:"recovery"}},moved=[],actions=[];
  const root={innerHTML:"",querySelector:s=>s==="[data-home-start]"?start:sections[s],querySelectorAll:s=>s==="[data-home-day]"?[dayButton]:[panelButton]};
  home.render(root,data,x=>actions.push(x),x=>actions.push(x),insights,{append:x=>moved.push(x.name)});
- assert.deepEqual(moved,[".home-shortcuts",".home-week",".home-news"]);
+ assert.deepEqual(moved,[".home-shortcuts",".home-news"]);
  start.onclick();dayButton.onclick();panelButton.onclick();
- assert.deepEqual(actions,[3,5,"recovery"]);
+ assert.deepEqual(actions,[1,5,"recovery"]);
+ assert.match(root.innerHTML,/Sesión 1/);assert.match(root.innerHTML,/Sesión 2/);assert.match(root.innerHTML,/Sesión 3/);assert.doesNotMatch(root.innerHTML,/Miércoles|Viernes|Lunes/);
  for(const token of ["home-training","home-kpis","home-coach","home-chart-card"])assert.ok(root.innerHTML.includes(token));
 });
 
@@ -176,4 +207,27 @@ test("r10 navigation switches real views, does not reopen workout or expose athl
  assert.deepEqual(actions,["panel:progress","panel:profile","panel:messages","routine","home:progress"]);
  assert.match(text,/motiNavigationEpoch!==attempt/);
  assert.match(text,/el\("#motiBottomNav"\).hidden=!athlete/);
+});
+
+
+test("completed week CTA opens summary but completed slots remain manually reviewable",()=>{
+ const hist={a:session(1,ex,[true,true,true]),b:{...session(3,plan.days[3][0],[true,true,true]),date:"2026-12-29"},c:{...session(5,plan.days[5][0],[true,true,true]),date:"2026-12-30"}};
+ const data=home.build(plan,hist,athlete,week,"2026-12-30",1);
+ const insights=home.extraInsights(plan,hist,athlete,week,"2026-12-30",false);
+ const start={},dayButton={dataset:{homeDay:"3"}},actions=[];
+ const root={innerHTML:"",querySelector:()=>start,querySelectorAll:s=>s==="[data-home-day]"?[dayButton]:[]};
+ home.render(root,data,d=>actions.push(d),p=>actions.push(p),insights);
+ assert.match(root.innerHTML,/Semana completada/);
+ assert.match(root.innerHTML,/Ver resumen semanal/);
+ start.onclick();dayButton.onclick();assert.deepEqual(actions,["summary",3]);
+});
+test("session labels change consistently in athlete, coach and weekly statistics while slot IDs stay fixed",()=>{
+ for(const file of ["index.html","Area-del-profe.html","assets/athlete-home.js","assets/coach-workspace.js","assets/coach-radar.js","assets/adaptive-coach.js","assets/training-insights.js","assets/weekly-report.js"]){
+  const source=fs.readFileSync(path.join(root,file),"utf8");
+  assert.match(source,/1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"/);
+  assert.doesNotMatch(source,/1:"Lunes",3:"Miércoles",5:"Viernes"/);
+ }
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ assert.match(html,/renderWorkoutSlots\(\);/);
+ assert.match(html,/session.date=gymTrainingDateForSave\(session,sessionBase,dateKey\(new Date\(\)\)\)/);
 });

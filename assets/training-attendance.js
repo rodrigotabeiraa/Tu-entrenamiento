@@ -30,3 +30,12 @@ function trainingAttendance(profileKey, sessions, today = attendanceDateKey(new 
   const recorded = sessions.filter(completedTraining).map(recordedTrainingDate);
   return [...new Set([...previous, ...recorded])].filter(date => date && date <= today).sort();
 }
+
+
+// Opening or entering a weight in an empty slot is not a completed workout.
+// Set the activity date on the first checked series, then preserve it during
+// ordinary edits and sync. Existing records and slot identifiers stay intact.
+function gymTrainingDateForSave(session,base,today) {
+  if(!session.date||(!completedTraining(base||{})&&completedTraining(session)))return today;
+  return session.date;
+}

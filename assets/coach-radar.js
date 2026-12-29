@@ -1,7 +1,7 @@
 // Read-only radar for the authenticated coach. It uses cloud-origin reports
 // and the loaded published plan; it never approves or publishes changes.
 const CoachRadar = (() => {
-  const DAYS={1:"Lunes",3:"Miércoles",5:"Viernes"};
+  const DAYS={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"};
   const dateMs=value=>{
     if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
     const d=new Date(value+"T00:00:00Z");
@@ -43,7 +43,7 @@ const CoachRadar = (() => {
       const all=Object.values(records).sort((a,b)=>b.week.localeCompare(a.week)||Number(b.day)-Number(a.day));
       const current=all.filter(s=>s.week===week);
       const done=current.reduce((n,s)=>n+series(s).done,0);
-      const trained=current.filter(s=>series(s).done>0).length;
+      const trained=current.filter(s=>plan?.days?.[s.day]?.length&&series(s).plannedDone>0).length;
       const scheduled=[1,3,5].filter(day=>plan?.days?.[day]?.length).length;
       const last=all.filter(s=>series(s).done>0).map(sessionDate).sort().at(-1)||null;
       const attention=[],proposals=[],consolidating=[];
@@ -90,7 +90,7 @@ const CoachRadar = (() => {
     root.innerHTML='<div class="radar-counts">'+
       [["review","Por revisar"],["ready","Posible progresión"],["steady","Actividad registrada"],["collect","Recopilando datos"]].map(([key,label])=>'<div><strong>'+counts[key]+'</strong><span>'+label+'</span></div>').join("")+'</div>'+
       '<div class="radar-grid">'+items.map((a,i)=>'<article class="radar-card" data-radar-status="'+a.status+'"><header><h4>'+escape(a.name)+'</h4><span class="radar-status" data-radar-status="'+a.status+'">'+titles[a.status]+'</span></header>'+
-      '<p class="radar-metrics"><strong>'+a.trained+'</strong> de '+a.scheduled+' días de rutina con series registradas · <strong>'+a.done+'</strong> series esta semana</p>'+
+      '<p class="radar-metrics"><strong>'+a.trained+'</strong> de '+a.scheduled+' sesiones previstas con series registradas · <strong>'+a.done+'</strong> series esta semana</p>'+
       '<p class="adaptive-muted">'+(a.last?"Última fecha con series: "+escape(a.last.split("-").reverse().join("/")):"Sin series registradas todavía")+'</p>'+
       (a.attention.length?'<ul class="radar-alerts">'+a.attention.slice(0,3).map(x=>'<li>'+escape(x.text)+'</li>').join("")+'</ul>'+(a.attention.length>3?'<details><summary>Ver '+(a.attention.length-3)+' observaciones más</summary><ul class="radar-alerts">'+a.attention.slice(3).map(x=>'<li>'+escape(x.text)+'</li>').join("")+'</ul></details>':''):'')+
       (a.proposals.length?'<details class="radar-proposals" open><summary>'+a.proposals.length+' '+(a.proposals.length===1?"propuesta para revisar":"propuestas para revisar")+'</summary><ul>'+a.proposals.map(p=>'<li><strong>'+escape(p.exercise)+'</strong><small>'+DAYS[p.day]+' · '+fmt(p.load)+' lb ('+fmt(p.load*0.45359237)+' kg)</small><p>'+escape(p.text)+'</p></li>').join("")+'</ul></details>':'')+

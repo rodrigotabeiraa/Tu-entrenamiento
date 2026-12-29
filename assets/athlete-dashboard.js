@@ -120,7 +120,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
   const overview=GymAthleteHome.build(plan,history,athlete,monday(),today,version,historyBlocked);
   const homePanel=find("#athleteStart");
   const homeInsights=GymAthleteHome.extraInsights(plan,history,athlete,overview.week,today,historyBlocked);
-  find("[data-home-kicker]").textContent=overview.todaySlot?"Tu entrenamiento de hoy":overview.upcoming?"Tu próximo entrenamiento":"Tu entrenamiento"; 
+  find("[data-home-kicker]").textContent=overview.weekComplete?"Tu semana de entrenamiento":overview.pending.length?"Tu próximo entrenamiento":"Tu entrenamiento"; 
   const homeHeader=document.getElementById("motiHomeActions"),bell=homeHeader.querySelector("[data-home-bell]");
   const service=GymCoachWorkspace.api(gymSupabase,GYM_SUPABASE_URL,GYM_SUPABASE_KEY,profile.id);
   bell.dataset.unread="false";bell.setAttribute("aria-label","Novedades del profe");

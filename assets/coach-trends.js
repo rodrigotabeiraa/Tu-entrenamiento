@@ -1,6 +1,6 @@
 // Conservative, read-only trends derived from confirmed comparable sessions.
 const GymCoachTrends=(()=>{
- const DAYS=[1,3,5],labels={1:"Lun",3:"Mié",5:"Vie"};
+ const DAYS=[1,3,5],labels={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"};
  function summarize(plan,reports,athlete,today,beforeWeek){
   const raw=GymProgress.fromReports(reports,athlete);
   const records=Object.fromEntries(Object.entries(raw).filter(([,s])=>{const d=recordedTrainingDate(s);return d&&d<=today}));

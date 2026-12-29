@@ -280,3 +280,21 @@ dialog::backdrop {background:#080b0dc9}
 .achievement-badge.earned>small{color:var(--badge-color);font-weight:750}
 @media(max-width:420px){.weekly-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.weekly-stat{min-height:88px}.achievement-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.achievement-badge{padding:11px 9px}}
 @media(max-width:310px){.achievement-grid{grid-template-columns:1fr}}
+
+/* Flexible weekly routine: stable session slots, actual dates only. */
+.home-sequence{border-top:1px solid var(--moti-red-line);padding-top:13px;margin-top:4px;min-width:0}
+.home-sequence .home-section-heading{margin-bottom:9px;flex-wrap:wrap;gap:5px}
+.home-sequence .home-section-heading h3{font-size:14px;margin:0}
+.home-sequence .home-section-heading span{font-size:11px;color:var(--moti-sub)}
+.home-sequence .home-week-days{gap:6px}
+.home-sequence .home-day{padding:9px 3px;align-content:start;gap:3px;min-height:86px}
+.home-sequence .home-day span{font-size:12px;font-weight:650}
+.home-sequence .home-day strong{font-size:21px;line-height:1.2}
+.home-sequence .home-day[aria-current=step]{border-color:var(--moti-accent);box-shadow:inset 0 0 0 1px var(--moti-accent)}
+.home-sequence .home-day[data-state=complete]{color:#b5edcf;background:#203a30;border-color:#527c65}
+.home-sequence .home-day[data-state=complete] strong{color:#9fdfb7}
+.home-sequence .home-week-note{font-size:11px;margin:8px 0 0}
+.workout-slot{display:grid;gap:3px;align-content:center;text-align:center;min-height:54px}
+.workout-slot small{font-size:11px;font-weight:550;color:var(--moti-sub)}
+.workout-slot.active small{color:#fff}
+.workout-slot[data-state=complete]:not(.active) small{color:#a8dfb9}

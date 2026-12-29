@@ -1,7 +1,7 @@
 // Shared coach workspace. Server policies, not this UI, enforce ownership and
 // decision permissions. No local cache of conversations or approvals.
 const GymCoachWorkspace=(()=>{
- const DAYS=[1,3,5],labels={1:"Lunes",3:"Miércoles",5:"Viernes"},statusLabels={pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada"};
+ const DAYS=[1,3,5],labels={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"},statusLabels={pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada"};
  const tables={templates:"gym_routine_templates",messages:"gym_coach_messages",requests:"gym_alternative_requests"};
  const safe=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const uuid=()=>crypto.randomUUID();
@@ -217,7 +217,7 @@ const GymCoachWorkspace=(()=>{
  }
  function renderTemplates(root,service,{athletes,guard,apply}){
   root.innerHTML='<section class="dash-card"><h2>Biblioteca de rutinas</h2><p class="muted">Guarda una programación como plantilla. Cargarla solo prepara un borrador del atleta seleccionado, nunca publica ni copia sus registros.</p>'+
-   '<form data-template-form><label>Tomar ejercicios de<select name="source" required></select></label><label>Nombre de la plantilla<input name="title" maxlength="80" placeholder="Ej. Full body · 3 días" required></label><button class="next" type="submit">Guardar plantilla</button></form><p class="note" role="status" data-template-status></p></section>'+
+   '<form data-template-form><label>Tomar ejercicios de<select name="source" required></select></label><label>Nombre de la plantilla<input name="title" maxlength="80" placeholder="Ej. Full body · 3 sesiones" required></label><button class="next" type="submit">Guardar plantilla</button></form><p class="note" role="status" data-template-status></p></section>'+
    '<section class="dash-card"><div class="workspace-heading"><h3>Plantillas guardadas</h3><button type="button" class="plain" data-template-refresh>Actualizar</button></div><label>Preparar rutina para<select data-template-target></select></label><div data-template-list></div><button type="button" class="plain" hidden data-template-more>Cargar más</button></section>';
   const $=s=>root.querySelector(s),form=$("[data-template-form]"),status=$("[data-template-status]"),list=$("[data-template-list]"),target=$("[data-template-target]"),more=$("[data-template-more]");
   const current=()=>root.isConnected&&guard(),report=s=>{if(current())status.textContent=s};

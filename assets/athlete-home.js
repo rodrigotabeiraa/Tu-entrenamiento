@@ -1,8 +1,7 @@
 // Read-only home summary. Uses current-week slot records; no writes, no
 // inferred exercise completion, no automatic workload recommendation.
 const GymAthleteHome=(()=>{
- const days=[1,3,5],labels={1:"Lunes",3:"Miércoles",5:"Viernes"};
- const short={1:"Lun",3:"Mié",5:"Vie"};
+ const days=[1,3,5],labels={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"};
  const safe=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const offset=(week,n)=>{const date=new Date(week+"T12:00:00Z");date.setUTCDate(date.getUTCDate()+n);return date.toISOString().slice(0,10)};
  const pretty=date=>new Date(date+"T12:00:00Z").toLocaleDateString("es-UY",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
@@ -54,7 +53,7 @@ const GymAthleteHome=(()=>{
  function build(plan,history,athlete,week,today,version,blocked=false){
   const records=Object.values(history||{}).filter(r=>r?.person===athlete&&Array.isArray(r.exercises));
   const slots=days.map(day=>{
-   const scheduledDate=offset(week,day-1),planned=plan?.days?.[day]||[];
+   const planned=plan?.days?.[day]||[];
    const stored=records.find(r=>r.week===week&&Number(r.day)===day&&recordedTrainingDate(r)<=today);
    // Reconcile a copy only, to describe the same expected series as opening the
    // workout. Never persist from the home screen.
@@ -63,16 +62,20 @@ const GymAthleteHome=(()=>{
    const c=counts(exercises),completion=c.expected>0&&c.done===c.expected;
    const hasRecords=c.done+c.extras>0;
    const groupNames=[...new Set(planned.flatMap(e=>(e.parts?.length?e.parts:[e]).map(part=>exerciseMuscles[part.kind]||"Otros")))];
-   return {day,label:labels[day],short:short[day],date:scheduledDate,planned:planned.length,groups:groupNames,
+   return {day,label:labels[day],ordinal:days.indexOf(day)+1,date:hasRecords&&stored?.date?stored.date:null,planned:planned.length,groups:groupNames,
     ...c,hasRecords,completion,available:planned.length>0||hasRecords,phase:completion?"complete":hasRecords?"started":planned.length?"planned":"empty"};
   });
-  const todaySlot=slots.find(s=>s.date===today&&s.available);
-  const upcoming=slots.find(s=>s.date>today&&s.planned>0);
-  const target=todaySlot||upcoming||[...slots].reverse().find(s=>s.available)||slots[0];
+  // Slot IDs 1/3/5 are stable storage identifiers, not weekday assignments.
+  // A partially logged planned slot takes precedence; completed slots are
+  // never suggested again merely because their former weekday is approaching.
+  const pending=slots.filter(s=>s.planned>0&&!s.completion);
+  const weekComplete=slots.some(s=>s.planned>0)&&pending.length===0;
+  const lastRecorded=slots.filter(s=>s.hasRecords).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.day-a.day)[0];
+  const target=pending.find(s=>s.hasRecords)||pending[0]||lastRecorded||slots.find(s=>s.available)||slots[0];
   const attendance=trainingAttendance(athlete,records,today);
   const actualWeek=records.filter(r=>{const d=recordedTrainingDate(r);return d>=week&&d<=today});
   const actualSeries=actualWeek.reduce((sum,r)=>{const c=counts(r.exercises);return sum+c.done+c.extras},0);
-  return {week,today,slots,target,todaySlot,upcoming,attendance:attendance.length,weekAttendance:attendance.filter(d=>d>=week&&d<=today).length,
+  return {week,today,slots,target,pending,weekComplete,attendance:attendance.length,weekAttendance:attendance.filter(d=>d>=week&&d<=today).length,
    trainedSlots:slots.filter(s=>s.planned&&s.hasRecords).length,completedSlots:slots.filter(s=>s.planned&&s.completion).length,plannedSlots:slots.filter(s=>s.planned).length,actualSeries,blocked};
  }
  function chartMarkup(item,blocked){
@@ -96,36 +99,36 @@ const GymAthleteHome=(()=>{
  }
  function render(root,data,openRoutine,openPanel,insights,extrasRoot){
   if(!root)return;
-  const t=data.target,active=Boolean(data.todaySlot),next=Boolean(!active&&data.upcoming),has=t.available;
-  const status=active?(t.completion?"Rutina registrada":t.hasRecords?"Entrenamiento en curso":"Rutina disponible"):next?"Próxima rutina":has?"Rutina de esta semana":"Sin rutina disponible";
-  const button=active&&t.hasRecords&&!t.completion?"Continuar entrenamiento":active&&t.completion?"Ver entrenamiento de hoy":active?"Comenzar entrenamiento":has?"Ver rutina del "+t.label.toLowerCase():"Consultar rutina";
-  const groupTitle=t.groups.length?t.groups.map((g,i)=>i===0?g:g.toLocaleLowerCase("es-UY")).join(t.groups.length===2?" y ":" · "):has?t.label:"Tu rutina";
-  const detail=has?t.planned+" "+(t.planned===1?"ejercicio":"ejercicios")+" · "+t.expected+" series": "Todavía no hay ejercicios programados.";
+  const t=data.target,has=t.available,complete=data.weekComplete,hasPending=data.pending.length>0;
+  const status=complete?"Semana completada":hasPending?(t.hasRecords?"Sesión en curso":"Próxima sesión"):has?"Sesión registrada":"Sin rutina disponible";
+  const button=complete?"Ver resumen semanal":hasPending?(t.hasRecords?"Continuar entrenamiento":"Comenzar entrenamiento"):has?"Ver sesión registrada":"Consultar rutina";
+  const groupTitle=complete?"¡Objetivo semanal cumplido!":t.groups.length?t.groups.map((g,i)=>i===0?g:g.toLocaleLowerCase("es-UY")).join(t.groups.length===2?" y ":" · "):has?t.label:"Tu rutina";
+  const detail=complete?data.completedSlots+" de "+data.plannedSlots+" sesiones completas":has?t.label+" · "+t.planned+" "+(t.planned===1?"ejercicio":"ejercicios")+" · "+t.expected+" series":"Todavía no hay ejercicios programados.";
   const percentage=t.expected?Math.min(100,Math.round(t.done/t.expected*100)):0;
   const icon='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="4" height="10" rx="1"/><rect x="17" y="7" width="4" height="10" rx="1"/><path d="M7 12h10M1 10v4M23 10v4"/></svg>';
   const spark='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2 14.8 9.2 22 12 14.8 14.8 12 22 9.2 14.8 2 12 9.2 9.2Z"/></svg>';
   root.innerHTML='<section class="home-training"><div class="home-hero-top"><span class="home-availability">'+safe(status)+'</span>'+icon+'</div><h2>'+safe(groupTitle)+'</h2><p class="home-detail">'+safe(detail)+'</p>'+
-   (has&&!active?'<p class="home-training-date">'+safe(pretty(t.date))+'</p>':'')+
-   (t.hasRecords&&t.expected?'<div class="home-series-label"><span>Series previstas realizadas</span><strong>'+t.done+'/'+t.expected+'</strong></div><div class="home-progress-track" role="progressbar" aria-label="Series previstas realizadas" aria-valuemin="0" aria-valuemax="'+t.expected+'" aria-valuenow="'+Math.min(t.done,t.expected)+'"><span style="width:'+percentage+'%"></span></div>':'')+
-   (t.extras?'<p class="home-extra">+'+t.extras+' series extra registradas</p>':'')+
+   (complete?'<p class="home-training-date">Tus sesiones previstas están registradas. Podés revisar tu progreso o descansar.</p>':hasPending?'<p class="home-training-date">Entrená los días que te queden mejor, a tu ritmo.</p>':t.date?'<p class="home-training-date">Registrada el '+safe(pretty(t.date))+'</p>':'')+
+   (!complete&&t.hasRecords&&t.expected?'<div class="home-series-label"><span>Series previstas realizadas</span><strong>'+t.done+'/'+t.expected+'</strong></div><div class="home-progress-track" role="progressbar" aria-label="Series previstas realizadas" aria-valuemin="0" aria-valuemax="'+t.expected+'" aria-valuenow="'+Math.min(t.done,t.expected)+'"><span style="width:'+percentage+'%"></span></div>':'')+
+   (!complete&&t.extras?'<p class="home-extra">+'+t.extras+' series extra registradas</p>':'')+
    (data.blocked?'<p class="home-warning">Hay diferencias de sincronización pendientes. Los datos visibles son los de este navegador.</p>':'')+
-   '<button type="button" class="home-cta" data-home-start>'+safe(button)+'</button></section>'+
+   '<button type="button" class="home-cta" data-home-start>'+safe(button)+'</button>'+
+   '<div class="home-week home-sequence"><div class="home-section-heading"><h3>Sesiones de la semana</h3><span>'+safe(data.week.split("-").reverse().slice(0,2).join("/"))+' – '+safe(offset(data.week,6).split("-").reverse().slice(0,2).join("/"))+'</span></div><div class="home-week-days">'+data.slots.map(s=>
+    '<button type="button" class="home-day" data-home-day="'+s.day+'" data-state="'+s.phase+'" '+(hasPending&&s.day===t.day?'aria-current="step"':"")+'><span>'+safe(s.label)+'</span><strong aria-hidden="true">'+(s.phase==="complete"?"✓":s.ordinal)+'</strong><small>'+(s.phase==="complete"?"Completa":s.phase==="started"?s.done+"/"+s.expected+" series":s.phase==="planned"?"Pendiente":s.hasRecords?"Registrada":"Sin plan")+'</small>'+(s.date?'<small>'+safe(s.date.split("-").reverse().slice(0,2).join("/"))+'</small>':'')+'</button>'
+   ).join("")+'</div><p class="home-secondary home-week-note">'+data.weekAttendance+' días activos · '+data.actualSeries+' series registradas esta semana</p></div></section>'+
    '<section class="home-kpis" aria-label="Resumen de tu progreso"><button class="home-kpi" type="button" data-home-panel="summary"><span>Esta semana</span><strong>'+(data.plannedSlots?data.completedSlots+'/'+data.plannedSlots:'—')+'</strong><small>Sesiones completas</small></button><button class="home-kpi" type="button" data-home-panel="insights"><span>Récords nuevos</span><strong class="home-accent">'+(insights.records===null?"—":"+"+insights.records.length)+'</strong><small>Este mes</small></button><button class="home-kpi" type="button" data-home-panel="insights"><span>Constancia</span><strong>'+(insights.streak===null?"—":insights.streak)+'</strong><small>Semanas seguidas</small></button></section>'+
    '<section class="dash-card home-coach"><div class="home-card-title">'+spark+'<h3>MOTI Coach</h3></div><p class="home-coach-observation"><strong>'+safe(insights.coach.title)+'.</strong> '+safe(insights.coach.message)+'</p><button class="home-text-action" type="button" data-home-panel="progress">Ver análisis y recomendaciones <span aria-hidden="true">→</span></button></section>'+
    '<section class="dash-card home-chart-card"><div class="home-section-heading"><h3>Evolución de fuerza</h3><button class="home-text-action" type="button" data-home-panel="progress">Ver todo →</button></div>'+chartMarkup(insights.chart,data.blocked)+'</section>'+
-   '<section class="dash-card home-week"><div class="home-section-heading"><h3>Tu agenda</h3><span>'+safe(data.week.split("-").reverse().slice(0,2).join("/"))+' – '+safe(offset(data.week,6).split("-").reverse().slice(0,2).join("/"))+'</span></div><div class="home-week-days">'+data.slots.map(s=>
-    '<button type="button" class="home-day" data-home-day="'+s.day+'" data-state="'+s.phase+'" '+(s.date===data.today?'aria-current="date"':"")+'><span>'+s.short+'</span><strong>'+s.date.slice(-2)+'</strong><small>'+ (s.phase==="complete"?"Completo":s.phase==="started"?s.done+"/"+s.expected+" series":s.phase==="planned"?s.planned+" ejercicios":"Sin plan")+'</small></button>'
-   ).join("")+'</div><p class="home-secondary home-week-note">'+data.weekAttendance+' días activos · '+data.actualSeries+' series registradas esta semana</p></section>'+
    '<section class="dash-card home-news"><div class="home-section-heading"><h3>Mi profe</h3><button class="home-text-action" type="button" data-home-refresh>Actualizar</button></div><div data-home-notices role="status" aria-live="polite"><p class="muted">Consultando respuestas…</p></div><button class="home-text-action home-news-link" type="button" data-home-panel="messages">Ir a mensajes y alternativas →</button></section>'+
    '<section class="home-shortcuts"><h3>Mi entrenamiento</h3><div class="home-shortcut-grid">'+[
     ["summary","▤","Resumen semanal","Sesiones e informes"],["insights","◎","Mapa y logros","Actividad por músculo"],["recovery","◷","Recuperación","Diario personal"],["body","◇","Datos corporales","Mis mediciones"],["account","○","Mi cuenta","Acceso y contraseña"]
    ].map(([key,symbol,title,subtitle])=>'<button class="home-shortcut" type="button" data-home-panel="'+key+'"><span class="home-shortcut-symbol" aria-hidden="true">'+symbol+'</span><strong>'+title+'</strong><small>'+subtitle+'</small></button>').join("")+'</div></section>';
-  root.querySelector("[data-home-start]").onclick=()=>openRoutine(t.day);
+  root.querySelector("[data-home-start]").onclick=()=>complete?openPanel("summary"):openRoutine(t.day);
   root.querySelectorAll("[data-home-day]").forEach(b=>b.onclick=()=>openRoutine(Number(b.dataset.homeDay)));
   root.querySelectorAll("[data-home-panel]").forEach(b=>b.onclick=()=>openPanel(b.dataset.homePanel));
   if(extrasRoot){
    // Keep other features accessible from Perfil, not in the initial dashboard.
-   for(const selector of [".home-shortcuts",".home-week",".home-news"]){
+   for(const selector of [".home-shortcuts",".home-news"]){
     const section=root.querySelector(selector);
     if(section)extrasRoot.append(section);
    }

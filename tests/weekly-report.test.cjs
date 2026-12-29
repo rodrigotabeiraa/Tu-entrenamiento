@@ -67,7 +67,7 @@ test("athlete and coach use the same analytical PDF text, keeping original detai
  const a=exercise("chest","Press",[true],[{weights:[100],reps:[12]}]);
  for(const file of ["index.html","Area-del-profe.html"]){
   const html=fs.readFileSync(path.join(root,file),"utf8");
-  assert.match(html,/assets\/weekly-report\.js\?v=20261229-r11/);
+  assert.match(html,/assets\/weekly-report\.js\?v=20261229-r12/);
   const pdfSource=html.slice(html.indexOf("function weeklyPDFBytes(report)"),html.indexOf("function exportWeeklyPDF(report)"));
   vm.runInContext(pdfSource,ctx);
   vm.runInContext('var brandLogo=""',ctx);
