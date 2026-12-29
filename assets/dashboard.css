@@ -277,3 +277,53 @@
 .lift-chart meter{display:block;width:100%;height:12px;margin-top:5px}
 [data-lift-chart] .dash-stats dd{font-size:clamp(16px,3.2vw,22px);line-height:1.25;overflow-wrap:anywhere}
 .live-log-switch{min-height:44px;margin-bottom:6px;width:100%}
+
+/* Personal insights: high contrast, no competition between athletes. */
+.athlete-profile .athlete-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:520px){.athlete-profile .athlete-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.athlete-profile .athlete-nav button{font-size:14px}}
+[data-muscle-map] select{max-width:360px}
+.muscle-kpis,.insight-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
+.insight-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.muscle-kpis>div,.insight-kpis>div{background:#231e24;border:1px solid #39313b;border-radius:12px;padding:11px;min-width:0}
+.muscle-kpis strong,.insight-kpis strong{display:block;font-size:clamp(22px,5vw,32px);font-weight:800;color:#ff8a95;font-variant-numeric:tabular-nums;line-height:1.15}
+.muscle-kpis small,.insight-kpis small{display:block;margin-top:4px;font-size:12px;line-height:1.3;color:#d1c9d3;overflow-wrap:anywhere}
+.muscle-figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:radial-gradient(ellipse at 50% 40%,#30242d,#131216 78%);padding:10px 8px;border:1px solid #3b323c;border-radius:16px}
+.muscle-figures figure{margin:0;display:flex;min-width:0;flex-direction:column;align-items:center}
+.muscle-figures canvas{display:block;width:100%;max-width:185px;height:auto;aspect-ratio:1/2;cursor:pointer;touch-action:manipulation}
+.muscle-figures canvas[hidden]{display:none!important}
+.muscle-figures figcaption{font-size:13px;font-weight:700;color:#ded6df}
+.muscle-legend{display:flex;justify-content:center;gap:13px;flex-wrap:wrap;margin:12px 0}
+.muscle-legend>span{display:flex;align-items:center;gap:5px;font-size:12px;color:#ded6df}
+.muscle-legend i{width:13px;height:13px;border-radius:4px;border:1px solid #d3c1c8}
+.muscle-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,124px),1fr));gap:6px;margin:12px 0}
+.muscle-chip{background:#1f1c22;border:1px solid #49434d;color:#f3edf2;border-radius:9px;text-align:left;min-height:44px;font-size:13px;padding:7px 9px;box-shadow:inset 3px 0 #45434b}
+.muscle-chip[data-level="1"]{box-shadow:inset 3px 0 #97414e}
+.muscle-chip[data-level="2"]{box-shadow:inset 3px 0 #dc4659}
+.muscle-chip[data-level="3"]{box-shadow:inset 3px 0 #ff8a95}
+.muscle-chip[aria-pressed="true"]{border-color:#ff8a95;background:#3e252c;color:#fff6f6;box-shadow:inset 3px 0 #ff8a95}
+.muscle-detail{background:#211b22;border:1px solid #50404c;padding:12px;border-radius:12px}
+.muscle-detail h4,.personal-insights h4{margin:0 0 9px;color:#f5edf3;font-size:16px}
+.muscle-detail ul,.insight-records ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.muscle-detail li,.insight-records li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #3b303d;align-items:baseline;overflow-wrap:anywhere;font-size:14px}
+.muscle-detail li:last-child,.insight-records li:last-child{border-bottom:none}
+.muscle-detail li strong{color:#ff9ba5;flex-shrink:0}
+.muscle-detail p{margin:0}
+.insight-goal,.insight-records{border:1px solid #453743;background:#211b22;border-radius:12px;padding:14px;margin:14px 0}
+.insight-goal-row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.insight-goal-row strong{font-size:24px;color:#ff8a95;white-space:nowrap}
+.insight-goal-row span{font-size:13px;color:#ddd5df}
+.insight-days{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.insight-days>span{font-size:13px;background:#302a32;border:1px solid #514954;border-radius:9px;padding:7px 10px}
+.insight-days>span.done{background:#243a2f;border-color:#47765a;color:#a7edbc}
+.insight-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.insight-badges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.insight-badge{display:flex;align-items:center;gap:10px;min-width:0;border:1px solid #49404b;background:#251f26;border-radius:12px;padding:10px}
+.insight-badge.unlocked{background:linear-gradient(115deg,#26392d,#201e23);border-color:#47765a}
+.insight-medal{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border:1px solid #635966;border-radius:50%;font-size:19px;color:#d0c8d1}
+.unlocked .insight-medal{background:#41684c;color:#ceffd7;border-color:#91d2a1}
+.insight-badge strong{font-size:13px;line-height:1.3;overflow-wrap:anywhere;display:block}
+.insight-badge small{font-size:12px;color:#c0b8c3;display:block;margin-top:3px}
+.insight-records li{flex-direction:column;gap:3px}
+.insight-records li span{color:#ffb0b9;font-size:13px}
+.insight-records p:last-child{margin-bottom:0}
+@media(max-width:360px){.insight-kpis>div{padding:8px 6px}.insight-kpis small{font-size:11px}.muscle-legend{gap:9px}}

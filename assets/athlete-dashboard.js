@@ -24,6 +24,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
       </section>
       <nav class="athlete-nav" aria-label="Perfil del atleta">
         <button type="button" data-profile-view="progress" aria-controls="athleteProgress">Progreso</button>
+        <button type="button" data-profile-view="insights" aria-controls="athleteInsights">Mapa y logros</button>
         <button type="button" data-profile-view="body" aria-controls="athleteBody">Datos corporales</button>
         <button type="button" data-profile-view="account" aria-controls="athleteAccount">Mi cuenta</button>
       </nav>
@@ -55,6 +56,16 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
           <p class="muted dash-caption">Mayor peso registrado por ejercicio en series realizadas. Cada ejercicio se agrupa por su músculo principal.</p>
           <ul class="dash-bars" data-lifts></ul>
           <p class="muted" data-no-lifts hidden>Aún no hay cargas registradas para esta selección.</p>
+        </section>
+      </section>
+      <section id="athleteInsights" class="dashboard" data-profile-panel="insights" aria-label="Mapa y logros" hidden>
+        <section class="dash-card muscle-card">
+          <h3>Mapa muscular</h3>
+          <div data-muscle-map></div>
+        </section>
+        <section class="dash-card personal-insights">
+          <h3>Logros y desafíos</h3>
+          <div data-personal-insights></div>
         </section>
       </section>
       <section id="athleteBody" class="dash-columns" data-profile-panel="body" aria-label="Datos corporales" hidden>
@@ -103,10 +114,15 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
   find("[data-open-routine]").onclick = openRoutine;
   const viewButtons = [...root.querySelectorAll("[data-profile-view]")];
   const panels = [...root.querySelectorAll("[data-profile-panel]")];
-  let bodyLoaded = false;
+  let bodyLoaded = false, insightsLoaded = false;
   function showProfileView(view) {
     viewButtons.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.profileView===view)));
     panels.forEach(panel=>{panel.hidden=panel.dataset.profilePanel!==view});
+    if(view==="insights"&&!insightsLoaded){
+      insightsLoaded=true;
+      GymMuscleMap.render(find("[data-muscle-map]"),history,athlete,today,historyBlocked);
+      GymInsights.render(find("[data-personal-insights]"),history,athlete,today,plan,historyBlocked);
+    }
     if(view==="body"&&!bodyLoaded){
       bodyLoaded=true;
       setupBodyMetrics(find("[data-body-form]"),find("[data-body-history]"),profile.id);
