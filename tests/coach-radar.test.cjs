@@ -57,3 +57,26 @@ test("radar is integrated in coach overview with read-only review actions",()=>{
  assert.match(html,/CoachRadar.summarize/);assert.match(html,/openPlan:a=>/);
  assert.doesNotMatch(read("assets/coach-radar.js"),/gym_publish_routine|fetch\(|\.upsert\(/);
 });
+test("a durable review removes only the matching signal and new evidence reopens it",()=>{
+ const r=run([report("a",week,1,finished("limit"))]),a=r.find(x=>x.key==="a");
+ const x=a.attention.find(x=>x.kind==="effort");assert.ok(x.signalKey);
+ const rows=[{profile_id:a.id,signal_key:x.signalKey}];
+ const next=radar.pending(r,rows).find(y=>y.key==="a");assert.equal(next.reviewedCount,1);assert.ok(!next.attention.some(y=>y.signalKey===x.signalKey));
+ const other=radar.pending(r,[{profile_id:"b",signal_key:x.signalKey}]);assert.ok(other.find(y=>y.key==="a").attention.some(y=>y.signalKey===x.signalKey));
+ const ex=finished("limit");ex.logs[0].weights=["45"];ex.effortFeedback={effort:"limit"};
+ const changed=run([report("a",week,1,ex)])[0];assert.notEqual(changed.attention.find(y=>y.kind==="effort").signalKey,x.signalKey);
+});
+test("proposals require the correct action and never embed routine mutation, edited notes required",()=>{
+ const a=run([report("a",week,1,finished()),report("a","2026-12-21",1,finished())])[0],p=a.proposals[0];
+ assert.throws(()=>radar.reviewRow(a,p,"reviewed","",false,"id"));
+ assert.throws(()=>radar.reviewRow(a,p,"edited"," ",false,"id"));
+ assert.throws(()=>radar.reviewRow(a,p,"dismissed","",true,"id"));
+ const row=radar.reviewRow(a,p,"edited","Revisar presencialmente",true,"id");
+ assert.equal(row.action,"edited");assert.equal(row.notify_athlete,true);assert.equal(row.profile_id,a.id);assert.equal(row.signal_key,p.signalKey);assert.equal(row.source_week,week);
+ assert.ok(!("plan" in row));assert.ok(!("coach_id" in row));
+});
+test("three confirmed stable challenging observations produce conservative trend; different evidence does not",()=>{
+ const inputs=["2026-12-14","2026-12-21",week].map(w=>report("a",w,1,finished("challenging")));
+ const a=run(inputs)[0];assert.ok(a.attention.some(x=>x.kind==="trend"&&/no demuestra/.test(x.text)));
+ assert.ok(!run(inputs.slice(1))[0].attention.some(x=>x.kind==="trend"));
+});

@@ -106,3 +106,85 @@
 .radar-actions { display:flex;flex-wrap:wrap;gap:7px;margin-top:10px; }
 .radar-actions button { flex:1;min-width:100px;min-height:44px;font-size:13px; }
 @media(max-width:480px){.radar-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Radar r14: compact monitoring console, with Moti red as action color. */
+.coach-radar { --radar-red:#ff6578; --radar-muted:#b9bfc5; --radar-panel:#181c20; --radar-line:#353d44; --radar-gold:#ffc47d; --radar-green:#80d9ae; padding:clamp(14px,2.2vw,24px); }
+.coach-radar .radar-heading {border-bottom:1px solid var(--radar-line);padding-bottom:16px;margin-bottom:14px}
+.radar-heading>div {display:grid;grid-template-columns:44px 1fr;align-items:center;column-gap:12px}
+.radar-heading-icon {display:grid;place-items:center;grid-row:span 2;width:44px;height:44px;border:1px solid #733942;border-radius:13px;color:var(--radar-red);background:radial-gradient(circle,#71343d 0%,#2f2027 65%);font-size:27px}
+.coach-radar .radar-heading h3 {font-size:clamp(20px,3vw,26px);letter-spacing:-.035em;margin:0}
+.radar-heading p {font-size:13px}
+.radar-summary {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.radar-stat {min-width:0;background:linear-gradient(145deg,#252b30,#1b2024);border:1px solid #39434a;border-radius:15px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.radar-stat span {font-size:12px;color:#dee1e5;font-weight:650}
+.radar-stat strong {font-size:clamp(27px,4vw,37px);line-height:1.1;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.radar-stat small {font-size:11px;color:var(--radar-muted);line-height:1.35}
+.radar-stat[data-stat="review"] {background:linear-gradient(145deg,#38262a,#211d21);border-color:#67333e}
+.radar-stat[data-stat="review"] strong {color:#ff808c}
+.radar-stat[data-stat="ready"] strong {color:var(--radar-green)}
+.radar-stat[data-stat="done"] strong {color:#d1d7df}
+.radar-tools {display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end;margin:16px 0}
+.radar-filters {display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.radar-filters .plain {min-height:40px;font-size:12px;border-radius:9px;padding:7px 12px;color:#cbd0d4;background:#171b20;border:1px solid #3a434a}
+.radar-filters .plain[aria-pressed="true"] {color:#ffd6db;background:#49242f;border-color:#a84555}
+.radar-search {flex:0 1 230px;min-width:150px;display:grid;gap:4px;font-size:12px;color:#d0d4d8}
+.radar-search input {width:100%;min-height:39px;padding:7px 10px;border-radius:9px;background:#14181b;border:1px solid #3d444c;color:#fff;font-size:16px}
+.coach-radar .radar-grid {gap:13px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.coach-radar .radar-card {background:var(--radar-panel);border:1px solid var(--radar-line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:13px;position:relative;overflow:hidden}
+.coach-radar .radar-card[data-priority="3"] {border-color:#a05150;box-shadow:inset 0 3px #ff766d}
+.coach-radar .radar-card[data-priority="2"] {border-color:#7d6747;box-shadow:inset 0 3px #ffc47d}
+.radar-card header {align-items:center;justify-content:space-between}
+.radar-person {display:flex;gap:10px;align-items:center;min-width:0}
+.radar-avatar {display:grid;place-items:center;background:#39272e;border:1px solid #603943;border-radius:12px;color:#ff9ca8;font-size:14px;font-weight:750;width:40px;height:40px;flex:none}
+.radar-person h4 {font-size:19px;margin:0 0 3px;letter-spacing:-.02em}
+.radar-person small {font-size:11px;color:var(--radar-muted)}
+.radar-card .radar-status {border-radius:7px;padding:5px 8px;background:#292e35;color:#d5dbe1;font-size:11px;max-width:100%;line-height:1.2}
+.radar-card[data-priority="3"] .radar-status {color:#ffb7b9;background:#472d33}
+.radar-card[data-priority="2"] .radar-status,.radar-card[data-radar-status="review"] .radar-status {color:var(--radar-gold)}
+.radar-card[data-radar-status="ready"] .radar-status {color:var(--radar-green);background:#20372e}
+.radar-training {display:grid;grid-template-columns:1.55fr 1fr;gap:10px;background:#101417;border:1px solid #30383d;border-radius:12px;padding:12px}
+.radar-training>div {min-width:0;display:flex;flex-direction:column;gap:5px}
+.radar-training>div+div {border-left:1px solid #32393f;padding-left:12px}
+.radar-training span {font-size:11px;color:#b9c0c7}
+.radar-training strong {font-size:26px;line-height:1;text-align:left;letter-spacing:-.04em}
+.radar-training strong small {font-size:15px;color:var(--radar-muted);font-weight:500}
+.radar-training meter {width:100%;height:8px;appearance:none;margin-top:4px}
+.radar-training meter::-webkit-meter-bar {background:#343d43;border:0;border-radius:8px}
+.radar-training meter::-webkit-meter-optimum-value {background:#f36074;border-radius:8px}
+.radar-event-group {display:grid;gap:8px}
+.radar-event-group h5 {display:flex;align-items:center;justify-content:space-between;margin:0;color:#d8dce0;font-size:13px}
+.radar-event-group h5 span,.radar-history summary span {background:#30363d;color:#dbe0e5;padding:2px 8px;border-radius:9px;font-size:11px}
+.radar-event {border:1px solid #414248;border-radius:10px;background:#20252a;padding:11px;display:grid;gap:5px;min-width:0}
+.radar-event[data-kind="effort"],.radar-event[data-kind="exercise"] {border-left:3px solid #ff7779}
+.radar-event[data-kind="proposal"] {border-left:3px solid #79d7a9}
+.radar-event[data-kind="record"],.radar-event[data-kind="trend"],.radar-event[data-kind="activity"] {border-left:3px solid #ffc47d}
+.radar-event-top {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:5px}
+.radar-kind {font-size:11px;font-weight:700;letter-spacing:.025em;color:#ffc47d}
+.radar-event[data-kind="effort"] .radar-kind,.radar-event[data-kind="exercise"] .radar-kind {color:#ffaaaa}
+.radar-event[data-kind="proposal"] .radar-kind {color:#90e0b6}
+.radar-event-top small {font-size:11px;color:#b9c0c7}
+.radar-event strong {font-size:14px;overflow-wrap:anywhere}
+.radar-event p {margin:0;color:#d2d6db;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.radar-event .radar-event-action {justify-self:start;min-height:36px;font-size:12px;padding:7px 10px;margin-top:3px}
+.radar-event-group details {margin:0}
+.radar-event-group details[open] summary {margin-bottom:8px}
+.radar-event-group details .radar-event+.radar-event {margin-top:8px}
+.radar-caption,.radar-clear,.radar-sync {font-size:12px;color:#bfc5cb;line-height:1.5;margin:0;overflow-wrap:anywhere}
+.radar-clear {border:1px dashed #3b464d;border-radius:10px;padding:12px}
+.radar-sync {padding:9px 12px;border:1px solid #695643;background:#30291f;border-radius:9px}
+.radar-sync button {margin-left:6px;font-size:12px}
+.radar-card .radar-actions {margin-top:0;padding-top:10px;border-top:1px solid #353d44}
+.radar-history {margin-top:20px;border:1px solid #374149;border-radius:12px;padding:12px 15px;background:#171c20}
+.radar-history summary {cursor:pointer;font-weight:700;font-size:14px}
+.radar-history summary span {float:right}
+.radar-history[open] summary {margin-bottom:8px}
+.radar-history-item {display:grid;grid-template-columns:1fr auto;gap:6px;border-top:1px solid #353d44;padding:11px 0;font-size:13px;overflow-wrap:anywhere}
+.radar-history-item small {display:block;color:#b9c0c7;margin-top:4px;font-size:11px}
+.radar-history-item p {grid-column:1/-1;margin:0;white-space:pre-wrap}
+.radar-dialog {width:min(calc(100% - 24px),510px);max-height:90vh;overflow:auto}
+.radar-dialog select,.radar-dialog textarea {display:block;margin-top:5px;width:100%;border:1px solid #555c64;border-radius:9px;padding:10px;background:#121619;color:#fff;font:inherit;font-size:16px}
+.radar-dialog .radar-notify {display:flex;align-items:center;gap:9px}
+.radar-dialog .radar-notify input {width:20px;min-height:20px;margin:0;accent-color:#e84d62}
+.radar-dialog [data-review-status] {font-size:13px;color:#ffb4bc}
+@media(max-width:800px){.radar-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.coach-radar .radar-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.radar-stat{padding:12px}.radar-tools{align-items:stretch}.radar-search{flex:1 1 100%}.radar-filters .plain{padding:7px 9px}.coach-radar .radar-card{padding:12px}.radar-card header{gap:8px}.radar-person h4{font-size:17px}.radar-history-item{grid-template-columns:1fr}}

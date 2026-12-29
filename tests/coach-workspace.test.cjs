@@ -100,3 +100,14 @@ test("both pages load workspace, coach opens templates as draft, athlete recheck
  assert.match(index,/motiNavigate\("messages"\)/);
  assert.match(coach,/data-coach-trends/);
 });
+test("radar exact key lookups are bounded and saves go to review table only",async()=>{
+ const calls=[],client={auth:{getSession:async()=>({data:{session:{user:{id:"coach"},access_token:"test"}}})}};
+ const service=desk.api(client,"https://example.test","public","coach",async(url,opts)=>{calls.push({url,opts});return {ok:true,json:async()=>[{id:"review"}]}});
+ const keys=Array.from({length:51},(_,i)=>i.toString(16).padStart(16,"0"));
+ await service.radarReviews(keys,()=>true);
+ assert.equal(calls.length,2);assert.equal(new URL(calls[0].url).pathname,"/rest/v1/gym_radar_reviews");
+ assert.ok(new URL(calls[0].url).searchParams.get("signal_key").startsWith("in.("));
+ await assert.rejects(()=>service.radarReviews(["invalid,query"]));
+ await service.reviewRadar({id:"review",action:"reviewed"},()=>true);
+ assert.equal(calls[2].opts.method,"POST");assert.equal(JSON.parse(calls[2].opts.body).action,"reviewed");
+});

@@ -11,7 +11,7 @@
 <script src="assets/routine-versions.js?v=20261229-r13"></script>
 <script src="assets/report-validation.js?v=20261229-r13"></script>
 <script src="assets/session-recovery.js?v=20261229-r13"></script>
-<script src="assets/app-update.js?v=20261229-r13"></script>
+<script src="assets/app-update.js?v=20261229-r14"></script>
 <script src="assets/body-measurements.js"></script>
 <script src="assets/exercise-catalog.js?v=20261228-extra-dialog"></script>
 <script src="assets/training-loads.js?v=20261229-fix"></script>
@@ -216,7 +216,7 @@ a{color:#ff5968}.frames{background:radial-gradient(ellipse at center,#34262b,#14
 <aside id="restPanel" hidden aria-label="Temporizador de descanso"><div><span id="restStatus">Descanso entre series</span><strong id="restTime">02:00</strong></div><div class="actions"><button class="plain" id="restPause">Pausar</button><button class="plain" id="restExtend" type="button">+30 s</button><button class="plain" id="restSkip">Omitir</button></div></aside>
 <p class="note">El progreso se guarda en este navegador. Exporta tu informe semanal para compartirlo con el profe. Las ilustraciones son orientativas.</p>
 <p class="note">Ilustraciones de <a href="https://github.com/ozansozuozgit/flow-exercise-dataset">Flow Exercise Dataset</a> · CC0-1.0. Silla de posteriores de <a href="https://commons.wikimedia.org/wiki/File:Seated_leg_curl_1.svg">Everkinetic</a> (<a href="https://commons.wikimedia.org/wiki/File:Seated_leg_curl_2.svg">segunda pose</a>), <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, sin cambios.</p>
-<p class="app-build" id="appBuild">29/12/2026 · r13</p>
+<p class="app-build" id="appBuild">29/12/2026 · r14</p>
 <nav id="motiBottomNav" class="moti-bottom-nav" aria-label="Navegación principal" hidden>
 <button type="button" data-moti-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Inicio</span></button>
 <button type="button" data-moti-nav="routine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10M1 10v4M23 10v4"/><rect x="3" y="6" width="4" height="12" rx="1.5"/><rect x="17" y="6" width="4" height="12" rx="1.5"/></svg><span>Rutina</span></button>
@@ -1009,7 +1009,7 @@ function home(destination){
  if(authProfile?.role==="coach"){
   motiDashboardNav=null;
   el("#subtitle").textContent="Área del profe";
-  el("#home").innerHTML='<iframe class="coachPanel" title="Área del profe" src="Area-del-profe.html?embed=1&v=2026122913"></iframe>';
+  el("#home").innerHTML='<iframe class="coachPanel" title="Área del profe" src="Area-del-profe.html?embed=1&v=2026122914"></iframe>';
   return;
  }
  person=profileCode(authProfile);

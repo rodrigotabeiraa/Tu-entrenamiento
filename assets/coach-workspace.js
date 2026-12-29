@@ -2,7 +2,7 @@
 // decision permissions. No local cache of conversations or approvals.
 const GymCoachWorkspace=(()=>{
  const DAYS=[1,3,5,2,4,6],labels={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3",2:"Sesión 4",4:"Sesión 5",6:"Sesión 6"},statusLabels={pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada"};
- const tables={templates:"gym_routine_templates",messages:"gym_coach_messages",requests:"gym_alternative_requests"};
+ const tables={templates:"gym_routine_templates",messages:"gym_coach_messages",requests:"gym_alternative_requests",radar:"gym_radar_reviews"};
  const safe=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const uuid=()=>crypto.randomUUID();
  // Unsaved message drafts are kept only in this signed-in page session.
@@ -68,12 +68,13 @@ const GymCoachWorkspace=(()=>{
  const matchesRequest=(row,fields,profileId)=>row?.profile_id===profileId&&Object.entries(fields).every(([key,value])=>row[key]===value);
  const exactRequest=(rows,fields,profileId)=>rows.find(row=>matchesRequest(row,fields,profileId))||null;
  function api(client,base,key,uid,fetcher=fetch){
-  async function call(table,{method="GET",filters={},row,offset=0,limit=50,order="created_at.desc,id.desc",guard=()=>true}={}){
+  async function call(table,{method="GET",filters={},row,offset=0,limit=50,order="created_at.desc,id.desc",signalKeys=null,guard=()=>true}={}){
    if(!Object.values(tables).includes(table)||!uid||!guard())throw Error("La sesión cambió. Vuelve a abrir esta pantalla.");
    const {data,error}=await client.auth.getSession();
    if(error||data.session?.user?.id!==uid||!guard())throw Error("Inicia sesión nuevamente.");
    const params=new URLSearchParams();
    for(const [column,value] of Object.entries(filters))params.set(column,"eq."+String(value));
+   if(signalKeys){if(table!==tables.radar||!signalKeys.length||signalKeys.length>50||signalKeys.some(k=>!(/^[0-9a-f]{16}$/).test(k)))throw Error("Selección de radar no válida.");params.set("signal_key","in.("+signalKeys.join(",")+")") }
    if(method==="GET"){params.set("select","*");params.set("order",order);params.set("offset",String(offset));params.set("limit",String(limit))}
    let response;
    try{response=await fetcher(base+"/rest/v1/"+table+"?"+params,{method,headers:{apikey:key,Authorization:"Bearer "+data.session.access_token,
@@ -86,6 +87,9 @@ const GymCoachWorkspace=(()=>{
    return result;
   }
   return {
+   radarReviews:async(keys,guard)=>{const result=[];for(let i=0;i<keys.length;i+=50)result.push(...await call(tables.radar,{signalKeys:keys.slice(i,i+50),limit:100,guard}));return result},
+   radarHistory:(guard)=>call(tables.radar,{limit:50,guard}),
+   reviewRadar:(row,guard)=>call(tables.radar,{method:"POST",row,guard}),
    templates:(offset,guard)=>call(tables.templates,{offset,guard}),
    createTemplate:(row,guard)=>call(tables.templates,{method:"POST",row,guard}),
    removeTemplate:(id,guard)=>call(tables.templates,{method:"DELETE",filters:{id},guard}),
