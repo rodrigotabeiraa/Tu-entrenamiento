@@ -194,8 +194,6 @@ dialog::backdrop {background:#080b0dc9}
  .moti-athlete .shell{padding-inline:16px}
  .moti-athlete .brand{font-size:24px}
  .moti-athlete .brandMark{width:32px;height:32px}
- .coach-nav{position:static;grid-template-columns:repeat(3,minmax(0,1fr))}
- .coach-nav button{font-size:12px}
  .moti-athlete .home-dashboard .dash-card,.moti-athlete .home-training{padding:14px}
  .moti-athlete .home-section-heading{align-items:center}
 }
@@ -335,7 +333,7 @@ html.embedded main.shell {
 }
 html.embedded {scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
 .coach-nav.moti-bottom-nav {
-  top:auto;bottom:0;width:min(100%,1180px);margin:0;
+  position:fixed;top:auto;bottom:0;width:min(100%,1180px);margin:0;
   grid-template-columns:repeat(6,minmax(0,1fr));border:0;border-top:1px solid var(--moti-border);
   border-radius:0;z-index:7;box-shadow:0 -8px 22px #0a0d0f75;
   padding:7px 10px calc(7px + env(safe-area-inset-bottom,0px));

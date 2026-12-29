@@ -35,3 +35,46 @@ test("coach layout is role scoped (athletes keep their four tabs); iframe fits d
  assert.match(css,/html\.embedded main\.shell\s*\{[^}]*padding-bottom:calc\(86px/);
  assert.equal([...athlete.matchAll(/<button[^>]+data-moti-nav="[^"]+"/g)].length,4);
 });
+test("coach bottom menu remains fixed in the full responsive cascade, including phone widths",()=>{
+ // Inspect matching navigation rules in source order, evaluating the
+ // stylesheet's width media queries and specificity. The old mobile rule
+ // set .coach-nav to position:static even though the generic nav was fixed.
+ const source=read("assets/coach.css")+"\n"+css;
+ const clean=source.replace(/\/\*[\s\S]*?\*\//g,"");
+ const selectors=new Set([".coach-nav",".moti-bottom-nav",".coach-nav.moti-bottom-nav",".moti-bottom-nav.coach-nav"]);
+ function navAt(width){
+  let order=0;const result={};
+  function scan(input,enabled=true){
+   let offset=0;
+   while(offset<input.length){
+    const start=input.indexOf("{",offset);if(start<0)break;
+    const selector=input.slice(offset,start).trim();let depth=1,end=start+1;
+    while(depth&&end<input.length){if(input[end]==="{")depth++;else if(input[end]==="}")depth--;end++}
+    const inner=input.slice(start+1,end-1);offset=end;
+    if(selector.startsWith("@media")){
+     const bounds=[...selector.matchAll(/(min|max)-width\s*:\s*(\d+)px/g)];
+     scan(inner,enabled&&bounds.every(([,op,n])=>op==="min"?width>=Number(n):width<=Number(n)));continue;
+    }
+    if(!enabled)continue;
+    for(const sel of selector.split(",").map(x=>x.trim()).filter(x=>selectors.has(x))){
+     const specificity=(sel.match(/\./g)||[]).length;
+     for(const declaration of inner.split(";")){
+      const i=declaration.indexOf(":");if(i<0)continue;
+      const prop=declaration.slice(0,i).trim(),value=declaration.slice(i+1).trim(),prior=result[prop];order++;
+      if(!prior||specificity>prior.specificity||specificity===prior.specificity&&order>prior.order)result[prop]={value,specificity,order};
+     }
+    }
+   }
+  }
+  scan(clean);return Object.fromEntries(Object.entries(result).map(([k,v])=>[k,v.value]));
+ }
+ for(const width of [320,375,390,430,480,481,560,768,1180,1440]){
+  const style=navAt(width);
+  assert.equal(style.position,"fixed","position at "+width+"px");
+  assert.equal(style.top,"auto","top at "+width+"px");
+  assert.equal(style.bottom,"0","bottom at "+width+"px");
+  assert.equal(style["grid-template-columns"],"repeat(6,minmax(0,1fr))","grid at "+width+"px");
+ }
+ // Guard specifically against reintroducing the prior override.
+ assert.doesNotMatch(source,/\.coach-nav\s*\{[^}]*position\s*:\s*(?:static|sticky)/);
+});
