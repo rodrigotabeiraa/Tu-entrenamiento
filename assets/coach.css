@@ -1,5 +1,5 @@
 .coach-nav {
-  position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
   gap:6px;margin:0 0 18px;padding:5px;background:#18161a;border:1px solid #39323a;border-radius:14px;
 }
 .coach-nav button {

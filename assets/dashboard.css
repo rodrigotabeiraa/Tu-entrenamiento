@@ -352,3 +352,24 @@
 #alternativeDialog .dash-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #alternativeDialog .alternative-consent{display:flex;align-items:center;gap:10px;background:#2e222a;border:1px solid #80515f;border-radius:10px;padding:10px}
 #alternativeDialog .alternative-consent input{width:22px;height:22px;flex-shrink:0;accent-color:#ff5968}
+
+
+/* Workspace: responsive, shared by the athlete and coach. */
+.athlete-profile .athlete-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:740px){.athlete-profile .athlete-nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.athlete-profile .athlete-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.athlete-profile .athlete-nav button:last-child{grid-column:auto}}
+.workspace-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.workspace-heading h3{margin:0}
+.workspace-entry{display:grid;gap:7px;padding:13px;margin:10px 0;border-radius:12px;background:#201d22;border:1px solid #49414a;overflow-wrap:anywhere;min-width:0}
+.workspace-entry p,.workspace-entry h4{margin:0}
+.workspace-entry details p{margin:5px 0}
+.workspace-message{white-space:pre-wrap;overflow-wrap:anywhere}
+.workspace-message-coach{border-left:3px solid #ff6578}
+.workspace-state{justify-self:start;border-radius:20px;padding:4px 9px;border:1px solid #5c535d;font-size:13px;font-weight:700}
+.workspace-approved{color:#c8f5d7;border-color:#3a855c;background:#133725}
+.workspace-pending{color:#ffd7a1;border-color:#986a34;background:#3d2b17}
+.workspace-rejected{color:#ffbcc3;border-color:#a4515d;background:#3f2028}
+.workspace-actions{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}
+.workspace-actions button{flex:1;min-width:min(100%,130px);min-height:44px}
+.dashboard textarea,.workspace-entry textarea{width:100%;resize:vertical;min-height:75px;box-sizing:border-box;background:#111114;color:#f4f4f5;border:1px solid #57505b;border-radius:9px;padding:9px;font:inherit;font-size:16px}
+.workspace-trend-point{padding:6px 0;border-top:1px solid #443e47;font-size:13px;color:#dfd9e1}

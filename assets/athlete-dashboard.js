@@ -26,6 +26,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
         <button type="button" data-profile-view="progress" aria-controls="athleteProgress">Progreso</button>
         <button type="button" data-profile-view="insights" aria-controls="athleteInsights">Mapa y logros</button>
         <button type="button" data-profile-view="recovery" aria-controls="athleteRecovery">Recuperación</button>
+        <button type="button" data-profile-view="messages" aria-controls="athleteMessages">Mi profe</button>
         <button type="button" data-profile-view="body" aria-controls="athleteBody">Datos corporales</button>
         <button type="button" data-profile-view="account" aria-controls="athleteAccount">Mi cuenta</button>
       </nav>
@@ -72,6 +73,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
       <section id="athleteRecovery" class="dashboard" data-profile-panel="recovery" aria-label="Recuperación personal" hidden>
         <section class="dash-card recovery-journal"><h3>Diario de recuperación</h3><div data-recovery-journal></div></section>
       </section>
+      <section id="athleteMessages" class="dashboard" data-profile-panel="messages" aria-label="Mi profe" hidden><section class="dash-card"><div data-athlete-conversation></div></section></section>
       <section id="athleteBody" class="dash-columns" data-profile-panel="body" aria-label="Datos corporales" hidden>
         <section class="dash-card">
           <h3>Mis datos corporales</h3>
@@ -118,7 +120,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
   find("[data-open-routine]").onclick = openRoutine;
   const viewButtons = [...root.querySelectorAll("[data-profile-view]")];
   const panels = [...root.querySelectorAll("[data-profile-panel]")];
-  let bodyLoaded = false, insightsLoaded = false, recoveryLoaded = false;
+  let bodyLoaded = false, insightsLoaded = false, recoveryLoaded = false, messagesLoaded=false;
   function showProfileView(view) {
     viewButtons.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.profileView===view)));
     panels.forEach(panel=>{panel.hidden=panel.dataset.profilePanel!==view});
@@ -130,6 +132,11 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
     if(view==="recovery"&&!recoveryLoaded){
       recoveryLoaded=true;
       GymRecoveryJournal.render(find("[data-recovery-journal]"),profile.id,today);
+    }
+    if(view==="messages"&&!messagesLoaded){
+      messagesLoaded=true;
+      const panel=find("[data-athlete-conversation]");
+      GymCoachWorkspace.renderConversation(panel,GymCoachWorkspace.api(gymSupabase,GYM_SUPABASE_URL,GYM_SUPABASE_KEY,profile.id),profile.id,{guard:()=>authUser?.id===profile.id&&screen==="home"});
     }
     if(view==="body"&&!bodyLoaded){
       bodyLoaded=true;

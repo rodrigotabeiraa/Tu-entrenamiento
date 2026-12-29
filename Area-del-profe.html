@@ -5,8 +5,8 @@
 <title>GYM MOTI · Gimnasio</title>
 <script src="assets/account-login.js?v=20261229-security"></script>
 <script src="assets/account-profile.js?v=20261229-security"></script>
-<link rel="stylesheet" href="assets/dashboard.css?v=20261229-live">
-<link rel="stylesheet" href="assets/coach.css?v=20261229-radar">
+<link rel="stylesheet" href="assets/dashboard.css?v=20261229-r7">
+<link rel="stylesheet" href="assets/coach.css?v=20261229-r7">
 <script src="assets/training-attendance.js"></script>
 <script src="assets/body-measurements.js"></script>
 <script src="assets/report-validation.js?v=20261229-security"></script>
@@ -17,6 +17,8 @@
 <script src="assets/coach-radar.js?v=20261229-radar"></script>
 <script src="assets/progress-history.js?v=20261229-live"></script>
 <script src="assets/exercise-alternatives.js?v=20261229-r6"></script>
+<script src="assets/coach-workspace.js?v=20261229-r7"></script>
+<script src="assets/coach-trends.js?v=20261229-r7"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b0b0d;color:#f4f4f5;font-family:system-ui,-apple-system,Segoe UI,sans-serif}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #ff5968;outline-offset:3px}.shell{max-width:1180px;margin:auto;padding:26px 24px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.02em}.logo{background:#ff5968;color:#ffffff;border-radius:13px;width:42px;height:42px;display:grid;place-items:center;font-size:24px}.tag{color:#b4b4bc;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.hero{margin:34px 0 22px}.hero h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.055em;line-height:1.05;margin:8px 0}.hero p,.muted{color:#b4b4bc;margin:0}.days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}.day{border:1px solid #34343a;background:#171719;color:#d2d2d7;border-radius:12px;padding:12px 6px;font-weight:650}.day small{display:block;font-size:10px;font-weight:500;margin-top:3px}.day.active{background:#ff5968;border-color:#ff5968;color:#ffffff}.progress{background:#171719;border:1px solid #34343a;border-radius:16px;padding:16px 18px;margin-bottom:20px}.prow{display:flex;justify-content:space-between;align-items:center;gap:12px}.track{height:8px;background:#34343a;border-radius:20px;overflow:hidden;margin-top:12px}.fill{height:100%;background:#ff5968;transition:width .2s}.layout{display:grid;grid-template-columns:minmax(250px,.82fr) minmax(0,1.4fr);gap:18px;align-items:start}.list,.detail{background:#171719;border:1px solid #34343a;border-radius:19px;padding:18px}.section{font-size:12px;color:#b4b4bc;text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin:0 0 12px}.item{width:100%;text-align:left;display:flex;align-items:center;gap:12px;border:1px solid transparent;background:transparent;color:#f4f4f5;border-radius:12px;padding:12px 8px;margin:3px 0}.item:hover{background:#272126}.item.selected{background:#301b20;border-color:#dc3045}.num{width:32px;height:32px;flex:none;border-radius:10px;background:#2b2226;color:#ff5968;display:grid;place-items:center;font-size:13px;font-weight:750}.item b{display:block;font-size:15px;line-height:1.25}.item small{display:block;color:#b4b4bc;margin-top:4px}.detail h2{font-size:clamp(24px,3vw,36px);letter-spacing:-.045em;line-height:1.1;margin:4px 0 10px}.pill{display:inline-block;color:#ff5968;background:#301b20;border:1px solid #65303a;border-radius:20px;padding:5px 11px;font-size:13px;font-weight:650}.visual{margin:16px 0;background:#101012;border:1px solid #34343a;border-radius:15px;overflow:hidden}.visual svg{width:100%;display:block;max-height:290px}.vbar{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;border-top:1px solid #34343a;color:#b4b4bc;font-size:12px}.plain{background:transparent;color:#ff5968;border:1px solid #45454d;border-radius:9px;padding:6px 10px}.steps{padding-left:22px;color:#dedee2;line-height:1.5;margin:8px 0 20px}.steps li{padding:2px 0}.sets{border-top:1px solid #34343a;padding-top:16px}.checks{display:flex;gap:8px;flex-wrap:wrap}.check{min-width:66px;flex:1;border:1px solid #45454d;border-radius:12px;padding:11px 6px;background:#222226;color:#dedee2;font-weight:650}.check.done{background:#ff5968;color:#ffffff;border-color:#ff5968}.foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:8px}.next{background:#ff5968;border:0;color:#ffffff;border-radius:11px;font-weight:750;padding:10px 16px}.note{color:#b4b4bc;font-size:13px;line-height:1.5;margin-top:20px}.empty{padding:36px 18px;text-align:center;background:#171719;border:1px solid #34343a;border-radius:18px}.empty h2{margin-top:0}dialog{background:#171719;color:#f4f4f5;border:1px solid #55555d;border-radius:16px;max-width:360px}dialog::backdrop{background:#0009}
 @media(max-width:700px){.shell{padding:18px 14px 36px}.hero{margin:24px 0 12px}.layout{grid-template-columns:1fr}.days{gap:5px}.day{font-size:14px;padding:9px 2px}.list,.detail{padding:14px}.list .item{padding:8px}.tag.hide{display:none}.detail{scroll-margin-top:8px}}
@@ -51,9 +53,9 @@ a{color:#ff5968}.frames{background:radial-gradient(ellipse at center,#34262b,#14
 <section class="hero"><div class="tag">Prof. Matías Latorre</div><h1>Gestión de entrenamiento</h1><p>Rutinas e informes semanales.</p></section>
 <section id="teacherLogin" class="detail"><h2>Inicia sesión como profe</h2><form id="teacherLoginForm"><label>Usuario o correo<input id="teacherEmail" type="text" autocapitalize="none" spellcheck="false" autocomplete="username" required></label><label>Contraseña<span class="passwordField"><input id="teacherPassword" type="password" autocomplete="current-password" required><button class="plain passwordToggle" id="toggleTeacherPassword" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span></label><button class="next" type="submit">Entrar</button><p class="note" id="teacherAuthMessage" role="status"></p></form></section>
 <div id="teacherUI" hidden>
-<nav class="coach-nav" aria-label="Menú del profe"><button type="button" data-section="overview">Inicio</button><button type="button" data-section="plans">Atletas y rutinas</button><button type="button" data-section="reports">Informes</button><button type="button" data-section="account">Mi usuario</button></nav>
+<nav class="coach-nav" aria-label="Menú del profe"><button type="button" data-section="overview">Inicio</button><button type="button" data-section="plans">Atletas y rutinas</button><button type="button" data-section="reports">Informes</button><button type="button" data-section="templates">Plantillas</button><button type="button" data-section="inbox">Mensajes</button><button type="button" data-section="account">Mi usuario</button></nav>
 <section id="teacherOverview" class="dashboard" hidden></section>
-<section id="planPanel" class="dashboard" hidden></section><section id="reportPanel" hidden></section><section id="teacherAccount" class="dashboard" hidden aria-labelledby="coachAccountTitle"></section><div id="message" role="status" hidden></div>
+<section id="planPanel" class="dashboard" hidden></section><section id="reportPanel" hidden></section><section id="teacherTemplates" class="dashboard" hidden></section><section id="teacherInbox" class="dashboard" hidden></section><section id="teacherAccount" class="dashboard" hidden aria-labelledby="coachAccountTitle"></section><div id="message" role="status" hidden></div>
 <p class="note">Las rutinas y los resúmenes se guardan en Supabase.</p></div></main>
 <dialog id="newUserDialog" class="coach-dialog" aria-labelledby="newAthleteTitle"><h2 id="newAthleteTitle">Crear usuario</h2><p class="muted">El atleta tendrá acceso a su propia rutina.</p><form id="newUserForm" class="coach-dialog-form"><label>Nombre del atleta<input id="newUserName" autocomplete="name" maxlength="60" required></label><label>Correo<input id="newUserEmail" type="email" autocomplete="email" required></label><label>Contraseña temporal<input id="newUserPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label><p class="note" id="newUserMessage" role="status"></p><div class="foot"><button class="plain" type="button" onclick="document.querySelector('#newUserDialog').close()">Cancelar</button><button class="next" type="submit">Crear usuario</button></div></form></dialog>
 <dialog id="resetPasswordDialog" class="coach-dialog" aria-labelledby="resetAthleteTitle"><h2 id="resetAthleteTitle">Restablecer contraseña</h2><p>Nueva contraseña para <strong id="resetForName"></strong>.</p><form id="resetPasswordForm" class="coach-dialog-form"><label>Nueva contraseña<input id="resetPasswordValue" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="resetPasswordHint" required></label><p class="muted" id="resetPasswordHint">Usa al menos 8 caracteres y compártela en privado con el atleta.</p><p class="note" id="resetPasswordMessage" role="status"></p><div class="foot"><button class="plain" type="button" onclick="document.querySelector('#resetPasswordDialog').close()">Cancelar</button><button class="next" type="submit">Guardar contraseña</button></div></form></dialog><script>
@@ -500,19 +502,43 @@ async function manageUser(payload){
 }
 function download(name,content,type){let url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function downloadJSON(name,obj){download(name,JSON.stringify(obj,null,2),"application/json")}
+let workspaceEpoch=0;
 function chooseSection(s, filter=null){
+ workspaceEpoch++;
  section=s;
  reportFilter=filter;
  el("#teacherOverview").hidden=s!=="overview";
  el("#planPanel").hidden=s!=="plans";
  el("#reportPanel").hidden=s!=="reports";
  el("#teacherAccount").hidden=s!=="account";
+ el("#teacherTemplates").hidden=s!=="templates";
+ el("#teacherInbox").hidden=s!=="inbox";
+ if(s!=="templates")el("#teacherTemplates").replaceChildren();
+ if(s!=="inbox")el("#teacherInbox").replaceChildren();
  document.querySelectorAll("[data-section]").forEach(button=>
   button.dataset.section===s?button.setAttribute("aria-current","page"):button.removeAttribute("aria-current"));
  if(s==="plans")renderAthleteDirectory(true);
  else if(s==="reports"){renderReports();refreshTeacherReports()}
  else if(s==="account")renderTeacherAccount();
+ else if(s==="templates"||s==="inbox")renderCoachWorkspace(s);
  else renderTeacherOverview();
+}
+function renderCoachWorkspace(view){
+ const uid=teacherUser?.id,epoch=workspaceEpoch,guard=()=>teacherUser?.id===uid&&section===view&&workspaceEpoch===epoch;
+ const panel=el(view==="templates"?"#teacherTemplates":"#teacherInbox");
+ if(!teacherDataReady||!uid){panel.textContent="No se pudo cargar la lista de atletas. Actualiza desde Inicio e inténtalo nuevamente.";return}
+ const athletes=Object.keys(profileIds).filter(key=>plans[key]&&athleteStatuses.get(profileIds[key])!==false).map(key=>({
+  key,id:profileIds[key],name:plans[key].name,plan:plans[key],version:routineVersions.get(key)
+ })).sort((a,b)=>a.name.localeCompare(b.name,"es"));
+ const service=GymCoachWorkspace.api(gymSupabase,GYM_SUPABASE_URL,GYM_SUPABASE_KEY,uid);
+ if(view==="inbox"){GymCoachWorkspace.renderCoachInbox(panel,service,athletes,guard);return}
+ GymCoachWorkspace.renderTemplates(panel,service,{athletes,guard,apply:(template,key)=>{
+  if(!guard()||!profileIds[key]||!plans[key]||!routineVersions.has(key))throw Error("Actualiza la lista de atletas antes de cargar la plantilla.");
+  if(!confirm("¿Preparar la plantilla «"+template.title+"» para "+plans[key].name+"? "+(dirtyPlans.has(key)?"Esto reemplazará el borrador sin publicar. ":"")+"La rutina publicada y los entrenamientos ya registrados no cambiarán."))return;
+  plans[key]=GymCoachWorkspace.applyTemplate(template,plans[key]);
+  dirtyPlans.add(key);chooseSection("plans");person=key;day=days.find(d=>plans[key].days[d].length)||days[0];renderPlan({focus:true});
+  el("#planSaveStatus").textContent="Plantilla cargada como borrador. Revisa los ejercicios y publica solo cuando esté lista.";
+ }});
 }
 function coachDisplayName(user,fallback){
  const name=user?.user_metadata?.display_name;
@@ -1170,11 +1196,14 @@ function renderCoachProgressPanel(panel){
  if(!panel)return;
  const athletes=Object.keys(profileIds).filter(key=>plans[key]).sort((a,b)=>plans[a].name.localeCompare(plans[b].name,"es"));
  if(!athletes.length)return;
- panel.innerHTML='<section class="dash-card"><h3>Evolución individual</h3><p class="muted dash-caption">Historial sincronizado de cargas por ejercicio. No incluye informes importados manualmente.</p><label>Atleta<select data-progress-athlete></select></label><div data-coach-lift-history></div></section>';
+ panel.innerHTML='<section class="dash-card"><h3>Evolución individual</h3><p class="muted dash-caption">Historial sincronizado de cargas por ejercicio. No incluye informes importados manualmente.</p><label>Atleta<select data-progress-athlete></select></label><div data-coach-lift-history></div><h3>Tendencias comparables</h3><p class="muted dash-caption">Últimas tres sesiones confirmadas de cada ejercicio, sin recomendaciones automáticas.</p><div data-coach-trends></div></section>';
  const select=panel.querySelector("[data-progress-athlete]");
  select.replaceChildren(...athletes.map(key=>new Option(plans[key].name,key)));
  if(athletes.includes(reportFilter?.person))select.value=reportFilter.person;
- const render=()=>{const athlete=select.value;GymProgress.render(panel.querySelector("[data-coach-lift-history]"),GymProgress.fromReports(reports,athlete),athlete,attendanceDateKey(new Date()))};
+ const render=()=>{const athlete=select.value,today=attendanceDateKey(new Date()),next=new Date();next.setDate(next.getDate()-(next.getDay()+6)%7+7);
+  GymProgress.render(panel.querySelector("[data-coach-lift-history]"),GymProgress.fromReports(reports,athlete),athlete,today);
+  GymCoachTrends.render(panel.querySelector("[data-coach-trends]"),GymCoachTrends.summarize(plans[athlete],reports,athlete,today,attendanceDateKey(next)),!teacherDataReady||dirtyPlans.has(athlete)||routineConflicts.has(athlete));
+ };
  select.onchange=render;render();
 }
 function renderCoachBodyPanel(panel){
@@ -1229,7 +1258,7 @@ el("#teacherLoginForm").onsubmit=async e=>{
  try{await enterTeacher(data.user)}catch{teacherAuthMessage("No se pudo cargar el perfil.",true)}
 };
 el("#toggleTeacherPassword").onclick=event=>{let input=el("#teacherPassword"),visible=input.type==="password";input.type=visible?"text":"password";event.currentTarget.textContent=visible?"Ocultar":"Mostrar";event.currentTarget.setAttribute("aria-label",visible?"Ocultar contraseña":"Mostrar contraseña");event.currentTarget.setAttribute("aria-pressed",String(visible))};
-el("#teacherLogout").onclick=async()=>{await gymSupabase.auth.signOut();teacherUser=null;teacherProfile=null;routineVersions.clear();routineConflicts.clear();dirtyPlans.clear();el("#teacherUI").hidden=true;el("#teacherLogin").hidden=false;el("#teacherLogout").hidden=true;teacherAuthMessage("Sesión cerrada.")};
+el("#teacherLogout").onclick=async()=>{await gymSupabase.auth.signOut();teacherUser=null;teacherProfile=null;workspaceEpoch++;el("#teacherTemplates").replaceChildren();el("#teacherInbox").replaceChildren();routineVersions.clear();routineConflicts.clear();dirtyPlans.clear();el("#teacherUI").hidden=true;el("#teacherLogin").hidden=false;el("#teacherLogout").hidden=true;teacherAuthMessage("Sesión cerrada.")};
 async function initTeacher(){readRememberedGymIdentifier();let {data,error}=await gymSupabase.auth.getSession();if(error){teacherAuthMessage("No se pudo conectar con Supabase.",true);return}if(data.session)await enterTeacher(data.session.user);else location.replace("index.html?login=1")}
 if(new URLSearchParams(location.search).get("embed")!=="1")location.replace("index.html");
 else{document.documentElement.classList.add("embedded");initTeacher().catch(()=>teacherAuthMessage("No se pudo conectar con Supabase.",true))}
