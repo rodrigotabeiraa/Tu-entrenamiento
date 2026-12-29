@@ -11,6 +11,7 @@
 <script src="assets/body-measurements.js"></script>
 <script src="assets/report-validation.js?v=20261229-security"></script>
 <script src="assets/session-sync.js?v=20261229-sync"></script>
+<script src="assets/routine-versions.js?v=20261229-routine"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b0b0d;color:#f4f4f5;font-family:system-ui,-apple-system,Segoe UI,sans-serif}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #ff5968;outline-offset:3px}.shell{max-width:1180px;margin:auto;padding:26px 24px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.02em}.logo{background:#ff5968;color:#ffffff;border-radius:13px;width:42px;height:42px;display:grid;place-items:center;font-size:24px}.tag{color:#b4b4bc;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.hero{margin:34px 0 22px}.hero h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.055em;line-height:1.05;margin:8px 0}.hero p,.muted{color:#b4b4bc;margin:0}.days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}.day{border:1px solid #34343a;background:#171719;color:#d2d2d7;border-radius:12px;padding:12px 6px;font-weight:650}.day small{display:block;font-size:10px;font-weight:500;margin-top:3px}.day.active{background:#ff5968;border-color:#ff5968;color:#ffffff}.progress{background:#171719;border:1px solid #34343a;border-radius:16px;padding:16px 18px;margin-bottom:20px}.prow{display:flex;justify-content:space-between;align-items:center;gap:12px}.track{height:8px;background:#34343a;border-radius:20px;overflow:hidden;margin-top:12px}.fill{height:100%;background:#ff5968;transition:width .2s}.layout{display:grid;grid-template-columns:minmax(250px,.82fr) minmax(0,1.4fr);gap:18px;align-items:start}.list,.detail{background:#171719;border:1px solid #34343a;border-radius:19px;padding:18px}.section{font-size:12px;color:#b4b4bc;text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin:0 0 12px}.item{width:100%;text-align:left;display:flex;align-items:center;gap:12px;border:1px solid transparent;background:transparent;color:#f4f4f5;border-radius:12px;padding:12px 8px;margin:3px 0}.item:hover{background:#272126}.item.selected{background:#301b20;border-color:#dc3045}.num{width:32px;height:32px;flex:none;border-radius:10px;background:#2b2226;color:#ff5968;display:grid;place-items:center;font-size:13px;font-weight:750}.item b{display:block;font-size:15px;line-height:1.25}.item small{display:block;color:#b4b4bc;margin-top:4px}.detail h2{font-size:clamp(24px,3vw,36px);letter-spacing:-.045em;line-height:1.1;margin:4px 0 10px}.pill{display:inline-block;color:#ff5968;background:#301b20;border:1px solid #65303a;border-radius:20px;padding:5px 11px;font-size:13px;font-weight:650}.visual{margin:16px 0;background:#101012;border:1px solid #34343a;border-radius:15px;overflow:hidden}.visual svg{width:100%;display:block;max-height:290px}.vbar{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;border-top:1px solid #34343a;color:#b4b4bc;font-size:12px}.plain{background:transparent;color:#ff5968;border:1px solid #45454d;border-radius:9px;padding:6px 10px}.steps{padding-left:22px;color:#dedee2;line-height:1.5;margin:8px 0 20px}.steps li{padding:2px 0}.sets{border-top:1px solid #34343a;padding-top:16px}.checks{display:flex;gap:8px;flex-wrap:wrap}.check{min-width:66px;flex:1;border:1px solid #45454d;border-radius:12px;padding:11px 6px;background:#222226;color:#dedee2;font-weight:650}.check.done{background:#ff5968;color:#ffffff;border-color:#ff5968}.foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:8px}.next{background:#ff5968;border:0;color:#ffffff;border-radius:11px;font-weight:750;padding:10px 16px}.note{color:#b4b4bc;font-size:13px;line-height:1.5;margin-top:20px}.empty{padding:36px 18px;text-align:center;background:#171719;border:1px solid #34343a;border-radius:18px}.empty h2{margin-top:0}dialog{background:#171719;color:#f4f4f5;border:1px solid #55555d;border-radius:16px;max-width:360px}dialog::backdrop{background:#0009}
 @media(max-width:700px){.shell{padding:18px 14px 36px}.hero{margin:24px 0 12px}.layout{grid-template-columns:1fr}.days{gap:5px}.day{font-size:14px;padding:9px 2px}.list,.detail{padding:14px}.list .item{padding:8px}.tag.hide{display:none}.detail{scroll-margin-top:8px}}
@@ -221,7 +222,7 @@ function weeklyPDFBytes(report){
  function ensure(n){if(y+n>788)newPage()}
  function wrap(s,max){let lines=[],line="";for(let word of clean(s).split(/\s+/)){if(line&&line.length+word.length+1>max){lines.push(line);line=""}line+=(line?" ":"")+word}if(line)lines.push(line);return lines}
  let expected=0,done=0,extra=0;
- for(let s of sessions)for(let e of s.exercises||[]){if(!e.isExtra)expected+=Number(e.sets)||0;(e.checks||[]).forEach((v,i)=>{if(v){done++;if(e.isExtra||i>=e.sets)extra++}})}
+ for(let s of sessions)for(let e of s.exercises||[]){expected+=gymExpectedSeries(e);(e.checks||[]).forEach((v,i)=>{if(v){done++;if(e.isExtra||i>=e.sets)extra++}})}
  newPage();
  let cards=[["Sesiones",sessions.length],["Completadas",done],["Esperadas",expected],["Extra",extra]];
  cards.forEach(([label,value],i)=>{let x=32+i*135;rect(x,y,125,55,panel);rect(x,y,3,55,"0.79 0.08 0.16");txt(value,x+9,y+4,22,true,ink);txt(label,x+9,y+31,10,false,muted)});y+=72;
@@ -231,7 +232,7 @@ function weeklyPDFBytes(report){
   for(let e of s.exercises||[]){
    if(!(e.checks||[]).some(Boolean))continue;
    ensure(36);
-   for(let line of wrap(e.name+(e.isExtra?" (ejercicio extra)":""),72)){ensure(16);txt(line,38,y,12,true,accent);y+=16}
+   for(let line of wrap(e.name+(e.routineRetired?" (registro conservado)":e.isExtra?" (ejercicio extra)":""),72)){ensure(16);txt(line,38,y,12,true,accent);y+=16}
    (e.checks||[]).forEach((checked,n)=>{
     if(!checked)return;
     let l=e.logs?.[n]||{},parts=e.parts?.length?e.parts:[{label:""}],values=[];
@@ -310,6 +311,7 @@ let reportFilter=null, teacherDataReady=false;
 let directoryQuery="";
 let directoryStatus="all",athleteStatusAvailable=false,athleteStatuses=new Map();
 const dirtyPlans=new Set();
+const routineVersions=new Map(),routineConflicts=new Map();
 let loginNamesAvailable=false;
 let accountLoginNames=new Map();
 function userKey(profile){
@@ -331,15 +333,20 @@ async function loadCloudTeacherData(){
  for(let p of profiles||[]){
   const key=userKey(p);
   if(!plans[key])plans[key]={name:p.display_name,days:{1:[],3:[],5:[]}};
-  let {data:routine,error:rErr}=await gymSupabase.from("gym_routines").select("plan").eq("profile_id",p.id).maybeSingle();
-  if(rErr)throw rErr;
-  if(dirtyPlans.has(key))continue;
-  if(routine?.plan)plans[key]=routine.plan;
-  else if(initialPlans[key]){
-   plans[key]=copy(initialPlans[key]);
-   let {error:seedErr}=await gymSupabase.from("gym_routines").upsert({profile_id:p.id,plan:plans[key],updated_by:teacherUser.id},{onConflict:"profile_id"});
-   if(seedErr)throw seedErr;
+  const routine=await loadPublishedPlan(key);
+  if(dirtyPlans.has(key)){
+   if(!routineVersions.has(key)&&!routine)routineVersions.set(key,null);
+   else if(!routineVersions.has(key)||routineVersions.get(key)!==(routine?Number(routine.version):null))routineConflicts.set(key,routine);
+   continue;
   }
+  routineVersions.set(key,routine?Number(routine.version):null);
+  routineConflicts.delete(key);
+  if(routine?.plan)plans[key]=normalizeGymRoutine(routine.plan);
+  else if(initialPlans[key]){
+   plans[key]=normalizeGymRoutine(initialPlans[key]);
+   const result=await publishCloudRoutine(key,plans[key],null);
+   if(result.row?.plan){plans[key]=normalizeGymRoutine(result.row.plan);routineVersions.set(key,Number(result.row.version))}
+  }else plans[key]=normalizeGymRoutine(plans[key]);
  }
  await Promise.all([loadCloudTeacherReports(),loadAccountLoginNames()]);
 }
@@ -380,11 +387,107 @@ async function loadCloudTeacherReports(){
  reports=[...grouped.values()].sort((a,b)=>b.week.localeCompare(a.week)||a.name.localeCompare(b.name));
  save();
 }
+async function publishCloudRoutine(key,plan,expectedVersion){
+ const profileId=profileIds[key],uid=teacherUser?.id;
+ if(!profileId||!uid)throw Error("No se encontró la cuenta del atleta.");
+ const {data,error}=await gymSupabase.auth.getSession();
+ if(error||data.session?.user?.id!==uid)throw Error("Inicia sesión como profe otra vez.");
+ const response=await fetch(GYM_SUPABASE_URL+"/rest/v1/rpc/gym_publish_routine",{
+  method:"POST",
+  headers:{apikey:GYM_SUPABASE_KEY,Authorization:"Bearer "+data.session.access_token,"Content-Type":"application/json"},
+  body:JSON.stringify({target_id:profileId,expected_version:expectedVersion,target_plan:plan})
+ });
+ const payload=await response.json().catch(()=>null);
+ if(!response.ok||!["ok","conflict"].includes(payload?.status)||(payload.status==="ok"&&!payload.row))
+  throw Error("No se pudo publicar la rutina. El borrador sigue disponible.");
+ if(teacherUser?.id!==uid)throw Error("La cuenta cambió.");
+ return payload;
+}
 async function saveCloudPlan(key,plan){
- let profileId=profileIds[key];if(!profileId){message("No se encontró la cuenta de ese atleta en Supabase.");return false}
- let {error}=await gymSupabase.from("gym_routines").upsert({profile_id:profileId,plan,updated_by:teacherUser.id},{onConflict:"profile_id"});
- if(error){message("No se pudieron sincronizar los cambios.");return false}
- save();return true;
+ if(!routineVersions.has(key))throw Error("Actualiza la lista de atletas antes de publicar.");
+ const result=await publishCloudRoutine(key,plan,routineVersions.get(key));
+ if(result.status==="conflict"){
+  routineConflicts.set(key,result.row||null);
+  return false;
+ }
+ routineVersions.set(key,Number(result.row.version));
+ routineConflicts.delete(key);
+ save();
+ return true;
+}
+async function loadPublishedPlan(key){
+ const id=profileIds[key];
+ if(!id)throw Error("No hay cuenta vinculada.");
+ const {data,error}=await gymSupabase.from("gym_routines").select("plan,version")
+  .eq("profile_id",id).maybeSingle();
+ if(error)throw error;
+ return data||null;
+}
+function renderRoutineVersionState(key){
+ const version=el("#planVersion"),conflict=el("#planConflict");
+ if(!version||!conflict||person!==key)return;
+ version.textContent=routineVersions.get(key)?"Versión publicada: "+routineVersions.get(key):"Todavía sin versión publicada";
+ conflict.hidden=!routineConflicts.has(key);
+ const current=routineConflicts.get(key);
+ if(!conflict.hidden)el("#planConflictText").textContent=
+  "Otro dispositivo publicó "+(current?.version?"la versión "+current.version:"un cambio")+
+  ". Tu borrador no se sobrescribió. Puedes descargarlo o cargar la rutina publicada.";
+}
+function setupRoutineHistory(key,panel){
+ const details=panel.querySelector("#routineHistory"),container=panel.querySelector("#routineHistoryList"),more=panel.querySelector("#routineHistoryMore");
+ if(!profileIds[key])return;
+ let offset=0,busy=false,started=false;
+ const pageSize=20;
+ async function loadMore(){
+  if(busy||!details.isConnected)return;
+  busy=true;more.disabled=true;
+  try{
+   const {data,error}=await gymSupabase.from("gym_routine_versions")
+    .select("version,plan,published_at").eq("profile_id",profileIds[key])
+    .order("version",{ascending:false}).page(offset,pageSize);
+   if(error)throw error;
+   if(!details.isConnected)return;
+   if(offset===0)container.replaceChildren();
+   for(const row of data||[]){
+    if(!row.plan?.days||!validPlans({[key]:row.plan}))continue;
+    const entry=document.createElement("details");
+    entry.className="dash-card";
+    const title=document.createElement("summary");
+    const date=new Date(row.published_at);
+    title.textContent="Versión "+row.version+(Number.isNaN(date.getTime())?"":" · "+date.toLocaleString("es-UY",{dateStyle:"medium",timeStyle:"short"}));
+    entry.append(title);
+    for(const d of days){
+     const heading=document.createElement("h4");heading.textContent=labels[d];entry.append(heading);
+     const list=document.createElement("ul");
+     for(const exercise of row.plan.days[d]){
+      const item=document.createElement("li");
+      item.textContent=exercise.name+" · "+exercise.sets+" series × "+exercise.reps;
+      list.append(item);
+     }
+     if(!list.children.length){const item=document.createElement("li");item.textContent="Sin ejercicios";list.append(item)}
+     entry.append(list);
+    }
+    const button=document.createElement("button");button.type="button";button.className="plain";
+    button.textContent="Cargar esta versión como borrador";
+    button.onclick=()=>{
+     if(person!==key)return;
+     if(dirtyPlans.has(key)&&!confirm("¿Reemplazar el borrador sin publicar por esta versión? Puedes exportar una copia del borrador antes."))return;
+     plans[key]=normalizeGymRoutine(row.plan);
+     dirtyPlans.add(key);
+     renderPlan({focus:true});
+     el("#planSaveStatus").textContent="Versión "+row.version+" cargada como borrador. Guarda para publicar una nueva versión.";
+    };
+    entry.append(button);container.append(entry);
+   }
+   offset+=(data||[]).length;
+   if(offset===0)container.textContent="Todavía no hay versiones publicadas.";
+   more.hidden=(data||[]).length<pageSize;
+  }catch{
+   if(details.isConnected){if(offset===0)container.textContent="No se pudo cargar el historial.";more.hidden=false;more.textContent="Reintentar"}
+  }finally{busy=false;more.disabled=false}
+ }
+ details.ontoggle=()=>{if(details.open&&!started){started=true;loadMore()}};
+ more.onclick=loadMore;
 }
 function message(s){el("#message").textContent=s;el("#message").hidden=false;clearTimeout(message.timer);message.timer=setTimeout(()=>el("#message").hidden=true,5000)}
 async function manageUser(payload){
@@ -664,7 +767,7 @@ function renderAthleteDirectory(focus=false){
    const backup=JSON.parse(await file.text());
    if(backup.type!=="gym-plans-v3"||!validPlans(backup.plans))throw Error();
    if(confirm("¿Cargar las rutinas de esta copia como cambios locales?")){
-    plans={...plans,...copy(backup.plans)};
+    plans={...plans,...Object.fromEntries(Object.entries(backup.plans).map(([key,plan])=>[key,normalizeGymRoutine(plan)]))};
     Object.keys(backup.plans).forEach(key=>dirtyPlans.add(key));
     save();
     renderAthleteCards();
@@ -807,6 +910,7 @@ function openCreateAthlete(){
    });
    const key="user-"+result.user.id;
    profileIds[key]=result.user.id;
+   routineVersions.set(key,null);
    athleteStatuses.set(result.user.id,true);
    plans[key]??={name:result.user.display_name,days:{1:[],3:[],5:[]}};
    directoryQuery="";
@@ -844,6 +948,7 @@ function renderPlan({focus=false,openIndex=-1}={}){
   <section class="dash-card coach-plan-header">
    <button class="plain" type="button" id="backToAthletes">← Volver a atletas</button>
    <h2 id="coachPlanTitle" tabindex="-1">Rutina de ${h(plan.name)}</h2>
+   <p id="planVersion" class="muted" role="status"></p>
   </section>
   <section class="dash-card">
    <h3>Días de la rutina</h3>
@@ -861,10 +966,32 @@ function renderPlan({focus=false,openIndex=-1}={}){
     '<p class="dash-card coach-empty">Este día todavía no tiene ejercicios.</p>'}
   </section>
   <div class="dash-card coach-plan-save">
-   <button type="button" class="next" id="savePlan" ${profileIds[key]?"":"disabled"}>Guardar rutina</button>
-   <p id="planSaveStatus" class="muted" role="status">${profileIds[key]?(dirtyPlans.has(key)?"Cambios sin guardar.":""):"Vincula una cuenta de atleta para guardar esta rutina en Supabase."}</p>
-  </div>`;
+   <button type="button" class="next" id="savePlan" ${profileIds[key]&&routineVersions.has(key)?"":"disabled"}>Publicar rutina</button>
+   <p id="planSaveStatus" class="muted" role="status">${profileIds[key]?(dirtyPlans.has(key)?"Cambios sin guardar.":""):"Vincula una cuenta de atleta para publicar esta rutina."}</p>
+   <div id="planConflict" hidden>
+    <p id="planConflictText" class="note" role="status"></p>
+    <button type="button" id="downloadRoutineDraft" class="plain">Descargar borrador</button>
+    <button type="button" id="reloadPublishedPlan" class="plain">Cargar rutina publicada</button>
+   </div>
+  </div>
+  ${profileIds[key]?'<details id="routineHistory" class="dash-card"><summary>Historial de versiones</summary><div id="routineHistoryList" aria-live="polite">Abre para consultar versiones anteriores.</div><button class="plain" id="routineHistoryMore" type="button" hidden>Cargar más</button></details>':""}`;
  const status=el("#planSaveStatus");
+ renderRoutineVersionState(key);
+ setupRoutineHistory(key,panel);
+ el("#downloadRoutineDraft").onclick=()=>downloadJSON("rutina-borrador.json",{type:"gym-plans-v3",plans:{[key]:plans[key]}});
+ el("#reloadPublishedPlan").onclick=async event=>{
+  if(!confirm("¿Descartar este borrador y cargar la versión publicada? Puedes descargar el borrador antes."))return;
+  const button=event.currentTarget;button.disabled=true;
+  try{
+   const current=await loadPublishedPlan(key);
+   if(person!==key)return;
+   plans[key]=normalizeGymRoutine(current?.plan||{name:plan.name,days:{1:[],3:[],5:[]}});
+   routineVersions.set(key,current?Number(current.version):null);
+   routineConflicts.delete(key);dirtyPlans.delete(key);
+   renderPlan({focus:true});
+  }catch{status.textContent="No se pudo cargar la versión publicada. El borrador se conserva."}
+  finally{button.disabled=false}
+ };
  function markDirty(){
   dirtyPlans.add(key);
   status.textContent="Cambios sin guardar.";
@@ -905,15 +1032,18 @@ function renderPlan({focus=false,openIndex=-1}={}){
   renderPlan();
  });
  el("#savePlan").onclick=async event=>{
-  const button=event.currentTarget,snapshot=copy(plan);
-  if(!validPlans({[key]:snapshot})){status.textContent="Revisa los nombres, las series y las repeticiones.";return}
+  const button=event.currentTarget;
+  if(!validPlans({[key]:plan})){status.textContent="Revisa los nombres, las series y las repeticiones.";return}
+  const snapshot=normalizeGymRoutine(plan);
   button.disabled=true;
   status.textContent="Guardando rutina…";
   try{
    const saved=await saveCloudPlan(key,snapshot);
-   if(saved&&JSON.stringify(plans[key])===JSON.stringify(snapshot))dirtyPlans.delete(key);
-   status.textContent=saved?(dirtyPlans.has(key)?"Hay cambios nuevos sin guardar.":"Rutina guardada."):"No se pudo guardar. Vuelve a intentar.";
-  }catch{status.textContent="No se pudo guardar. Vuelve a intentar."}
+   if(saved&&validPlans({[key]:plans[key]})&&JSON.stringify(normalizeGymRoutine(plans[key]))===JSON.stringify(snapshot))dirtyPlans.delete(key);
+   renderRoutineVersionState(key);
+   status.textContent=saved?(dirtyPlans.has(key)?"Hay cambios nuevos sin publicar.":"Rutina publicada · versión "+routineVersions.get(key)):"Publicación detenida para evitar sobrescribir otra versión.";
+   if(saved&&person===key&&button.isConnected&&el("#routineHistory")?.isConnected){el("#routineHistory").open=false;setupRoutineHistory(key,panel)}
+  }catch(error){status.textContent=error.message||"No se pudo publicar. Vuelve a intentar."}
   finally{button.disabled=false}
  };
  if(focus){
@@ -944,7 +1074,10 @@ function renderCoachExercise(exercise,index,count,open){
  </article>`;
 }
 function validPlans(p){
- return p&&Object.keys(p).length>0&&Object.keys(p).length<=200&&Object.entries(p).every(([id,x])=>/^[a-zA-Z0-9-]+$/.test(id)&&typeof x.name==="string"&&x.name.trim().length>0&&x.name.length<=60&&x.days&&days.every(d=>Array.isArray(x.days[d])&&x.days[d].length<=30&&x.days[d].every(e=>typeof e.name==="string"&&e.name.trim()&&Number.isInteger(e.sets)&&e.sets>=1&&e.sets<=30&&String(e.reps).trim()&&Object.hasOwn(kindNames,e.kind)&&Array.isArray(e.steps)&&e.steps.every(s=>typeof s==="string"))));
+ return p&&typeof p==="object"&&Object.keys(p).length>0&&Object.keys(p).length<=200&&
+  Object.entries(p).every(([id,plan])=>/^[a-zA-Z0-9-]+$/.test(id)&&isGymRoutinePlan(plan)&&
+   days.every(day=>plan.days[day].every(exercise=>Object.hasOwn(kindNames,exercise.kind))));
+
 }
 let teacherReportRefresh=null;
 function refreshTeacherReports(){
@@ -975,7 +1108,7 @@ function renderReports(){
  (visibleReports.length?visibleReports.sort((a,b)=>b.week.localeCompare(a.week)).map(r=>{
  let sessions=r.sessions||[],all=sessions.flatMap(s=>s.exercises),expected=0,done=0,extra=0;
  for(const exercise of all){
-  if(!exercise.isExtra)expected+=Number(exercise.sets);
+  expected+=gymExpectedSeries(exercise);
   exercise.checks.forEach((checked,index)=>{
    if(!checked)return;
    if(exercise.isExtra||index>=exercise.sets)extra++;
@@ -986,8 +1119,8 @@ function renderReports(){
  sessions.map(s=>'<h3>'+h(labels[s.day])+'</h3>'+s.exercises.map(e=>{
   const done=e.checks.slice(0,e.sets).filter(Boolean).length;
   const extra=e.checks.slice(e.sets).filter(Boolean).length;
-  const progress=e.isExtra?(done+extra)+" series hechas":done+"/"+Number(e.sets)+(extra?" +"+extra+" extra":"");
-  return '<div class="reportRow"><span>'+h(e.name)+(e.isExtra?' · Extra':'')+'</span><strong>'+h(progress)+'</strong></div>'+logSummary(e);
+  const progress=e.isExtra?(done+extra)+" series hechas":done+"/"+gymExpectedSeries(e)+(extra?" +"+extra+" extra":"");
+  return '<div class="reportRow"><span>'+h(e.name)+(e.routineRetired?' · Registro conservado':e.isExtra?' · Extra':'')+'</span><strong>'+h(progress)+'</strong></div>'+logSummary(e);
  }).join("")).join("")+
  '<div class="actions"><button class="plain" data-pdf="'+reports.indexOf(r)+'">Descargar PDF</button><button class="plain" data-report="'+reports.indexOf(r)+'">Quitar informe local</button></div></article>'
  }).join(""):'<p class="muted">No hay entrenamientos registrados para esta selección.</p>');
@@ -1049,7 +1182,7 @@ el("#teacherLoginForm").onsubmit=async e=>{
  try{await enterTeacher(data.user)}catch{teacherAuthMessage("No se pudo cargar el perfil.",true)}
 };
 el("#toggleTeacherPassword").onclick=event=>{let input=el("#teacherPassword"),visible=input.type==="password";input.type=visible?"text":"password";event.currentTarget.textContent=visible?"Ocultar":"Mostrar";event.currentTarget.setAttribute("aria-label",visible?"Ocultar contraseña":"Mostrar contraseña");event.currentTarget.setAttribute("aria-pressed",String(visible))};
-el("#teacherLogout").onclick=async()=>{await gymSupabase.auth.signOut();teacherUser=null;teacherProfile=null;el("#teacherUI").hidden=true;el("#teacherLogin").hidden=false;el("#teacherLogout").hidden=true;teacherAuthMessage("Sesión cerrada.")};
+el("#teacherLogout").onclick=async()=>{await gymSupabase.auth.signOut();teacherUser=null;teacherProfile=null;routineVersions.clear();routineConflicts.clear();dirtyPlans.clear();el("#teacherUI").hidden=true;el("#teacherLogin").hidden=false;el("#teacherLogout").hidden=true;teacherAuthMessage("Sesión cerrada.")};
 async function initTeacher(){readRememberedGymIdentifier();let {data,error}=await gymSupabase.auth.getSession();if(error){teacherAuthMessage("No se pudo conectar con Supabase.",true);return}if(data.session)await enterTeacher(data.session.user);else location.replace("index.html?login=1")}
 if(new URLSearchParams(location.search).get("embed")!=="1")location.replace("index.html");
 else{document.documentElement.classList.add("embedded");initTeacher().catch(()=>teacherAuthMessage("No se pudo conectar con Supabase.",true))}

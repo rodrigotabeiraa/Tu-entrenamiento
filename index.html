@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="assets/dashboard.css?v=20261228-profile">
 <script src="assets/training-attendance.js"></script>
 <script src="assets/session-sync.js?v=20261229-sync"></script>
+<script src="assets/routine-versions.js?v=20261229-routine"></script>
 <script src="assets/body-measurements.js"></script>
 <script src="assets/exercise-catalog.js?v=20261228-extra-dialog"></script>
 <script src="assets/athlete-dashboard.js?v=20261228-account"></script>
@@ -122,6 +123,10 @@ a{color:#ff5968}.frames{background:radial-gradient(ellipse at center,#34262b,#14
 <section id="authGate" class="detail"><h2>Inicia sesión</h2><p class="muted">Usa la cuenta de GYM MOTI que te asignó el profe.</p><form id="loginForm"><div class="loginField"><label for="loginEmail">Usuario o correo</label><input id="loginEmail" type="text" autocapitalize="none" spellcheck="false" autocomplete="username" required></div><div class="loginField"><label for="loginPassword">Contraseña</label><span class="passwordField"><input id="loginPassword" type="password" autocomplete="current-password" required><button class="plain passwordToggle" id="toggleLoginPassword" type="button" aria-label="Mostrar contraseña" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></div><label class="rememberLogin"><input id="rememberLogin" type="checkbox">Recordar usuario en este dispositivo</label><button class="next" type="submit">Entrar</button><p class="note" id="authMessage" role="status"></p></form></section>
 <section id="home"></section>
 <section id="workout" hidden><div class="actions"><button class="plain" id="change">← Mi inicio</button><button class="plain" id="workoutSummary">Mi resumen</button></div>
+<div id="routineNotice" class="detail" role="status" hidden>
+ <p id="routineNoticeText"></p>
+ <button class="next" id="applyRoutineUpdate" type="button" hidden>Aplicar nueva rutina</button>
+</div>
 <nav id="days" class="days"></nav><section class="progress"><div class="prow"><div><strong id="progressText"></strong> <span class="pill" id="extraText" hidden></span><div class="muted" id="totalText"></div></div></div><div class="track"><div id="fill" class="fill"></div></div></section>
 <div class="layout"><section class="list"><h2 class="section">Ejercicios del día</h2><button type="button" class="plain" id="openExtraExercise">+ Agregar ejercicio extra</button><div id="items"></div></section><section class="detail" id="detail"></section></div></section>
 <dialog id="extraExerciseDialog" aria-labelledby="extraExerciseTitle">
@@ -330,7 +335,7 @@ function weeklyPDFBytes(report){
  function ensure(n){if(y+n>788)newPage()}
  function wrap(s,max){let lines=[],line="";for(let word of clean(s).split(/\s+/)){if(line&&line.length+word.length+1>max){lines.push(line);line=""}line+=(line?" ":"")+word}if(line)lines.push(line);return lines}
  let expected=0,done=0,extra=0;
- for(let s of sessions)for(let e of s.exercises||[]){if(!e.isExtra)expected+=Number(e.sets)||0;(e.checks||[]).forEach((v,i)=>{if(v){done++;if(e.isExtra||i>=e.sets)extra++}})}
+ for(let s of sessions)for(let e of s.exercises||[]){expected+=gymExpectedSeries(e);(e.checks||[]).forEach((v,i)=>{if(v){done++;if(e.isExtra||i>=e.sets)extra++}})}
  newPage();
  let cards=[["Sesiones",sessions.length],["Completadas",done],["Esperadas",expected],["Extra",extra]];
  cards.forEach(([label,value],i)=>{let x=32+i*135;rect(x,y,125,55,panel);rect(x,y,3,55,"0.79 0.08 0.16");txt(value,x+9,y+4,22,true,ink);txt(label,x+9,y+31,10,false,muted)});y+=72;
@@ -340,7 +345,7 @@ function weeklyPDFBytes(report){
   for(let e of s.exercises||[]){
    if(!(e.checks||[]).some(Boolean))continue;
    ensure(36);
-   for(let line of wrap(e.name+(e.isExtra?" (ejercicio extra)":""),72)){ensure(16);txt(line,38,y,12,true,accent);y+=16}
+   for(let line of wrap(e.name+(e.routineRetired?" (registro conservado)":e.isExtra?" (ejercicio extra)":""),72)){ensure(16);txt(line,38,y,12,true,accent);y+=16}
    (e.checks||[]).forEach((checked,n)=>{
     if(!checked)return;
     let l=e.logs?.[n]||{},parts=e.parts?.length?e.parts:[{label:""}],values=[];
@@ -388,7 +393,8 @@ function exportWeeklyPDF(report){
 
 const days=[1,3,5], labels={1:"Lunes",3:"Miércoles",5:"Viernes"};
 const copy=x=>JSON.parse(JSON.stringify(x));
-const baseExercisePlans=copy(Object.values(publishedPlans));
+const originalPublishedPlans=copy(publishedPlans);
+const baseExercisePlans=copy(Object.values(originalPublishedPlans));
 const h=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const el=s=>document.querySelector(s);
 function read(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
@@ -398,7 +404,7 @@ function dateFrom(s){let [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,
 function monday(d=new Date()){let x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return dateKey(x)}
 function download(name,obj){let url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));let a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 let records=read("gymSessionsV3",{}),person=null,day=1,index=0,part=0,session=null,screen="home",week=monday(),phase=0,last=0,frame="";
-let authUser=null,authProfile=null,syncContext=null,sessionBase=null;
+let authUser=null,authProfile=null,syncContext=null,sessionBase=null,activeRoutineVersion=null,displayedRoutineVersion=null;
 function profileCode(p){
  if(p?.role==="coach")return "coach";
  if(p&&Object.hasOwn(p,"legacy_key"))return p.legacy_key||"user-"+p.id;
@@ -555,6 +561,8 @@ async function refreshCloudSessions(ctx=syncContext,manual=false){
  try{
   const rows=await loadGymSessionPages(gymSupabase,ctx.profileId);
   if(!activeSync(ctx))return;
+  try{await refreshAthleteRoutine(ctx.profileId)}catch{}
+  if(!activeSync(ctx))return;
   ctx.pullFailed=false;
   const next=new Map(rows.map(row=>[gymSessionSlot(gymSessionFromRow(row)),row]));
   const slots=new Set([...ctx.remote.keys(),...next.keys()]);
@@ -654,6 +662,48 @@ window.addEventListener("storage",event=>{
 window.addEventListener("beforeunload",event=>{
  if(syncContext?.queue.hasVolatile()){event.preventDefault();event.returnValue=""}
 });
+async function refreshAthleteRoutine(userId){
+ const {data,error}=await gymSupabase.from("gym_routines").select("plan,version").eq("profile_id",userId).maybeSingle();
+ if(error)throw error;
+ if(authUser?.id!==userId)return false;
+ if(data?.plan?.days&&Number.isSafeInteger(Number(data.version))&&Number(data.version)>0){
+  if(activeRoutineVersion!==null&&Number(data.version)<activeRoutineVersion)return false;
+  if(!isGymRoutinePlan(data.plan))throw Error("La rutina publicada no tiene un formato válido.");
+  publishedPlans[person]=normalizeGymRoutine(data.plan);
+  const changed=Number(data.version)!==activeRoutineVersion;
+  activeRoutineVersion=Number(data.version);
+  renderRoutineNotice();
+  return changed;
+ }
+ return false;
+}
+function renderRoutineNotice(){
+ const box=el("#routineNotice"),button=el("#applyRoutineUpdate");
+ if(screen!=="workout"||activeRoutineVersion===null){box.hidden=true;return}
+ const pending=displayedRoutineVersion!==activeRoutineVersion;
+ const preserved=session?.exercises.filter(exercise=>exercise.routineRetired||exercise.routineTargetPreserved).length||0;
+ box.hidden=false;button.hidden=!pending;
+ el("#routineNoticeText").textContent=pending?
+  "Tu profe publicó la versión "+activeRoutineVersion+". Puedes aplicarla sin perder tus series registradas.":
+  "Rutina · versión "+activeRoutineVersion+(preserved?" · Se conservaron registros u objetivos de ejercicios ya iniciados.":"");
+}
+// Check for a newer coach version while the athlete remains in an open
+// workout. Never apply it automatically in the middle of an exercise.
+let routineCheckBusy=false;
+setInterval(async()=>{
+ if(routineCheckBusy||document.visibilityState!=="visible"||screen!=="workout"||authProfile?.role!=="athlete")return;
+ routineCheckBusy=true;
+ try{await refreshAthleteRoutine(authUser.id)}catch{}
+ finally{routineCheckBusy=false}
+},60000);
+el("#applyRoutineUpdate").onclick=()=>{
+ if(screen!=="workout"||!session)return;
+ const selected=gymPlanExerciseId(session.exercises[index]);part=activeLog=0;
+ loadSession();
+ const match=session.exercises.findIndex(exercise=>gymPlanExerciseId(exercise)===selected&&!exercise.routineRetired);
+ if(match>=0)index=match;
+ renderWorkout();
+};
 async function activateAuth(user){
  authUser=user;
  let {data,error}=await gymSupabase.from("gym_profiles").select("*").eq("id",user.id).single();
@@ -661,10 +711,10 @@ async function activateAuth(user){
  if(data.role==="athlete"&&data.is_active===false){await closeInactiveAccount();return}
  authProfile=data;person=profileCode(data);
  if(data.role==="athlete"){
-  let {data:routine,error:routineError}=await gymSupabase.from("gym_routines").select("plan").eq("profile_id",user.id).maybeSingle();
-  if(routineError)throw routineError;
-  if(routine?.plan?.days)publishedPlans[person]=routine.plan;
-  else if(!publishedPlans[person])publishedPlans[person]={name:data.display_name,days:{1:[],3:[],5:[]}};
+  activeRoutineVersion=null;displayedRoutineVersion=null;
+  const fallback=originalPublishedPlans[person];
+  publishedPlans[person]=normalizeGymRoutine(fallback||{name:data.display_name,days:{1:[],3:[],5:[]}});
+  await refreshAthleteRoutine(user.id);
   await loadCloudSessions();
   el("#summaryButton").hidden=false;
  } else {
@@ -691,7 +741,7 @@ document.addEventListener("visibilitychange",async()=>{
  }catch{}
 });
 function showLogin(message="",bad=false){
- clearTimeout(syncContext?.timer);syncContext=null;sessionBase=null;
+ clearTimeout(syncContext?.timer);syncContext=null;sessionBase=null;activeRoutineVersion=null;displayedRoutineVersion=null;
  el("#syncResolve").hidden=true;el("#syncRefresh").hidden=true;
  if(el("#syncConflictDialog").open)el("#syncConflictDialog").close();
  authUser=null;authProfile=null;person=null;records={};session=null;el("#authGate").hidden=false;el("#home").hidden=true;
@@ -817,7 +867,10 @@ function home(){
  }
  person=profileCode(authProfile);
  el("#subtitle").textContent="";
- renderAthleteDashboard(el("#home"),authProfile,authUser.email,records,()=>{
+ renderAthleteDashboard(el("#home"),authProfile,authUser.email,records,async()=>{
+  const uid=authUser?.id;
+  try{await refreshAthleteRoutine(uid)}catch{}
+  if(authUser?.id!==uid||screen!=="home")return;
   day=1;index=part=0;loadSession();view("workout");
   el("#subtitle").textContent="Rutina de "+publishedPlans[person].name;
   renderWorkout();
@@ -827,13 +880,26 @@ function goHome(){home()}
 function loadSession(){
  let w=monday(),key=recordKey(person,w,day);
  activeLog=0;
- session=records[key]?copy(records[key]):{person,week:w,day,date:dateKey(new Date()),exercises:(publishedPlans[person].days[day]||[]).map(e=>({...copy(e),checks:Array(e.sets).fill(false)}))};
- sessionBase=records[key]?gymSessionSnapshot(records[key]):null;
+ const stored=records[key],planned=publishedPlans[person].days[day]||[];
+ session=stored?copy(stored):{person,week:w,day,date:dateKey(new Date()),exercises:planned.map(exercise=>gymPlannedExercise(exercise,activeRoutineVersion))};
+ sessionBase=stored?gymSessionSnapshot(stored):null;
+ displayedRoutineVersion=activeRoutineVersion;
+ if(stored&&activeRoutineVersion!==null){
+  session.exercises=reconcileGymRoutineSession(session.exercises,planned,activeRoutineVersion);
+  if(!gymSessionEqual(sessionBase,gymSessionSnapshot(session))){
+   if(restState?.person===person&&restState?.week===w&&restState?.day===day)stopRest();
+   persist(true);
+  }
+ }
  let previous=Object.values(records).filter(s=>s.person===person&&s.day===day&&s.week<w).sort((a,b)=>b.week.localeCompare(a.week));
  for(let e of session.exercises){
+  if(e.routineRetired)continue;
+  // Only a matching movement may provide a historical weight reference.
+  const previouslyRecorded=gymExerciseHasProgress(e);
+  let inherited=false;
   let count=movements(e).length,source=null,oldExercise=null;
   for(let s of previous){
-   let old=s.exercises.find(x=>e.id?x.id===e.id:x.name===e.name);if(!old)continue;
+   let old=gymHistoricalExercise(e,s.exercises);if(!old)continue;
    let hasWeight=(old.logs||[]).some(log=>(log?.weights||[]).some(w=>w!==undefined&&w!==null&&w!==""));
    if(hasWeight){source=s;oldExercise=old;break}
   }
@@ -841,13 +907,14 @@ function loadSession(){
   for(let j=0;j<count;j++){
    let first=weightValue(oldExercise,0,j);
    if(first==="")for(let n=0;n<(oldExercise.logs||[]).length;n++){let w=oldExercise.logs?.[n]?.weights?.[j];if(w!==undefined&&w!==null&&w!==""){first=w;break}}
-   if(first!==""&&e.logs?.[0]?.weights?.[j]===undefined)logFor(e,0).weights[j]=first;
+   if(first!==""&&e.logs?.[0]?.weights?.[j]===undefined){logFor(e,0).weights[j]=first;inherited=true}
    for(let n=1;n<Math.min(e.checks.length,(oldExercise.logs||[]).length);n++){
     let w=oldExercise.logs?.[n]?.weights?.[j];
-    if(w!==undefined&&w!==null&&w!==""&&e.logs?.[n]?.weights?.[j]===undefined)logFor(e,n).weights[j]=w;
+    if(w!==undefined&&w!==null&&w!==""&&e.logs?.[n]?.weights?.[j]===undefined){logFor(e,n).weights[j]=w;inherited=true}
    }
   }
   e.priorWeights=dateFrom(source.week).toLocaleDateString("es-UY");
+  if(inherited&&!previouslyRecorded)e.routineInheritedOnly=true;
  }
  index=0;
 }
@@ -863,7 +930,7 @@ function persist(syncNow=false){
 function stats(ex){
  let expected=0,done=0,extra=0;
  for(const exercise of ex){
-  if(!exercise.isExtra)expected+=exercise.sets;
+  expected+=gymExpectedSeries(exercise);
   exercise.checks.forEach((checked,index)=>{
    if(!checked)return;
    if(exercise.isExtra||index>=exercise.sets)extra++;
@@ -881,11 +948,11 @@ function progress(){
 function renderWorkout(){
  el("#days").innerHTML=days.map(d=>'<button class="day '+(day===d?"active":"")+'" data-day="'+d+'">'+labels[d]+'</button>').join("");
  document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{day=+b.dataset.day;index=part=activeLog=0;loadSession();renderWorkout()});
- progress();renderList();detail();renderRest();
+ progress();renderList();detail();renderRest();renderRoutineNotice();
 }
 function renderList(){
  el("#items").innerHTML=session.exercises.map((exercise,position)=>{
-  const extraBadge=exercise.isExtra?' <span class="extraBadge">Extra</span>':'';
+  const extraBadge=exercise.routineRetired?' <span class="extraBadge">Registro conservado</span>':exercise.isExtra?' <span class="extraBadge">Extra</span>':exercise.routineTargetPreserved?' <span class="extraBadge">Objetivo anterior</span>':'';
   const item='<button class="item '+(position===index?"selected":"")+'" data-i="'+position+'"><span class="num">'+
    String(position+1).padStart(2,"0")+'</span><span><b>'+h(exercise.name)+extraBadge+
    '</b><small>'+exercise.checks.length+' series · '+exercise.checks.filter(Boolean).length+' hechas</small></span></button>';
@@ -978,27 +1045,49 @@ function openExtraExercise(){
 el("#openExtraExercise").onclick=openExtraExercise;
 el("#cancelExtraExercise").onclick=()=>el("#extraExerciseDialog").close();
 
+function retainedExerciseRecords(exercise){
+ const rows=exercise.checks.map((done,n)=>{
+  const log=exercise.logs?.[n];
+  const values=movements(exercise).map((move,j)=>{
+   const w=weightValue(exercise,n,j),r=log?.reps?.[j];
+   const parts=[];
+   if(w!==""&&w!=null&&(done||log?.weights?.[j]!=null&&log.weights[j]!==""))parts.push(h(w)+" lb ("+kg(w)+" kg)");
+   if(r!==""&&r!=null)parts.push(h(r)+" reps");
+   return parts.length?(exercise.parts?.length?h(move.label)+": ":"")+parts.join(" · "):"";
+  }).filter(Boolean);
+  if(!done&&!values.length)return "";
+  const label=n<exercise.sets?"Serie "+(n+1):"Extra "+(n-exercise.sets+1);
+  return '<div class="logSummary">'+label+(done?" · Realizada":" · Registro sin completar")+(values.length?" · "+values.join(" / "):"")+'</div>';
+ }).join("");
+ return rows||'<p class="muted">No hay series completas ni cargas registradas.</p>';
+}
 function detail(){
  let e=session.exercises[index];if(!e){el("#detail").innerHTML='<p class="muted">No hay ejercicios para este día.</p>';return}
+ if(e.routineRetired){
+  el("#detail").innerHTML='<h2 id="exerciseTitle" tabindex="-1">'+h(e.name)+'</h2><p class="note">Este ejercicio fue retirado o sustituido por el profe. Tus registros anteriores se conservaron y ya no cuenta como trabajo pendiente.</p><p>'+e.checks.filter(Boolean).length+' series realizadas</p>'+retainedExerciseRecords(e)+'<div class="foot"><button class="plain" id="prev" '+(index===0?"disabled":"")+'>Anterior</button><button class="next" id="next">Siguiente →</button></div>';
+  el("#prev").onclick=()=>{if(index>0){index--;part=activeLog=0;renderList();detail()}};
+  el("#next").onclick=()=>{index=(index+1)%session.exercises.length;part=activeLog=0;renderList();detail()};
+  return;
+ }
  const reference=recommendedExtras.find(exercise=>exercise.kind===e.kind);
  const visual=reference?'<div class="visual"><img class="exercisePhoto" src="'+reference.photo+'" alt="Guía de la máquina: '+h(reference.name)+'"></div>':
   '<div class="visual"><div class="frames"><img id="drawing" alt="Demostración"><div id="poses" class="posePair" hidden>'+curlPoses.map((s,i)=>'<figure><img src="'+s+'" alt="Posición '+(i+1)+'"><figcaption>Posición '+(i+1)+'</figcaption></figure>').join("")+'</div></div><div class="vbar"><span>Demostración ilustrada</span><button class="plain" id="pause">Pausar</button></div></div>';
  el("#detail").innerHTML='<div class="section">Ejercicio '+(index+1)+' de '+session.exercises.length+' · '+h(muscleGroup(e))+'</div><h2 id="exerciseTitle" tabindex="-1">'+h(e.name)+'</h2><span class="pill">'+(e.isExtra?'Ejercicio extra · ':'')+e.checks.length+' series · '+h(e.reps)+' repeticiones</span>'+
  (e.parts?.length?'<div class="checks">'+e.parts.map((p,i)=>'<button class="plain" data-part="'+i+'" aria-pressed="'+(part===i)+'">'+h(p.label)+'</button>').join("")+'</div>':"")+
- visual+
+ visual+(e.routineTargetPreserved?'<p class="note">Conservamos el objetivo anterior porque ya habías iniciado este ejercicio. La nueva programación se aplicará al siguiente entrenamiento.</p>':"")+
  '<div class="section">Cómo hacerlo</div><ol class="steps">'+e.steps.map(s=>'<li>'+h(s)+'</li>').join("")+'</ol>'+
  '<div class="sets">'+logFields(e)+'<p class="note">Al marcar una serie sin indicar repeticiones, se usan las previstas. Puedes cambiarlas.</p><div class="actions"><button class="plain" id="add">+ Agregar serie extra</button>'+(e.checks.length>e.sets?'<button class="plain" id="remove">Quitar última extra</button>':"")+'</div></div>'+
  (e.isExtra?'<button type="button" class="plain" id="removeExtraExercise">Quitar ejercicio extra</button>':"")+
  '<div class="foot"><button class="plain" id="prev" '+(index===0?"disabled":"")+'>Anterior</button><button class="next" id="next">Siguiente →</button></div>';
  document.querySelectorAll("[data-part]").forEach(b=>b.onclick=()=>{part=+b.dataset.part;detail()});
  document.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{
-  let n=+b.dataset.set;activeLog=n;e.checks[n]=!e.checks[n];
+  let n=+b.dataset.set;activeLog=n;e.checks[n]=!e.checks[n];delete e.routineInheritedOnly;
   if(e.checks[n]){logFor(e,n,true);if(e.checks.some(v=>!v))startRest(n);else stopRest()}
   else if(restState?.person===person&&restState?.week===session.week&&restState?.day===day&&restState?.exercise===index&&restState?.set===n)stopRest();
   persist();progress();renderList();detail()
  });
- document.querySelectorAll("[data-weight]").forEach(b=>b.oninput=()=>{let n=+b.dataset.weight,j=+b.dataset.move;if(!b.validity.valid)return;logFor(e,n).weights[j]=b.value;el("#kg-"+n+"-"+j).textContent=b.value===""?"— kg":b.value+" lb ("+kg(b.value)+" kg)";updateInherited(e,j);persist()});
- document.querySelectorAll("[data-reps]").forEach(b=>b.oninput=()=>{if(!b.validity.valid)return;logFor(e,+b.dataset.reps).reps[+b.dataset.move]=b.value;persist()});
+ document.querySelectorAll("[data-weight]").forEach(b=>b.oninput=()=>{let n=+b.dataset.weight,j=+b.dataset.move;if(!b.validity.valid)return;delete e.routineInheritedOnly;logFor(e,n).weights[j]=b.value;el("#kg-"+n+"-"+j).textContent=b.value===""?"— kg":b.value+" lb ("+kg(b.value)+" kg)";updateInherited(e,j);persist()});
+ document.querySelectorAll("[data-reps]").forEach(b=>b.oninput=()=>{if(!b.validity.valid)return;delete e.routineInheritedOnly;logFor(e,+b.dataset.reps).reps[+b.dataset.move]=b.value;persist()});
  el("#add").onclick=()=>{e.checks.push(false);activeLog=e.checks.length-1;persist();progress();renderList();detail()};
  if(el("#remove"))el("#remove").onclick=()=>{e.checks.pop();if(e.logs)e.logs.pop();activeLog=0;stopRest();persist();progress();renderList();detail()};
  if(e.isExtra)el("#removeExtraExercise").onclick=()=>removeExtraExercise(index);
@@ -1062,7 +1151,7 @@ function renderSummary(p,w){
  (sessions.length?sessions.map(s=>'<article class="editRow"><h3>'+labels[s.day]+'</h3>'+s.exercises.map(e=>{
   const a=stats([e]);
   const progress=e.isExtra?a.extra+" series hechas":a.done+"/"+a.expected+(a.extra?" +"+a.extra+" extra":"");
-  return '<div class="reportRow"><span>'+h(e.name)+(e.isExtra?' · Extra':'')+'</span><strong>'+progress+'</strong></div>'+logSummary(e);
+  return '<div class="reportRow"><span>'+h(e.name)+(e.routineRetired?' · Registro conservado':e.isExtra?' · Extra':'')+'</span><strong>'+progress+'</strong></div>'+logSummary(e);
  }).join("")+'</article>').join(""):'<p class="muted">No hay sesiones registradas esta semana.</p>')+
  '<div class="actions"><button class="next" id="exportReport" '+(sessions.length?"":"disabled")+'>Descargar resumen PDF</button><button class="plain" id="exportData" '+(sessions.length?"":"disabled")+'>Exportar datos para el profe</button></div><p class="note">El PDF se puede compartir. El archivo de datos se importa en el área del profe.</p>';
  el("#summaryBack").onclick=goHome;

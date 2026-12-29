@@ -118,6 +118,7 @@ test("coach report loader and renderer accept valid data, skip invalid data, esc
   });
   vm.runInContext(read("assets/report-validation.js"),ctx);
   vm.runInContext(read("assets/session-sync.js"),ctx);
+  vm.runInContext(read("assets/routine-versions.js"),ctx);
   vm.runInContext(html.split("\n").find(line=>line.startsWith("const h=")),ctx);
   vm.runInContext(getFunction("logSummary","read"),ctx);
   vm.runInContext("async "+getFunction("loadCloudTeacherReports","saveCloudPlan").replace(/async\s*$/,""),ctx);
