@@ -201,7 +201,7 @@ test("r10 navigation switches real views, does not reopen workout or expose athl
  const text=fs.readFileSync(path.join(root,"index.html"),"utf8");
  const source=text.slice(text.indexOf("function motiNavigate(destination)"),text.indexOf("function loadSession(){"));
  const actions=[];
- const navContext=vm.createContext({authUser:{id:"a"},authProfile:{role:"athlete"},screen:"home",motiDashboardNav:{showProfileView:v=>actions.push("panel:"+v),openRoutine:()=>actions.push("routine")},home:v=>actions.push("home:"+v)});
+ const navContext=vm.createContext({el:()=>({hidden:true}),authUser:{id:"a"},authProfile:{role:"athlete"},screen:"home",motiDashboardNav:{showProfileView:v=>actions.push("panel:"+v),openRoutine:()=>actions.push("routine")},home:v=>actions.push("home:"+v)});
  vm.runInContext(source,navContext);
  vm.runInContext('motiNavigate("progress");motiNavigate("profile");motiNavigate("messages");motiNavigate("routine");screen="workout";motiNavigate("routine");motiNavigate("progress");authProfile.role="coach";motiNavigate("home")',navContext);
  assert.deepEqual(actions,["panel:progress","panel:profile","panel:messages","routine","home:progress"]);
