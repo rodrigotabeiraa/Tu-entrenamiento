@@ -1,4 +1,4 @@
-function renderAthleteDashboard(root, profile, email, history, openRoutine) {
+function renderAthleteDashboard(root, profile, email, history, openRoutine, plan, historyBlocked=false) {
   const athlete = profileCode(profile);
   const today = dateKey(new Date());
   const trainings = Object.values(history).filter(item =>
@@ -28,6 +28,11 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine) {
         <button type="button" data-profile-view="account" aria-controls="athleteAccount">Mi cuenta</button>
       </nav>
       <section id="athleteProgress" class="dashboard" data-profile-panel="progress" aria-label="Progreso">
+      <section class="dash-card adaptive-dashboard">
+        <h3>Entrenador adaptativo</h3>
+        <p class="adaptive-muted">Tus próximas decisiones, basadas en entrenamientos confirmados. El objetivo del profe no se modifica.</p>
+        <div data-adaptive-dashboard></div>
+      </section>
       <section class="dash-card">
         <h3>Actividad de las últimas 4 semanas</h3>
         <ul class="dash-bars" data-activity></ul>
@@ -107,6 +112,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine) {
   showProfileView("progress");
   setupPasswordForm(find("[data-password-form]"));
   showAccountAlias(find("[data-account-alias]"),profile.id);
+  GymAdaptive.dashboard(find("[data-adaptive-dashboard]"),plan,history,athlete,monday(),historyBlocked);
   const period = find("[data-period]");
   const muscle = find("[data-muscle]");
   const groups = [...new Set(Object.values(exerciseMuscles))].sort((a,b) => a.localeCompare(b,"es"));

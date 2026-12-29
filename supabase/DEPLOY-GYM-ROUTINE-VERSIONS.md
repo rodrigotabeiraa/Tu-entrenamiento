@@ -50,3 +50,20 @@ trabajo pendiente.
 
 La migración y el flujo interactivo deben validarse en el entorno de
 pruebas antes de que los cambios lleguen a producción.
+
+## Registro de publicación · 29/12/2026
+
+Las tres migraciones de esta etapa se aplicaron juntas a producción
+mediante una transacción registrada en Supabase como
+`20261229034233_gym_moti_release_20261229`. Se comprobó la correspondencia
+de los registros originales, la copia interna privada de las tablas
+afectadas, las operaciones RPC y las políticas de acceso. Las escrituras
+de comprobación se revirtieron dentro de la misma transacción.
+GitHub Pages publicó el commit `1bed9def44ef511ad541ba05b5c78c712f8837d1`.
+
+Las migraciones de esta publicación **ya están aplicadas** en producción.
+El historial de Supabase registra la ejecución agrupada; no se deben
+volver a ejecutar los tres archivos individualmente contra ese proyecto.
+Antes de usar `supabase db push` en producción, revisar y reconciliar el
+historial local con el remoto. Las migraciones previas al registro se habían
+aplicado manualmente.

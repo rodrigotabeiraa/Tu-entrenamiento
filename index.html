@@ -5,13 +5,14 @@
 <title>GYM MOTI · Gimnasio</title>
 <script src="assets/account-login.js?v=20261229-security"></script>
 <script src="assets/account-profile.js?v=20261229-security"></script>
-<link rel="stylesheet" href="assets/dashboard.css?v=20261228-profile">
+<link rel="stylesheet" href="assets/dashboard.css?v=20261229-adaptive">
 <script src="assets/training-attendance.js"></script>
 <script src="assets/session-sync.js?v=20261229-sync"></script>
-<script src="assets/routine-versions.js?v=20261229-routine"></script>
+<script src="assets/routine-versions.js?v=20261229-adaptive"></script>
 <script src="assets/body-measurements.js"></script>
 <script src="assets/exercise-catalog.js?v=20261228-extra-dialog"></script>
-<script src="assets/athlete-dashboard.js?v=20261228-account"></script>
+<script src="assets/adaptive-coach.js?v=20261229-adaptive"></script>
+<script src="assets/athlete-dashboard.js?v=20261229-adaptive"></script>
 <style>
 #syncConflictDialog{width:min(720px,calc(100% - 24px));max-height:90vh;overflow:auto;background:#17171a;color:#f4f4f5;border:1px solid #48484e;border-radius:16px;padding:20px}
 #syncConflictDialog::backdrop{background:#000b}
@@ -874,7 +875,7 @@ function home(){
   day=1;index=part=0;loadSession();view("workout");
   el("#subtitle").textContent="Rutina de "+publishedPlans[person].name;
   renderWorkout();
- });
+ },publishedPlans[person],Boolean(syncContext?.conflicts.size));
 }
 function goHome(){home()}
 function loadSession(){
@@ -1069,25 +1070,28 @@ function detail(){
   el("#next").onclick=()=>{index=(index+1)%session.exercises.length;part=activeLog=0;renderList();detail()};
   return;
  }
+ const adaptive=GymAdaptive.assess(e,records,person,day,session.week,Boolean(syncContext?.conflicts.size));
  const reference=recommendedExtras.find(exercise=>exercise.kind===e.kind);
  const visual=reference?'<div class="visual"><img class="exercisePhoto" src="'+reference.photo+'" alt="Guía de la máquina: '+h(reference.name)+'"></div>':
   '<div class="visual"><div class="frames"><img id="drawing" alt="Demostración"><div id="poses" class="posePair" hidden>'+curlPoses.map((s,i)=>'<figure><img src="'+s+'" alt="Posición '+(i+1)+'"><figcaption>Posición '+(i+1)+'</figcaption></figure>').join("")+'</div></div><div class="vbar"><span>Demostración ilustrada</span><button class="plain" id="pause">Pausar</button></div></div>';
  el("#detail").innerHTML='<div class="section">Ejercicio '+(index+1)+' de '+session.exercises.length+' · '+h(muscleGroup(e))+'</div><h2 id="exerciseTitle" tabindex="-1">'+h(e.name)+'</h2><span class="pill">'+(e.isExtra?'Ejercicio extra · ':'')+e.checks.length+' series · '+h(e.reps)+' repeticiones</span>'+
  (e.parts?.length?'<div class="checks">'+e.parts.map((p,i)=>'<button class="plain" data-part="'+i+'" aria-pressed="'+(part===i)+'">'+h(p.label)+'</button>').join("")+'</div>':"")+
  visual+(e.routineTargetPreserved?'<p class="note">Conservamos el objetivo anterior porque ya habías iniciado este ejercicio. La nueva programación se aplicará al siguiente entrenamiento.</p>':"")+
- '<div class="section">Cómo hacerlo</div><ol class="steps">'+e.steps.map(s=>'<li>'+h(s)+'</li>').join("")+'</ol>'+
- '<div class="sets">'+logFields(e)+'<p class="note">Al marcar una serie sin indicar repeticiones, se usan las previstas. Puedes cambiarlas.</p><div class="actions"><button class="plain" id="add">+ Agregar serie extra</button>'+(e.checks.length>e.sets?'<button class="plain" id="remove">Quitar última extra</button>':"")+'</div></div>'+
+ '<div class="section">Cómo hacerlo</div><ol class="steps">'+e.steps.map(s=>'<li>'+h(s)+'</li>').join("")+'</ol>'+GymAdaptive.card(adaptive)+
+ '<div class="sets">'+logFields(e)+'<p class="note">Al marcar una serie sin indicar repeticiones, se usan las previstas. Puedes cambiarlas.</p><div id="adaptiveFeedback"></div><div class="actions"><button class="plain" id="add">+ Agregar serie extra</button>'+(e.checks.length>e.sets?'<button class="plain" id="remove">Quitar última extra</button>':"")+'</div></div>'+
  (e.isExtra?'<button type="button" class="plain" id="removeExtraExercise">Quitar ejercicio extra</button>':"")+
  '<div class="foot"><button class="plain" id="prev" '+(index===0?"disabled":"")+'>Anterior</button><button class="next" id="next">Siguiente →</button></div>';
+ const refreshFeedback=()=>GymAdaptive.renderFeedback(el("#adaptiveFeedback"),e,()=>persist(true));
+ refreshFeedback();
  document.querySelectorAll("[data-part]").forEach(b=>b.onclick=()=>{part=+b.dataset.part;detail()});
  document.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{
-  let n=+b.dataset.set;activeLog=n;e.checks[n]=!e.checks[n];delete e.routineInheritedOnly;
+  let n=+b.dataset.set;activeLog=n;e.checks[n]=!e.checks[n];delete e.routineInheritedOnly;delete e.adaptiveFeedback;
   if(e.checks[n]){logFor(e,n,true);if(e.checks.some(v=>!v))startRest(n);else stopRest()}
   else if(restState?.person===person&&restState?.week===session.week&&restState?.day===day&&restState?.exercise===index&&restState?.set===n)stopRest();
   persist();progress();renderList();detail()
  });
- document.querySelectorAll("[data-weight]").forEach(b=>b.oninput=()=>{let n=+b.dataset.weight,j=+b.dataset.move;if(!b.validity.valid)return;delete e.routineInheritedOnly;logFor(e,n).weights[j]=b.value;el("#kg-"+n+"-"+j).textContent=b.value===""?"— kg":b.value+" lb ("+kg(b.value)+" kg)";updateInherited(e,j);persist()});
- document.querySelectorAll("[data-reps]").forEach(b=>b.oninput=()=>{if(!b.validity.valid)return;delete e.routineInheritedOnly;logFor(e,+b.dataset.reps).reps[+b.dataset.move]=b.value;persist()});
+ document.querySelectorAll("[data-weight]").forEach(b=>b.oninput=()=>{let n=+b.dataset.weight,j=+b.dataset.move;if(!b.validity.valid)return;delete e.routineInheritedOnly;delete e.adaptiveFeedback;logFor(e,n).weights[j]=b.value;el("#kg-"+n+"-"+j).textContent=b.value===""?"— kg":b.value+" lb ("+kg(b.value)+" kg)";updateInherited(e,j);persist();refreshFeedback()});
+ document.querySelectorAll("[data-reps]").forEach(b=>b.oninput=()=>{if(!b.validity.valid)return;delete e.routineInheritedOnly;delete e.adaptiveFeedback;logFor(e,+b.dataset.reps).reps[+b.dataset.move]=b.value;persist();refreshFeedback()});
  el("#add").onclick=()=>{e.checks.push(false);activeLog=e.checks.length-1;persist();progress();renderList();detail()};
  if(el("#remove"))el("#remove").onclick=()=>{e.checks.pop();if(e.logs)e.logs.pop();activeLog=0;stopRest();persist();progress();renderList();detail()};
  if(e.isExtra)el("#removeExtraExercise").onclick=()=>removeExtraExercise(index);

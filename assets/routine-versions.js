@@ -69,7 +69,7 @@ function gymHistoricalExercise(exercise,previous){
 }
 function gymPlannedExercise(exercise,version){
   const fresh=gymRoutineCopy(exercise);
-  for(const field of ["logs","checks","isExtra","routineRetired","routineTargetPreserved","routineInheritedOnly","priorWeights","planExerciseId","routineVersion"])delete fresh[field];
+  for(const field of ["logs","checks","isExtra","routineRetired","routineTargetPreserved","routineInheritedOnly","priorWeights","planExerciseId","routineVersion","adaptiveFeedback"])delete fresh[field];
   return {...fresh,planExerciseId:exercise.id,routineVersion:version,checks:Array(exercise.sets).fill(false)};
 }
 
