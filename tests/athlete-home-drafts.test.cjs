@@ -73,10 +73,11 @@ test("message drafts are scoped to signed-in viewer and recipient, and cleared o
 });
 test("home is default and direct day navigation, lazy stats, new notice API, draft saves wired",()=>{
  const athleteHtml=fs.readFileSync(path.join(root,"index.html"),"utf8"),dashboard=fs.readFileSync(path.join(root,"assets/athlete-dashboard.js"),"utf8"),coach=fs.readFileSync(path.join(root,"Area-del-profe.html"),"utf8");
- assert.match(athleteHtml,/assets\/athlete-home\.js\?v=20261229-r9/);
+ assert.match(athleteHtml,/assets\/athlete-home\.js\?v=20261229-r10/);
  assert.match(athleteHtml,/async preferredDay=>/);
  assert.match(athleteHtml,/day=days.includes\(preferredDay\)\?preferredDay:days\[0\]/);
- assert.match(dashboard,/showProfileView\("home"\)/);
+ assert.match(dashboard,/initialView="home"/);
+ assert.match(dashboard,/showProfileView\(initialView\)/);
  assert.match(dashboard,/if\(view==="progress"&&!progressLoaded\)/);
  assert.match(dashboard,/GymAthleteHome.render\(homePanel/);
  assert.match(coach,/restoreRoutineDraft\(key,routine\)/);
@@ -124,12 +125,55 @@ test("r9 chart and coach show only real comparable loads and suppress trends on 
  assert.match(home.chartMarkup(null,true),/sincronización/);
  assert.doesNotMatch(home.chartMarkup(null,false),/polyline/);
 });
-test("r9 home bindings retain sync controls and use real coach and chart actions",()=>{
- const src=fs.readFileSync(path.join(root,"index.html"),"utf8"),dash=fs.readFileSync(path.join(root,"assets/athlete-dashboard.js"),"utf8"),css=fs.readFileSync(path.join(root,"assets/dashboard.css"),"utf8");
+test("r10 shared theme and navigation keep the original actions reachable",()=>{
+ const src=fs.readFileSync(path.join(root,"index.html"),"utf8"),dash=fs.readFileSync(path.join(root,"assets/athlete-dashboard.js"),"utf8"),css=fs.readFileSync(path.join(root,"assets/moti-theme.css"),"utf8"),coach=fs.readFileSync(path.join(root,"Area-del-profe.html"),"utf8");
  assert.match(src,/id="motiHomeActions" hidden/);
  assert.match(dash,/view==="summary"\?document.getElementById\("summaryButton"\).click\(\)/);
- assert.match(dash,/bell.onclick=\(\)=>showProfileView\("messages"\)/);
- assert.match(dash,/account.onclick=\(\)=>showProfileView\("account"\)/);
- assert.match(css,/body\.moti-athlete-home[\s\S]*--moti-accent:#b8f66e/);
- assert.match(src,/classList.remove\("session-active","moti-athlete-home"\)/);
+ assert.match(src,/el\("\[data-home-bell\]"\).onclick=\(\)=>motiNavigate\("messages"\)/);
+ assert.match(src,/el\("\[data-home-account\]"\).onclick=\(\)=>motiNavigate\("profile"\)/);
+ assert.match(dash,/data-profile-logout/);
+ for(const key of ["home","routine","progress","profile"])assert.match(src,new RegExp('data-moti-nav="'+key+'"'));
+ for(const page of [src,coach]){
+  assert.match(page,/assets\/moti-theme\.css\?v=20261229-r10/);
+  assert.ok(page.lastIndexOf("assets/moti-theme.css")>page.lastIndexOf("</style>"));
+ }
+ assert.match(css,/--moti-action:#bb283b/);
+ assert.match(css,/#restPanel \{bottom:calc\(var\(--moti-nav-height\)/);
+ assert.match(src,/classList.remove\("session-active","moti-athlete-home","moti-athlete"\)/);
+});
+
+test("r10 home retains four core cards, moves profile features without losing their click handlers",()=>{
+ const data=home.build(plan,{},athlete,week,"2026-12-30",1);
+ const insights=home.extraInsights(plan,{},athlete,week,"2026-12-30",false);
+ const sections=Object.fromEntries([".home-week",".home-news",".home-shortcuts"].map(name=>[name,{name}]));
+ const start={},dayButton={dataset:{homeDay:"5"}},panelButton={dataset:{homePanel:"recovery"}},moved=[],actions=[];
+ const root={innerHTML:"",querySelector:s=>s==="[data-home-start]"?start:sections[s],querySelectorAll:s=>s==="[data-home-day]"?[dayButton]:[panelButton]};
+ home.render(root,data,x=>actions.push(x),x=>actions.push(x),insights,{append:x=>moved.push(x.name)});
+ assert.deepEqual(moved,[".home-shortcuts",".home-week",".home-news"]);
+ start.onclick();dayButton.onclick();panelButton.onclick();
+ assert.deepEqual(actions,[3,5,"recovery"]);
+ for(const token of ["home-training","home-kpis","home-coach","home-chart-card"])assert.ok(root.innerHTML.includes(token));
+});
+
+test("r10 chart uses red theme classes, real axis values and rejects fabricated trends",()=>{
+ const one={name:"Press",points:[{date:"2026-12-01",load:100}]};
+ assert.doesNotMatch(home.chartMarkup(one,false),/polyline/);
+ const two={name:"Press",points:[...one.points,{date:"2026-12-08",load:110}]};
+ const chart=home.chartMarkup(two,false);
+ assert.match(chart,/home-chart-axis/);assert.match(chart,/home-chart-area/);assert.match(chart,/home-chart-line/);
+ assert.match(chart,/45,4 kg/);assert.match(chart,/49,9 kg/);
+ assert.doesNotMatch(chart,/#b7f568/);
+ assert.doesNotMatch(home.chartMarkup(two,true),/polyline/);
+});
+
+test("r10 navigation switches real views, does not reopen workout or expose athlete nav to coach",()=>{
+ const text=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ const source=text.slice(text.indexOf("function motiNavigate(destination)"),text.indexOf("function loadSession(){"));
+ const actions=[];
+ const navContext=vm.createContext({authUser:{id:"a"},authProfile:{role:"athlete"},screen:"home",motiDashboardNav:{showProfileView:v=>actions.push("panel:"+v),openRoutine:()=>actions.push("routine")},home:v=>actions.push("home:"+v)});
+ vm.runInContext(source,navContext);
+ vm.runInContext('motiNavigate("progress");motiNavigate("profile");motiNavigate("messages");motiNavigate("routine");screen="workout";motiNavigate("routine");motiNavigate("progress");authProfile.role="coach";motiNavigate("home")',navContext);
+ assert.deepEqual(actions,["panel:progress","panel:profile","panel:messages","routine","home:progress"]);
+ assert.match(text,/motiNavigationEpoch!==attempt/);
+ assert.match(text,/el\("#motiBottomNav"\).hidden=!athlete/);
 });

@@ -78,43 +78,58 @@ const GymAthleteHome=(()=>{
  function chartMarkup(item,blocked){
   if(blocked)return '<p class="home-secondary">Consulta la evolución al resolver la sincronización.</p>';
   if(!item)return '<p class="home-secondary">Registra cargas en series realizadas para ver tu evolución.</p>';
-  const points=item.points.slice(-8),toKg=n=>n*0.45359237,format=n=>toKg(n).toLocaleString("es-UY",{maximumFractionDigits:1});
-  const latest=points.at(-1);
-  const label='<div class="home-chart-head"><div><p class="home-secondary">'+safe(item.name)+'</p><strong>'+safe(format(latest.load))+' <small>kg</small></strong></div><span>Última carga<br>registrada</span></div>';
-  if(points.length<2)return label+'<p class="home-secondary">Una sesión registrada; todavía no hay una tendencia.</p>';
-  const max=Math.max(1,...points.map(p=>p.load)),coords=points.map((p,i)=>[16+i*268/(points.length-1),92-p.load/max*72]);
-  const description=points.map(p=>pretty(p.date)+": "+format(p.load)+" kg").join("; ");
-  return label+'<svg class="home-chart" viewBox="0 0 300 100" role="img" aria-label="'+safe("Cargas registradas: "+description)+'"><path d="M16 92 H284 M16 56 H284 M16 20 H284" stroke="#405044" fill="none" stroke-dasharray="4 5"/><polyline points="'+coords.map(c=>c.join(",")).join(" ")+'" stroke="#b7f568" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'+coords.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="#b7f568"/>').join("")+'</svg><div class="home-chart-dates"><span>'+safe(points[0].date.slice(5).split("-").reverse().join("/"))+'</span><span>'+safe(latest.date.slice(5).split("-").reverse().join("/"))+'</span></div><p class="home-secondary home-chart-caption">Cargas máximas registradas, no una recomendación de aumentar el peso.</p>';
+  const points=item.points.slice(-8),toKg=n=>n*0.45359237,format=n=>n.toLocaleString("es-UY",{maximumFractionDigits:1});
+  const latest=points.at(-1),label='<p class="home-chart-subtitle">'+safe(item.name)+' · kg registrados</p>';
+  if(points.length<2)return label+'<div class="home-chart-single"><strong>'+safe(format(toKg(latest.load)))+' kg</strong><p class="home-secondary">Una sesión registrada; todavía no hay una tendencia.</p></div>';
+  const loads=points.map(p=>toKg(p.load)),low=Math.min(...loads),high=Math.max(...loads);
+  const rawStep=Math.max(1,(high-low)/3),scale=10**Math.floor(Math.log10(rawStep));
+  const step=([1,2,5,10].find(n=>n*scale>=rawStep)||10)*scale;
+  const min=Math.max(0,Math.floor(low/step)*step),max=Math.max(min+3*step,Math.ceil(high/step)*step);
+  const left=39,right=299,top=12,bottom=105;
+  const y=n=>bottom-(n-min)/(max-min)*(bottom-top);
+  const coords=loads.map((n,i)=>[left+i*(right-left)/(loads.length-1),y(n)]);
+  const marks=Array.from({length:Math.round((max-min)/step)+1},(_,i)=>min+i*step);
+  const description=points.map(p=>pretty(p.date)+": "+format(toKg(p.load))+" kg").join("; ");
+  const grid=marks.map(n=>'<text x="2" y="'+(y(n)+4)+'" class="home-chart-axis">'+safe(format(n))+'</text><path d="M'+left+' '+y(n)+' H'+right+'" class="home-chart-grid"/>').join("");
+  const line=coords.map(c=>c.join(",")).join(" ");
+  return label+'<svg class="home-chart" viewBox="0 0 310 116" role="img" aria-label="'+safe("Cargas registradas: "+description)+'">'+grid+'<polygon points="'+left+','+bottom+' '+line+' '+right+','+bottom+'" class="home-chart-area"/><polyline points="'+line+'" class="home-chart-line"/>'+coords.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.6" class="home-chart-dot"/>').join("")+'</svg><div class="home-chart-dates"><span>'+safe(points[0].date.slice(5).split("-").reverse().join("/"))+'</span><span>'+safe(latest.date.slice(5).split("-").reverse().join("/"))+'</span></div><p class="home-chart-caption">Cargas máximas registradas.</p>';
  }
- function render(root,data,openRoutine,openPanel,insights){
+ function render(root,data,openRoutine,openPanel,insights,extrasRoot){
   if(!root)return;
   const t=data.target,active=Boolean(data.todaySlot),next=Boolean(!active&&data.upcoming),has=t.available;
   const status=active?(t.completion?"Rutina registrada":t.hasRecords?"Entrenamiento en curso":"Rutina disponible"):next?"Próxima rutina":has?"Rutina de esta semana":"Sin rutina disponible";
   const button=active&&t.hasRecords&&!t.completion?"Continuar entrenamiento":active&&t.completion?"Ver entrenamiento de hoy":active?"Comenzar entrenamiento":has?"Ver rutina del "+t.label.toLowerCase():"Consultar rutina";
-  const groupTitle=t.groups.length?t.groups.join(t.groups.length===2?" y ":" · "):has?t.label:"Tu rutina";
+  const groupTitle=t.groups.length?t.groups.map((g,i)=>i===0?g:g.toLocaleLowerCase("es-UY")).join(t.groups.length===2?" y ":" · "):has?t.label:"Tu rutina";
   const detail=has?t.planned+" "+(t.planned===1?"ejercicio":"ejercicios")+" · "+t.expected+" series": "Todavía no hay ejercicios programados.";
   const percentage=t.expected?Math.min(100,Math.round(t.done/t.expected*100)):0;
   const icon='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="4" height="10" rx="1"/><rect x="17" y="7" width="4" height="10" rx="1"/><path d="M7 12h10M1 10v4M23 10v4"/></svg>';
   const spark='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2 14.8 9.2 22 12 14.8 14.8 12 22 9.2 14.8 2 12 9.2 9.2Z"/></svg>';
   root.innerHTML='<section class="home-training"><div class="home-hero-top"><span class="home-availability">'+safe(status)+'</span>'+icon+'</div><h2>'+safe(groupTitle)+'</h2><p class="home-detail">'+safe(detail)+'</p>'+
-   (has?'<p class="home-training-date">'+safe(pretty(t.date))+'</p>':'')+
+   (has&&!active?'<p class="home-training-date">'+safe(pretty(t.date))+'</p>':'')+
    (t.hasRecords&&t.expected?'<div class="home-series-label"><span>Series previstas realizadas</span><strong>'+t.done+'/'+t.expected+'</strong></div><div class="home-progress-track" role="progressbar" aria-label="Series previstas realizadas" aria-valuemin="0" aria-valuemax="'+t.expected+'" aria-valuenow="'+Math.min(t.done,t.expected)+'"><span style="width:'+percentage+'%"></span></div>':'')+
    (t.extras?'<p class="home-extra">+'+t.extras+' series extra registradas</p>':'')+
    (data.blocked?'<p class="home-warning">Hay diferencias de sincronización pendientes. Los datos visibles son los de este navegador.</p>':'')+
    '<button type="button" class="home-cta" data-home-start>'+safe(button)+'</button></section>'+
-   '<section class="home-kpis" aria-label="Resumen de tu progreso"><button class="home-kpi" type="button" data-home-panel="summary"><span>Esta semana</span><strong>'+(data.plannedSlots?data.completedSlots+'/'+data.plannedSlots:'—')+'</strong><small>Sesiones completas</small></button><button class="home-kpi" type="button" data-home-panel="insights"><span>Récords nuevos</span><strong class="home-accent">'+(insights.records===null?"—":"+"+insights.records.length)+'</strong><small>Este mes</small></button><button class="home-kpi" type="button" data-home-panel="insights"><span>Constancia</span><strong>'+(insights.streak===null?"—":insights.streak)+'</strong><small>Semanas activas seguidas</small></button></section>'+
-   '<section class="dash-card home-coach"><div class="home-card-title">'+spark+'<h3>MOTI Coach</h3></div><strong>'+safe(insights.coach.title)+'</strong><p>'+safe(insights.coach.message)+'</p><button class="home-text-action" type="button" data-home-panel="progress">Ver análisis y recomendaciones <span aria-hidden="true">→</span></button></section>'+
+   '<section class="home-kpis" aria-label="Resumen de tu progreso"><button class="home-kpi" type="button" data-home-panel="summary"><span>Esta semana</span><strong>'+(data.plannedSlots?data.completedSlots+'/'+data.plannedSlots:'—')+'</strong><small>Sesiones completas</small></button><button class="home-kpi" type="button" data-home-panel="insights"><span>Récords nuevos</span><strong class="home-accent">'+(insights.records===null?"—":"+"+insights.records.length)+'</strong><small>Este mes</small></button><button class="home-kpi" type="button" data-home-panel="insights"><span>Constancia</span><strong>'+(insights.streak===null?"—":insights.streak)+'</strong><small>Semanas seguidas</small></button></section>'+
+   '<section class="dash-card home-coach"><div class="home-card-title">'+spark+'<h3>MOTI Coach</h3></div><p class="home-coach-observation"><strong>'+safe(insights.coach.title)+'.</strong> '+safe(insights.coach.message)+'</p><button class="home-text-action" type="button" data-home-panel="progress">Ver análisis y recomendaciones <span aria-hidden="true">→</span></button></section>'+
    '<section class="dash-card home-chart-card"><div class="home-section-heading"><h3>Evolución de fuerza</h3><button class="home-text-action" type="button" data-home-panel="progress">Ver todo →</button></div>'+chartMarkup(insights.chart,data.blocked)+'</section>'+
    '<section class="dash-card home-week"><div class="home-section-heading"><h3>Tu agenda</h3><span>'+safe(data.week.split("-").reverse().slice(0,2).join("/"))+' – '+safe(offset(data.week,6).split("-").reverse().slice(0,2).join("/"))+'</span></div><div class="home-week-days">'+data.slots.map(s=>
     '<button type="button" class="home-day" data-home-day="'+s.day+'" data-state="'+s.phase+'" '+(s.date===data.today?'aria-current="date"':"")+'><span>'+s.short+'</span><strong>'+s.date.slice(-2)+'</strong><small>'+ (s.phase==="complete"?"Completo":s.phase==="started"?s.done+"/"+s.expected+" series":s.phase==="planned"?s.planned+" ejercicios":"Sin plan")+'</small></button>'
    ).join("")+'</div><p class="home-secondary home-week-note">'+data.weekAttendance+' días activos · '+data.actualSeries+' series registradas esta semana</p></section>'+
    '<section class="dash-card home-news"><div class="home-section-heading"><h3>Mi profe</h3><button class="home-text-action" type="button" data-home-refresh>Actualizar</button></div><div data-home-notices role="status" aria-live="polite"><p class="muted">Consultando respuestas…</p></div><button class="home-text-action home-news-link" type="button" data-home-panel="messages">Ir a mensajes y alternativas →</button></section>'+
    '<section class="home-shortcuts"><h3>Mi entrenamiento</h3><div class="home-shortcut-grid">'+[
-    ["progress","↗","Mi progreso","Cargas y evolución"],["insights","◎","Mapa y logros","Actividad por músculo"],["recovery","◷","Recuperación","Diario personal"],["body","◇","Datos corporales","Mis mediciones"],["account","○","Mi cuenta","Acceso y contraseña"]
+    ["summary","▤","Resumen semanal","Sesiones e informes"],["insights","◎","Mapa y logros","Actividad por músculo"],["recovery","◷","Recuperación","Diario personal"],["body","◇","Datos corporales","Mis mediciones"],["account","○","Mi cuenta","Acceso y contraseña"]
    ].map(([key,symbol,title,subtitle])=>'<button class="home-shortcut" type="button" data-home-panel="'+key+'"><span class="home-shortcut-symbol" aria-hidden="true">'+symbol+'</span><strong>'+title+'</strong><small>'+subtitle+'</small></button>').join("")+'</div></section>';
   root.querySelector("[data-home-start]").onclick=()=>openRoutine(t.day);
   root.querySelectorAll("[data-home-day]").forEach(b=>b.onclick=()=>openRoutine(Number(b.dataset.homeDay)));
   root.querySelectorAll("[data-home-panel]").forEach(b=>b.onclick=()=>openPanel(b.dataset.homePanel));
+  if(extrasRoot){
+   // Keep other features accessible from Perfil, not in the initial dashboard.
+   for(const selector of [".home-shortcuts",".home-week",".home-news"]){
+    const section=root.querySelector(selector);
+    if(section)extrasRoot.append(section);
+   }
+  }
  }
  // Local visit markers only, not message bodies, not server read receipts.
  const seenKey=id=>"gym-home-seen-v1:"+id;

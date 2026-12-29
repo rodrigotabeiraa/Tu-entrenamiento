@@ -96,6 +96,7 @@ test("both pages load workspace, coach opens templates as draft, athlete recheck
  assert.match(coach,/dirtyPlans.add\(key\);persistRoutineDraft\(key\);chooseSection\("plans"\)/);
  assert.match(index,/if\(approval\?\.status!=="approved"\)/);
  assert.match(index,/if\(approval\)extra.alternativeFor.approvalRequestId=approval.id/);
- assert.match(dash,/data-profile-view="messages"/);
+ assert.match(dash,/data-profile-panel="messages"/);
+ assert.match(index,/motiNavigate\("messages"\)/);
  assert.match(coach,/data-coach-trends/);
 });
