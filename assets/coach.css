@@ -52,6 +52,12 @@
   padding:8px;background:#101012;color:#f4f4f5;font:inherit;font-size:16px;
 }
 .coach-dialog button { min-height:44px; }
+.coach-create-password { margin:12px 0; }
+.coach-create-password > label { margin:0; }
+.coach-create-password-controls { display:flex;gap:8px;align-items:stretch;margin-top:5px; }
+.coach-create-password-controls input { flex:1;min-width:0;width:auto;margin:0; }
+.coach-create-password-controls button { flex:none;min-width:80px;margin:0;padding:8px 12px;font-size:14px; }
+
 .coach-account-header { background:linear-gradient(110deg,#2b1b22,#171719 80%); }
 .coach-account-header h2:focus { outline:none; }
 .coach-account-header p,.coach-account-form p { margin:0; }
