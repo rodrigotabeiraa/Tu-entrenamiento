@@ -106,7 +106,7 @@ test("coach report loader and renderer accept valid data, skip invalid data, esc
     {profile_id:"test-id",week_start:"2026-12-28",training_day:1,trained_on:"2026-12-28",exercises:[valid]},
     {profile_id:"test-id",week_start:"2026-12-28",training_day:3,trained_on:"2026-12-30",exercises:[invalid]}
   ];
-  const query = {select(){return this},order(){return this},then(resolve){resolve({data:cloudRows,error:null})}};
+  const query = {select(){return this},order(){return this},page(){return Promise.resolve({data:cloudRows,error:null})}};
   const elements = {};
   const ctx = vm.createContext({
     gymSupabase:{from:()=>query}, profileIds:{test:"test-id"},plans:{test:{name:"Atleta"}},
@@ -117,6 +117,7 @@ test("coach report loader and renderer accept valid data, skip invalid data, esc
     message:()=>{},save:()=>{},renderCoachBodyPanel:()=>{},refreshTeacherReports:()=>{}
   });
   vm.runInContext(read("assets/report-validation.js"),ctx);
+  vm.runInContext(read("assets/session-sync.js"),ctx);
   vm.runInContext(html.split("\n").find(line=>line.startsWith("const h=")),ctx);
   vm.runInContext(getFunction("logSummary","read"),ctx);
   vm.runInContext("async "+getFunction("loadCloudTeacherReports","saveCloudPlan").replace(/async\s*$/,""),ctx);
