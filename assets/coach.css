@@ -1,5 +1,5 @@
 .coach-nav {
-  position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
   gap:6px;margin:0 0 18px;padding:5px;background:#18161a;border:1px solid #39323a;border-radius:14px;
 }
 .coach-nav button {
@@ -58,7 +58,15 @@
   padding:8px;background:#101012;color:#f4f4f5;font:inherit;font-size:16px;
 }
 .coach-dialog button { min-height:44px; }
+.coach-account-header { background:linear-gradient(110deg,#2b1b22,#171719 80%); }
+.coach-account-header h2:focus { outline:none; }
+.coach-account-header p,.coach-account-form p { margin:0; }
+.coach-account-details { align-content:start; }
+.coach-account-form { display:grid;gap:10px;margin-top:14px; }
+.coach-account-alias { margin-top:12px; }
+.coach-account-form .account-error { color:#ff9aa7; }
 @media(max-width:480px) {
+  .coach-nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .coach-heading { align-items:flex-start; }
   .coach-plan-save,.coach-toolbar { align-items:stretch; }
   .coach-toolbar button,.coach-plan-save button { flex:1 1 auto; }

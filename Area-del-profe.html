@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GYM MOTI · Gimnasio</title>
-<script src="assets/account-login.js"></script>
-<link rel="stylesheet" href="assets/dashboard.css?v=20261228-measurements">
-<link rel="stylesheet" href="assets/coach.css">
+<script src="assets/account-login.js?v=20261228-account"></script>
+<script src="assets/account-profile.js"></script>
+<link rel="stylesheet" href="assets/dashboard.css?v=20261228-profile">
+<link rel="stylesheet" href="assets/coach.css?v=20261228-account">
 <script src="assets/training-attendance.js"></script>
 <script src="assets/body-measurements.js"></script>
 <style>
@@ -42,9 +43,9 @@ a{color:#ff5968}.frames{background:radial-gradient(ellipse at center,#34262b,#14
 <section class="hero"><div class="tag">Prof. Matías Latorre</div><h1>Gestión de entrenamiento</h1><p>Rutinas e informes semanales.</p></section>
 <section id="teacherLogin" class="detail"><h2>Inicia sesión como profe</h2><form id="teacherLoginForm"><label>Usuario o correo<input id="teacherEmail" type="text" autocapitalize="none" spellcheck="false" autocomplete="username" required></label><label>Contraseña<span class="passwordField"><input id="teacherPassword" type="password" autocomplete="current-password" required><button class="plain passwordToggle" id="toggleTeacherPassword" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span></label><button class="next" type="submit">Entrar</button><p class="note" id="teacherAuthMessage" role="status"></p></form></section>
 <div id="teacherUI" hidden>
-<nav class="coach-nav" aria-label="Menú del profe"><button type="button" data-section="overview">Inicio</button><button type="button" data-section="plans">Atletas y rutinas</button><button type="button" data-section="reports">Resúmenes semanales</button></nav>
+<nav class="coach-nav" aria-label="Menú del profe"><button type="button" data-section="overview">Inicio</button><button type="button" data-section="plans">Atletas y rutinas</button><button type="button" data-section="reports">Informes</button><button type="button" data-section="account">Mi cuenta</button></nav>
 <section id="teacherOverview" class="dashboard" hidden></section>
-<section id="planPanel" class="dashboard" hidden></section><section id="reportPanel" hidden></section><div id="message" role="status" hidden></div>
+<section id="planPanel" class="dashboard" hidden></section><section id="reportPanel" hidden></section><section id="teacherAccount" class="dashboard" hidden aria-label="Mi cuenta"></section><div id="message" role="status" hidden></div>
 <p class="note">Las rutinas y los resúmenes se guardan en Supabase.</p></div></main>
 <dialog id="newUserDialog" class="coach-dialog" aria-labelledby="newAthleteTitle"><h2 id="newAthleteTitle">Crear atleta</h2><p class="muted">La cuenta tendrá acceso a su propia rutina.</p><form id="newUserForm" class="coach-dialog-form"><label>Nombre<input id="newUserName" autocomplete="name" maxlength="60" required></label><label>Correo<input id="newUserEmail" type="email" autocomplete="email" required></label><label>Contraseña temporal<input id="newUserPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label><p class="note" id="newUserMessage" role="status"></p><div class="foot"><button class="plain" type="button" onclick="document.querySelector('#newUserDialog').close()">Cancelar</button><button class="next" type="submit">Crear cuenta</button></div></form></dialog>
 <dialog id="resetPasswordDialog" class="coach-dialog" aria-labelledby="resetAthleteTitle"><h2 id="resetAthleteTitle">Restablecer contraseña</h2><p>Nueva contraseña para <strong id="resetForName"></strong>.</p><form id="resetPasswordForm" class="coach-dialog-form"><label>Nueva contraseña<input id="resetPasswordValue" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="resetPasswordHint" required></label><p class="muted" id="resetPasswordHint">Usa al menos 8 caracteres y compártela en privado con el atleta.</p><p class="note" id="resetPasswordMessage" role="status"></p><div class="foot"><button class="plain" type="button" onclick="document.querySelector('#resetPasswordDialog').close()">Cancelar</button><button class="next" type="submit">Guardar contraseña</button></div></form></dialog><script>
@@ -103,6 +104,9 @@ function createGymClient(projectUrl, publishableKey) {
     return session;
   }
   const auth = {
+    ...gymAccountActions(base,publishableKey,ensureFreshSession,user=>{
+      if(session?.user.id===user.id)saveSession({...session,user});
+    }),
     async signInWithPassword({ identifier, password }) {
       let result;
       try {
@@ -382,11 +386,145 @@ function chooseSection(s, filter=null){
  el("#teacherOverview").hidden=s!=="overview";
  el("#planPanel").hidden=s!=="plans";
  el("#reportPanel").hidden=s!=="reports";
+ el("#teacherAccount").hidden=s!=="account";
  document.querySelectorAll("[data-section]").forEach(button=>
   button.dataset.section===s?button.setAttribute("aria-current","page"):button.removeAttribute("aria-current"));
  if(s==="plans")renderAthleteDirectory(true);
  else if(s==="reports"){renderReports();refreshTeacherReports()}
+ else if(s==="account")renderTeacherAccount();
  else renderTeacherOverview();
+}
+function coachDisplayName(user,fallback){
+ const name=user?.user_metadata?.display_name;
+ return typeof name==="string"&&name.trim()?name.trim().slice(0,60):fallback;
+}
+function renderTeacherAccount(){
+ const panel=el("#teacherAccount");
+ const alias=accountLoginNames.get(teacherProfile.id);
+ panel.innerHTML=`
+  <section class="dash-card coach-account-header">
+   <h2 id="coachAccountTitle" tabindex="-1">Mi cuenta</h2>
+   <p class="muted">Perfil del profe</p>
+  </section>
+  <div class="dash-columns">
+   <div class="dashboard coach-account-details">
+    <section class="dash-card">
+     <h3>Datos de acceso</h3>
+     <dl class="account-identity">
+      <div><dt>Usuario</dt><dd id="teacherOwnAlias">${h(alias|| (loginNamesAvailable?"Sin asignar":"No disponible"))}</dd></div>
+      <div><dt>Correo actual</dt><dd data-teacher-current-email>${h(teacherUser.email||"Sin correo")}</dd></div>
+     </dl>
+     ${loginNamesAvailable?`<button class="plain coach-account-alias" type="button" id="editOwnLoginName">${alias?"Cambiar usuario":"Asignar usuario"}</button>`:""}
+    </section>
+    <section class="dash-card">
+     <h3>Nombre visible</h3>
+     <form class="coach-account-form" id="teacherNameForm">
+      <label>Nombre y apellido<input name="displayName" autocomplete="name" maxlength="60" value="${h(teacherProfile.display_name)}" required></label>
+      <div class="account-password-actions">
+       <button class="plain" type="submit">Guardar nombre</button>
+       <p class="muted dash-caption" role="status"></p>
+      </div>
+     </form>
+    </section>
+    <section class="dash-card">
+     <h3>Cambiar correo</h3>
+     <form class="coach-account-form" id="teacherEmailForm">
+      <label>Correo nuevo<input name="email" type="email" autocomplete="email" required></label>
+      <p class="muted dash-caption">Confirma el cambio desde los mensajes que te envíe Supabase.</p>
+      <p class="muted dash-caption" data-teacher-pending-email hidden></p>
+      <div class="account-password-actions">
+       <button class="plain" type="submit">Cambiar correo</button>
+       <p class="muted dash-caption" role="status"></p>
+      </div>
+     </form>
+    </section>
+   </div>
+   <section class="dash-card">
+    <h3>Cambiar contraseña</h3>
+    ${accountPasswordMarkup()}
+   </section>
+  </div>`;
+
+ const currentEmail=panel.querySelector("[data-teacher-current-email]");
+ const pendingEmail=panel.querySelector("[data-teacher-pending-email]");
+ const nameForm=el("#teacherNameForm"),emailForm=el("#teacherEmailForm");
+ const editableName=nameForm.elements.displayName;
+ const aliasButton=el("#editOwnLoginName");
+ if(aliasButton)aliasButton.onclick=()=>openLoginNameDialog(teacherProfile.id,teacherProfile.display_name);
+ setupPasswordForm(panel.querySelector("[data-password-form]"));
+ function showEmail(user){
+  currentEmail.textContent=user.email||"Sin correo";
+  pendingEmail.hidden=!user.new_email||user.new_email===user.email;
+  pendingEmail.textContent=pendingEmail.hidden?"":"Pendiente de confirmación: "+user.new_email;
+ }
+ function applyUser(user){
+  const before=teacherProfile.display_name;
+  teacherUser=user;
+  teacherProfile.display_name=coachDisplayName(user,before);
+  if(editableName.value===before)editableName.value=teacherProfile.display_name;
+  showEmail(user);
+ }
+ function messageFor(error){
+  if(error.code==="email_exists"||error.code==="user_already_exists")return "Ya hay una cuenta con ese correo.";
+  if(error.code==="email_address_invalid")return "Revisa el formato del correo.";
+  if(error.status===429)return "Espera un momento antes de volver a intentarlo.";
+  if(error.code==="session_not_found"||error.status===401)return "Tu sesión venció. Vuelve a iniciar sesión.";
+  return "No se pudo guardar el cambio. Vuelve a intentarlo.";
+ }
+ let saving=false;
+ async function saveAccount(form,task,after){
+  if(saving)return;
+  saving=true;
+  const status=form.querySelector("[role=status]");
+  const buttons=[nameForm,emailForm].map(form=>form.querySelector("[type=submit]"));
+  buttons.forEach(button=>{button.disabled=true});
+  status.classList.remove("account-error");
+  status.textContent="Guardando…";
+  try{
+   const {data,error}=await task();
+   if(error){
+    status.classList.add("account-error");
+    status.textContent=messageFor(error);
+   }else{
+    applyUser(data);
+    status.textContent=after(data);
+   }
+  }finally{
+   saving=false;
+   buttons.forEach(button=>{button.disabled=false});
+  }
+ }
+ nameForm.onsubmit=event=>{
+  event.preventDefault();
+  const name=editableName.value.trim();
+  if(!name){
+   nameForm.querySelector("[role=status]").textContent="Escribe un nombre.";
+   editableName.focus();
+   return;
+  }
+  saveAccount(nameForm,()=>gymSupabase.auth.updateDisplayName(name),()=>{
+   editableName.value=teacherProfile.display_name;
+   return "Nombre guardado.";
+  });
+ };
+ emailForm.onsubmit=event=>{
+  event.preventDefault();
+  const email=emailForm.elements.email.value.trim().toLowerCase();
+  if(email===teacherUser.email?.toLowerCase()){
+   emailForm.querySelector("[role=status]").textContent="Ese ya es tu correo actual.";
+   return;
+  }
+  saveAccount(emailForm,()=>gymSupabase.auth.updateEmail(email),user=>{
+   emailForm.reset();
+   return user.email?.toLowerCase()===email?"Correo actualizado.":"Cambio solicitado. Revisa los mensajes de confirmación.";
+  });
+ };
+ showEmail(teacherUser);
+ window.scrollTo(0,0);
+ el("#coachAccountTitle").focus({preventScroll:true});
+ gymSupabase.auth.getAccount().then(({data,error})=>{
+  if(!error&&data&&currentEmail.isConnected&&!saving)applyUser(data);
+ });
 }
 function renderTeacherOverview(){
  const monday=new Date();
@@ -457,7 +595,6 @@ function renderAthleteDirectory(focus=false){
   <div class="dash-card coach-heading" id="coachDirectoryTitle" tabindex="-1">
    <h2>Atletas y rutinas</h2>
    <div class="coach-toolbar">
-    ${loginNamesAvailable?'<button class="plain" type="button" id="editOwnLoginName">Mi usuario</button>':''}
     <button class="plain" type="button" id="refreshAthletes">Actualizar</button>
     <button class="next" type="button" id="createAthlete">+ Crear atleta</button>
    </div>
@@ -476,7 +613,6 @@ function renderAthleteDirectory(focus=false){
  search.value=directoryQuery;
  search.oninput=()=>{directoryQuery=search.value;renderAthleteCards()};
  el("#createAthlete").onclick=openCreateAthlete;
- if(loginNamesAvailable)el("#editOwnLoginName").onclick=()=>openLoginNameDialog(teacherProfile.id,teacherProfile.display_name);
  el("#refreshAthletes").onclick=async event=>{
   const button=event.currentTarget;
   button.disabled=true;
@@ -582,7 +718,10 @@ function openLoginNameDialog(id,name){
    if(!response.ok)throw Error(result?.message||"No se pudo guardar el usuario.");
    accountLoginNames.set(id,result);
    dialog.close();
-   renderAthleteCards();
+   if(section==="account"){
+    el("#teacherOwnAlias").textContent=result;
+    el("#editOwnLoginName").textContent="Cambiar usuario";
+   }else if(section==="plans")renderAthleteCards();
    message("Nombre de usuario guardado.");
   }catch(error){status.textContent=error.message||"No se pudo guardar el usuario."}
   finally{button.disabled=false}
@@ -823,7 +962,8 @@ async function enterTeacher(user){
  let {data,error}=await gymSupabase.from("gym_profiles").select("id,display_name,role").eq("id",user.id).single();
  if(error||!data){teacherUser=null;teacherAuthMessage("No se encontró el perfil de GYM MOTI para esta cuenta.",true);return}
  if(data.role!=="coach"){teacherUser=null;await gymSupabase.auth.signOut();teacherAuthMessage("Esta cuenta no tiene acceso al área del profe.",true);return}
- teacherProfile=data;el("#teacherLogin").hidden=true;el("#teacherUI").hidden=false;el("#teacherLogout").hidden=false;
+ teacherProfile={...data,display_name:coachDisplayName(user,data.display_name)};
+ el("#teacherLogin").hidden=true;el("#teacherUI").hidden=false;el("#teacherLogout").hidden=false;
  teacherDataReady=false;
  document.querySelectorAll("[data-section]").forEach(button=>button.onclick=()=>chooseSection(button.dataset.section));
  try{
