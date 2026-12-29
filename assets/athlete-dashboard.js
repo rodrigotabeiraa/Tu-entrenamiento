@@ -34,6 +34,10 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
         <div data-adaptive-dashboard></div>
       </section>
       <section class="dash-card">
+        <h3>Evolución por ejercicio</h3>
+        <div data-progress-history></div>
+      </section>
+      <section class="dash-card">
         <h3>Actividad de las últimas 4 semanas</h3>
         <ul class="dash-bars" data-activity></ul>
       </section>
@@ -113,6 +117,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
   setupPasswordForm(find("[data-password-form]"));
   showAccountAlias(find("[data-account-alias]"),profile.id);
   GymAdaptive.dashboard(find("[data-adaptive-dashboard]"),plan,history,athlete,monday(),historyBlocked);
+  GymProgress.render(find("[data-progress-history]"),history,athlete,today,historyBlocked);
   const period = find("[data-period]");
   const muscle = find("[data-muscle]");
   const groups = [...new Set(Object.values(exerciseMuscles))].sort((a,b) => a.localeCompare(b,"es"));

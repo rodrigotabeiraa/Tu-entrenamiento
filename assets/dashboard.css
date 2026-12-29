@@ -241,3 +241,39 @@
 .recovery-card p { line-height:1.45; }
 .recovery-file { display:block;margin-top:10px; }
 .recovery-file input { display:block;max-width:100%;margin-top:6px;color:#dedde1; }
+
+/* Live workout: same set inputs and save path, with fewer elements in view. */
+.workout-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
+.workout-tools .live-toggle{min-height:44px}
+.live-toggle[aria-pressed="true"]{background:#43242e;border-color:#ff6578;color:#ffc5ce}
+.rest-setting{display:flex;align-items:center;gap:8px;color:#d4d1d8;font-size:14px}
+.rest-setting select{min-height:44px;max-width:120px;background:#19191d;color:#f6f4f5;border:1px solid #56515a;border-radius:10px;padding:6px 9px;font:inherit;font-size:16px}
+.live-nav{margin:12px 0 16px;padding:12px;border:1px solid #62404a;border-radius:14px;background:#22191e}
+.live-nav[hidden]{display:none!important}
+.live-nav p{margin:0 0 10px;line-height:1.4}
+.live-actions{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap}
+.live-actions button{min-height:44px;flex:1 1 auto}
+#workout.live-mode .layout{display:flex;flex-direction:column}
+#workout.live-mode:not(.live-list-open) #exerciseList{display:none}
+#workout.live-mode .detail{width:100%}
+#workout.live-focus .logCard:not(.live-active),#workout.live-focus .batch-series{display:none}
+#workout.live-mode .logCard.live-active{border-color:#ff6578;border-width:2px;scroll-margin-top:16px}
+.live-guide{margin:12px 0;border:1px solid #454048;border-radius:12px;padding:10px}
+.live-guide summary{cursor:pointer;color:#ffc5ce;font-size:14px;font-weight:700;padding:5px;min-height:32px}
+#workout.live-mode .logFields input{min-height:44px;font-size:16px}
+#workout.live-mode .seriesHead .check{min-height:44px}
+#restPanel .actions{flex-wrap:wrap}
+#restPanel .actions button{min-height:42px}
+@media(max-width:420px){
+ .live-actions .next{flex-basis:100%}
+ .workout-tools{align-items:stretch}
+ .workout-tools .live-toggle{flex:1}
+ .rest-setting{flex:1;justify-content:space-between}
+ #restPanel .actions{justify-content:flex-end;gap:4px}
+ #restPanel .actions button{padding:5px 8px;font-size:13px}
+}
+.lift-chart{list-style:none;padding:0;margin:10px 0;display:grid;gap:12px}
+.lift-chart li>div{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}
+.lift-chart meter{display:block;width:100%;height:12px;margin-top:5px}
+[data-lift-chart] .dash-stats dd{font-size:clamp(16px,3.2vw,22px);line-height:1.25;overflow-wrap:anywhere}
+.live-log-switch{min-height:44px;margin-bottom:6px;width:100%}

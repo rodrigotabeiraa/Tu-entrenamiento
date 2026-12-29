@@ -114,7 +114,7 @@ test("coach report loader and renderer accept valid data, skip invalid data, esc
     reportFilter:null,labels:{1:"Lunes",3:"Miércoles",5:"Viernes"},
     document:{querySelectorAll:()=>[]},
     el:selector=>elements[selector]??=( {}),
-    message:()=>{},save:()=>{},renderCoachBodyPanel:()=>{},refreshTeacherReports:()=>{}
+    message:()=>{},save:()=>{},renderCoachBodyPanel:()=>{},renderCoachProgressPanel:()=>{},refreshTeacherReports:()=>{}
   });
   vm.runInContext(read("assets/report-validation.js"),ctx);
   vm.runInContext(read("assets/session-sync.js"),ctx);
@@ -124,7 +124,7 @@ test("coach report loader and renderer accept valid data, skip invalid data, esc
   vm.runInContext(html.split("\n").find(line=>line.startsWith("const h=")),ctx);
   vm.runInContext(getFunction("logSummary","read"),ctx);
   vm.runInContext("async "+getFunction("loadCloudTeacherReports","saveCloudPlan").replace(/async\s*$/,""),ctx);
-  vm.runInContext(getFunction("renderReports","renderCoachBodyPanel"),ctx);
+  vm.runInContext(getFunction("renderReports","renderCoachProgressPanel"),ctx);
   await ctx.loadCloudTeacherReports();
   assert.equal(ctx.rejectedCloudSessions,1);
   assert.equal(ctx.reports.length,1);
