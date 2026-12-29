@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es-UY">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://sqfziboliplkftfwwfxk.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>MOTI Admin</title>
+<link rel="stylesheet" href="assets/moti-admin.css?v=20261229-r23">
+<script defer src="assets/moti-feedback.js?v=20261229-r23"></script>
+<script defer src="assets/moti-admin.js?v=20261229-r23"></script>
+<script defer src="assets/moti-admin-page.js?v=20261229-r23"></script>
+</head>
+<body><main>
+<header><div><p class="brand">GYM MOTI</p><h1>MOTI Admin</h1></div><button id="adminLogout" type="button" hidden>Cerrar sesión</button></header>
+<p id="adminStatus" role="status" aria-live="polite"></p>
+<form id="adminLogin" class="card">
+ <h2>Acceso del propietario</h2><label>Correo<input id="adminEmail" autocomplete="username" type="email" required></label>
+ <label>Contraseña<input id="adminPassword" autocomplete="current-password" type="password" required></label>
+ <button type="submit">Ingresar</button>
+</form>
+<form id="adminFactor" class="card" hidden>
+ <h2>Segundo factor</h2>
+ <div id="adminEnrollment" hidden><p>Configura tu autenticador TOTP con la clave de configuración. No compartas esta clave.</p><button id="adminEnroll" type="button">Preparar autenticador</button><code id="adminSecret" hidden></code></div>
+ <label>Autenticador<select id="factorChoice" required></select></label>
+ <label>Código de 6 dígitos<input id="adminCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+ <button type="submit" id="adminVerify">Verificar</button>
+</form>
+<section id="adminPanel" hidden>
+ <div class="head"><h2>Actividad del piloto</h2><button type="button" id="adminRefresh">Actualizar</button></div>
+ <div class="stats" id="adminMetrics"></div>
+ <p class="muted">Actividad detectada: último ingreso o registro de sesión actualizado. Los registros de sesión no equivalen necesariamente a entrenamientos completados. No se muestran datos deportivos personales.</p>
+ <h2>Errores y sugerencias</h2>
+ <div id="adminReports"></div>
+ <div class="head"><button type="button" id="adminPrev" disabled>Anterior</button><button type="button" id="adminNext" disabled>Siguiente</button></div>
+</section>
+</main></body></html>
