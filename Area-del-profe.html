@@ -43,11 +43,11 @@ a{color:#ff5968}.frames{background:radial-gradient(ellipse at center,#34262b,#14
 <section class="hero"><div class="tag">Prof. Matías Latorre</div><h1>Gestión de entrenamiento</h1><p>Rutinas e informes semanales.</p></section>
 <section id="teacherLogin" class="detail"><h2>Inicia sesión como profe</h2><form id="teacherLoginForm"><label>Usuario o correo<input id="teacherEmail" type="text" autocapitalize="none" spellcheck="false" autocomplete="username" required></label><label>Contraseña<span class="passwordField"><input id="teacherPassword" type="password" autocomplete="current-password" required><button class="plain passwordToggle" id="toggleTeacherPassword" type="button" aria-label="Mostrar contraseña" aria-pressed="false">Mostrar</button></span></label><button class="next" type="submit">Entrar</button><p class="note" id="teacherAuthMessage" role="status"></p></form></section>
 <div id="teacherUI" hidden>
-<nav class="coach-nav" aria-label="Menú del profe"><button type="button" data-section="overview">Inicio</button><button type="button" data-section="plans">Atletas y rutinas</button><button type="button" data-section="reports">Informes</button><button type="button" data-section="account">Mi cuenta</button></nav>
+<nav class="coach-nav" aria-label="Menú del profe"><button type="button" data-section="overview">Inicio</button><button type="button" data-section="plans">Atletas y rutinas</button><button type="button" data-section="reports">Informes</button><button type="button" data-section="account">Mi usuario</button></nav>
 <section id="teacherOverview" class="dashboard" hidden></section>
-<section id="planPanel" class="dashboard" hidden></section><section id="reportPanel" hidden></section><section id="teacherAccount" class="dashboard" hidden aria-label="Mi cuenta"></section><div id="message" role="status" hidden></div>
+<section id="planPanel" class="dashboard" hidden></section><section id="reportPanel" hidden></section><section id="teacherAccount" class="dashboard" hidden aria-labelledby="coachAccountTitle"></section><div id="message" role="status" hidden></div>
 <p class="note">Las rutinas y los resúmenes se guardan en Supabase.</p></div></main>
-<dialog id="newUserDialog" class="coach-dialog" aria-labelledby="newAthleteTitle"><h2 id="newAthleteTitle">Crear atleta</h2><p class="muted">La cuenta tendrá acceso a su propia rutina.</p><form id="newUserForm" class="coach-dialog-form"><label>Nombre<input id="newUserName" autocomplete="name" maxlength="60" required></label><label>Correo<input id="newUserEmail" type="email" autocomplete="email" required></label><label>Contraseña temporal<input id="newUserPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label><p class="note" id="newUserMessage" role="status"></p><div class="foot"><button class="plain" type="button" onclick="document.querySelector('#newUserDialog').close()">Cancelar</button><button class="next" type="submit">Crear cuenta</button></div></form></dialog>
+<dialog id="newUserDialog" class="coach-dialog" aria-labelledby="newAthleteTitle"><h2 id="newAthleteTitle">Crear usuario</h2><p class="muted">El atleta tendrá acceso a su propia rutina.</p><form id="newUserForm" class="coach-dialog-form"><label>Nombre del atleta<input id="newUserName" autocomplete="name" maxlength="60" required></label><label>Correo<input id="newUserEmail" type="email" autocomplete="email" required></label><label>Contraseña temporal<input id="newUserPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label><p class="note" id="newUserMessage" role="status"></p><div class="foot"><button class="plain" type="button" onclick="document.querySelector('#newUserDialog').close()">Cancelar</button><button class="next" type="submit">Crear usuario</button></div></form></dialog>
 <dialog id="resetPasswordDialog" class="coach-dialog" aria-labelledby="resetAthleteTitle"><h2 id="resetAthleteTitle">Restablecer contraseña</h2><p>Nueva contraseña para <strong id="resetForName"></strong>.</p><form id="resetPasswordForm" class="coach-dialog-form"><label>Nueva contraseña<input id="resetPasswordValue" type="password" autocomplete="new-password" minlength="8" maxlength="128" aria-describedby="resetPasswordHint" required></label><p class="muted" id="resetPasswordHint">Usa al menos 8 caracteres y compártela en privado con el atleta.</p><p class="note" id="resetPasswordMessage" role="status"></p><div class="foot"><button class="plain" type="button" onclick="document.querySelector('#resetPasswordDialog').close()">Cancelar</button><button class="next" type="submit">Guardar contraseña</button></div></form></dialog><script>
 </script><dialog id="loginNameDialog" class="coach-dialog" aria-labelledby="loginNameTitle">
  <h2 id="loginNameTitle">Nombre de usuario</h2>
@@ -403,7 +403,7 @@ function renderTeacherAccount(){
  const alias=accountLoginNames.get(teacherProfile.id);
  panel.innerHTML=`
   <section class="dash-card coach-account-header">
-   <h2 id="coachAccountTitle" tabindex="-1">Mi cuenta</h2>
+   <h2 id="coachAccountTitle" tabindex="-1">Mi usuario</h2>
    <p class="muted">Perfil del profe</p>
   </section>
   <div class="dash-columns">
@@ -417,7 +417,7 @@ function renderTeacherAccount(){
      ${loginNamesAvailable?`<button class="plain coach-account-alias" type="button" id="editOwnLoginName">${alias?"Cambiar usuario":"Asignar usuario"}</button>`:""}
     </section>
     <section class="dash-card">
-     <h3>Nombre visible</h3>
+     <h3>Nombre de perfil</h3>
      <form class="coach-account-form" id="teacherNameForm">
       <label>Nombre y apellido<input name="displayName" autocomplete="name" maxlength="60" value="${h(teacherProfile.display_name)}" required></label>
       <div class="account-password-actions">
@@ -555,7 +555,10 @@ function renderTeacherOverview(){
  overview.innerHTML=`
   <section class="dash-card dash-welcome">
    <div><h2>Bienvenido, ${h(teacherProfile.display_name)}</h2><p class="muted">Semana del ${h(monday.toLocaleDateString("es-UY",{day:"numeric",month:"long"}))}</p></div>
-   <button class="next" type="button" data-week-reports>Ver detalle semanal →</button>
+   <div class="coach-toolbar">
+    <button class="plain" type="button" data-coach-account>Mi usuario</button>
+    <button class="next" type="button" data-week-reports>Ver detalle semanal →</button>
+   </div>
   </section>
   <section class="dash-card">
    <h3>Avance de los atletas</h3>
@@ -577,6 +580,7 @@ function renderTeacherOverview(){
    <button class="plain dash-choice" type="button" data-open-all><strong>Historial de informes →</strong><small>Consulta semanas anteriores.</small></button>
   </div>`;
  overview.querySelector("[data-week-reports]").onclick=()=>chooseSection("reports",{week});
+ overview.querySelector("[data-coach-account]").onclick=()=>chooseSection("account");
  overview.querySelector("[data-open-plans]").onclick=()=>chooseSection("plans");
  overview.querySelector("[data-open-all]").onclick=()=>chooseSection("reports");
  overview.querySelectorAll("[data-athlete]").forEach(button=>{
@@ -596,7 +600,7 @@ function renderAthleteDirectory(focus=false){
    <h2>Atletas y rutinas</h2>
    <div class="coach-toolbar">
     <button class="plain" type="button" id="refreshAthletes">Actualizar</button>
-    <button class="next" type="button" id="createAthlete">+ Crear atleta</button>
+    <button class="next" type="button" id="createAthlete">+ Crear usuario</button>
    </div>
   </div>
   <div class="dash-card">
