@@ -1,91 +1,75 @@
-# Hoja de ruta — evolución de GYM MOTI
+# Hoja de ruta — GYM MOTI (piloto primero)
 
-Dirección acordada: [PRODUCT_VISION.md](PRODUCT_VISION.md). Restricciones y principios técnicos: [ARCHITECTURE.md](ARCHITECTURE.md) y [AGENTS.md](AGENTS.md).
+Dirección vigente: [PRODUCT_VISION.md](PRODUCT_VISION.md). Criterios de diseño y seguridad: [ARCHITECTURE.md](ARCHITECTURE.md); instrucciones obligatorias: [AGENTS.md](AGENTS.md).
 
-Este documento describe **fases propuestas**, no estados de implementación ni fechas comprometidas. Antes de programar estas etapas hay que auditar la última versión real del repositorio y acordar el alcance con el propietario. No sustituir tareas ya autorizadas ni asumir que un punto está terminado sin comprobarlo.
+**Prioridad aprobada:** continuar la aplicación actual y probarla durante un mes con el entrenador piloto, sus atletas actuales y cuantos alumnos voluntarios incorpore. No activar cobros, construir los tres productos completos ni alterar el uso actual para anticipar la comercialización. Las fases siguientes son propuestas, no funciones implementadas ni fechas comprometidas.
 
-## P0 · Seguridad, diagnóstico y continuidad
+## P0 · Preparación del piloto
 
-1. Leer AGENTS.md y revisar rama, estado de Git, módulos, base de datos/migraciones existentes y pruebas.
-2. Inventariar funciones por perfil: implementadas y verificadas, parciales, inexistentes; registrar evidencias (archivos, políticas, pruebas).
-3. Mapear modelo de datos, autenticación, permisos/RLS, vínculos, dependencias y flujos actuales. Identificar riesgos, datos que deben conservarse y migraciones compatibles.
-4. Evaluar qué se reutiliza, alternativas de bajo costo y costo incremental por área (infraestructura, correo, almacenamiento, IA, pagos, soporte).
-5. Presentar al propietario un plan ajustado con prioridades y criterios de aceptación. No ejecutar cambios de arquitectura, migraciones, servicios pagos ni publicaciones de producción como resultado de la auditoría sin el alcance autorizado.
+- Auditar último código, esquema, autenticación, permisos/RLS, migraciones, pruebas y versiones. Inventariar funciones verificadas, parciales y pendientes. Identificar riesgos, respaldo/recuperación y estrategia compatible.
+- Verificar el recorrido actual entrenador-atleta: altas, contraseña temporal/restablecimiento, sesiones semanales, asignación de rutinas, registro, historial, gráficos, estadísticas, sincronización móvil y permisos; corregir fallos críticos antes del piloto.
+- Definir acceso gratuito especial del entrenador piloto, sin límite comercial de altas durante el mes. Mantener los datos, rutinas y derechos actuales; nuevas altas solo por el entrenador autorizado y de forma segura, voluntaria y con aviso/consentimiento apropiado. No imponer cobros ni alterar rutinas existentes.
+- Acordar dónde anotar errores, sugerencias, frecuencia de pruebas y criterios de aceptación, así como observación minimizada de uso y costos.
+- Presentar al propietario brechas, riesgos y costos incrementales antes de cambios importantes. No efectuar migraciones destructivas, gastos ni despliegues de producción fuera del alcance.
 
-Salida: informe de brechas y plan acordado; pruebas de referencia y estrategia de recuperación.
+## P1 · Durante el mes de prueba (4 semanas de seguimiento)
 
-## P1 · Base común y superadministración mínima
+| Semana | Prioridad | Actividades y evidencia |
+| --- | --- | --- |
+| 1 | Línea de base y confiabilidad | Confirmar alta y contraseña segura, sesiones, rutinas, registro e historial; probar desde móvil; medir actividad inicial; recopilar incidencias. |
+| 2 | Rutinas y variedad de datos reales | Incorporar nuevos atletas voluntarios según el ritmo del entrenador; probar distintos ejercicios, cargas, sesiones y niveles; detectar fallos y fricción; incorporar mejoras pequeñas. |
+| 3 | MOTI Coach y seguimiento | Revisar recomendaciones, datos faltantes, estadísticas, gráficos, récords, resúmenes y alertas; medir utilidad y repetición; no inventar datos ni modificar rutinas sin aprobación. |
+| 4 | Estabilizar y decidir | Usar una versión estable, repetir pruebas con cuentas de test, corregir defectos críticos y revisar incidencias, uso, utilidad, tiempo del entrenador, privacidad y costos. Presentar informe y prioridades. |
 
-- Diseñar identidad única, roles por contexto, organizaciones, relaciones atleta-entrenador y membresías.
-- Introducir de manera compatible el rol exclusivo del propietario y un panel mínimo de gestión global de cuentas/organizaciones, con autorización de servidor, MFA y auditoría.
-- Definir derechos por plan sin activar cobros ni imponer precios. Revisar separación de datos, permisos y escenarios de usuarios con múltiples roles.
-- Conservar todas las rutinas, usuarios, credenciales y registros actuales.
+Todos los días/según uso: reportar incidencias desde la app si está disponible o por un canal acordado; preservar datos. Revisión semanal: listar problemas, prioridad, responsable/acción, evidencia de arreglo, pendientes y aprendizajes. No utilizar cuentas reales para pruebas destructivas ni datos personales como dataset fuera del propósito informado.
 
-Salida: pruebas de aislamiento y permisos negativos entre usuarios/organizaciones, regresión de los flujos existentes y plan de migración reversible. Sin escalación de privilegios desde el cliente.
+### Mejoras acotadas durante el piloto
 
-## P2 · Experiencia de atleta independiente
+1. **Obligatorio:** seguridad, confiabilidad, correcciones y mejoras deportivas/UX ya autorizadas, incluyendo MOTI Coach y gráficos. Mantener el funcionamiento del entrenador y atletas actuales; probar cada cambio.
+2. **Recomendado, sujeto a auditoría y compatibilidad:** superadministrador mínimo del propietario, con autorización servidor/RLS, doble factor, datos agregados (altas, actividad, conteos, incidencias) y gestión del acceso gratuito piloto. No vistas de historiales personales por defecto. Si no puede implementarse con seguridad sin arriesgar la prueba, posponer y usar métricas minimizadas.
+3. **Recomendado:** botón visible de errores/sugerencias para atleta y entrenador, envío al propietario, estado del reporte y gestión básica. No capturar automáticamente contenido sensible; adjuntos voluntarios. Si el panel seguro no existe aún, acordar un canal provisional respetuoso de la privacidad.
+4. **Solo diseño y preparación:** tres contextos comerciales aislados, derechos por suscripción, cupos, configuración de marca, modelo de cobros e invitaciones. Documentar decisiones; no desplegar nueva arquitectura comercial ni módulos de gimnasios ni cobros durante el piloto.
 
-- Consolidar flujos existentes y permitir incorporación de atletas sin entrenador.
-- Rutinas propias, registro sencillo de entrenamiento, historial y estadísticas.
-- Objetivos, biblioteca de ejercicios y vinculación/desvinculación posterior.
-- Diseño móvil y PWA, comprobando instalación y comportamiento real en dispositivos seleccionados.
+### Criterios propuestos al cierre del mes
 
-Salida: piloto en el que un usuario sin entrenador pueda registrarse, entrenar y consultar su progreso de principio a fin, sin romper las rutinas asignadas.
+- No hay defectos bloqueantes conocidos en flujos de autenticación, alta, rutinas, registro de sesiones o preservación de historial; regresión aprobada en cuentas de prueba. Sin accesos cruzados ni escalación de privilegios; incidentes de privacidad tratados antes de ampliar.
+- Entrenador y atletas pueden usar sus flujos esenciales de principio a fin; recoger comentarios de utilidad, dificultades y ahorro de tiempo observado/percibido; no imponer a usuarios reales objetivos de rendimiento.
+- Resúmenes de usuarios activos, altas voluntarias, sesiones y rutinas como conteos, incidencias por severidad/estado, uso de MOTI Coach, tiempo de soporte y costo incremental. Si faltan datos, documentarlo.
+- Recomendaciones comprensibles y basadas en datos disponibles, sin falsas capacidades ni recomendaciones repetitivas sin justificación.
+- El propietario revisa resultados y decide continuar, extender piloto o ajustar alcance. La salida del mes no es autorización automática de lanzamiento comercial.
 
-## P3 · Entrenadores independientes y multi-organización
+## P2 · Fundamentos comerciales (después de aprobar el cierre)
 
-- Aislar carteras de atletas y permisos por relación; crear invitaciones y permisos revocables.
-- Reutilizar plantillas, planificación actual y flujos de asignación de rutinas.
-- Mejorar seguimiento y reportes sin duplicar trabajo.
-- Habilitar prueba gradual con entrenadores externos y recoger evidencia de ahorro de tiempo, adopción e intención de pago.
+- Separar tres productos: atleta individual, entrenador independiente y gimnasio; no construir vínculos, directorios o marketplace entre ellos.
+- Diseño aditivo de contextos de acceso, identidades, altas internas, planes configurables, límites activos y RLS; preservar todos los datos actuales y las relaciones entrenador-atleta existentes dentro de su espacio.
+- Completar superadministración segura según necesidad: cuentas, derechos, planes, autorizaciones, soporte y auditoría.
+- Pruebas positivas/negativas por espacio, permisos y cupos; plan de migración/restauración aprobado.
 
-Salida: dos entrenadores de prueba aislados entre sí, un atleta capaz de vincularse o desvincularse de forma segura y los flujos previos funcionando.
+## P3 · Atleta individual
 
-## P4 · MOTI Coach como función central (evolución iterativa)
+- Alta independiente sin acceso a entrenadores ni gimnasios; rutinas propias, registro e historial; Free/Pro con derechos configurables.
+- Conservar funcionalidades deportivas existentes. Probar cambios de nivel y preservación/exportación de historial. Validar PWA en dispositivos objetivo.
 
-- La mejora de MOTI Coach puede continuar en etapas anteriores si se mantiene acotada y segura.
-- Revisar y aprovechar las funcionalidades existentes; ampliar recomendaciones, gráficos y explicaciones con datos reales y criterios comprobables.
-- Probar ausencia de datos, estancamientos, comparaciones válidas, recomendaciones no repetitivas y resultados inconsistentes.
-- Implementar primero análisis reutilizable para atleta; después vistas y alertas de entrenador. Evaluar IA generativa solo si añade valor frente a reglas y estadísticas.
-- Preparar controles de calidad, privacidad, límites de consumo y revisión humana.
+## P4 · Entrenadores independientes
 
-Salida: recomendaciones útiles, trazables a datos y comprensibles, sin comprometer permisos ni modificar rutinas automáticamente.
+- Espacios privados separados por entrenador, invitaciones/asignaciones internas, atletas completos incluidos, cupos activos y mejoras de gestión/plantillas/alertas.
+- Probar aislamiento entre entrenadores, altas concurrentes, archivado y reactivación, expiración/gracia y cambios de nivel sin pérdida de datos.
+- Validar con profesionales externos tiempo ahorrado e intención de pago antes de construir todas las herramientas; página web profesional opcional/Elite según demanda.
 
-## P5 · Validación comercial inicial (en paralelo con P2–P4)
+## P5 · Gimnasios, por incrementos
 
-- Entrevistar atletas, entrenadores presenciales/online y propietarios de gimnasios.
-- Piloto voluntario con el equipo actual y una muestra de usuarios externos. Medir uso y retención, tiempo requerido, valor percibido, disposición a pagar y motivos de rechazo.
-- Identificar necesidades administrativas concretas antes de construir un sistema integral.
-- Revisar prioridades y modelo freemium/suscripciones según resultados.
+1. Organizaciones aisladas, propietario local, entrenadores internos y socios/atletas completos incluidos; límites configurables.
+2. Desde el nivel inicial, logo, nombre y colores propios. Implementar socios, asistencia, cuotas y vencimientos.
+3. Niveles superiores: más entrenadores y socios, roles y asignaciones, informes, morosidad, QR, comunicaciones y personalización avanzada.
+4. Solo con demanda verificada: página web comercial, clases/reservas, análisis agregado MOTI Coach, varias sedes.
 
-Salida: evidencia suficiente para decidir qué segmento y módulo merece inversión. Si no hay tracción, iterar o reducir alcance; no asumir rentabilidad.
+## P6 · Comercialización y expansión medida
 
-## P6 · Gimnasios, por incrementos
-
-1. Organizaciones, membresías, roles, asignación de profesores y socios.
-2. Asistencia, cuotas/vencimientos y registro de pagos básicos.
-3. Reportes administrativos/deportivos, comunicaciones y personalización visual.
-4. Solo con demanda comprobada: QR, clases, automatización, funciones avanzadas y análisis agregado de MOTI Coach.
-
-Salida: piloto de un gimnasio con roles internos aislados, cuotas/asistencia gestionables y feedback del propietario y su equipo.
-
-## P7 · Comercialización
-
-- Completar el panel del propietario: planes, derechos, suscripciones, gestión financiera interna, soporte, métricas de consumo, auditoría y alertas.
-- Definir términos, privacidad, obligaciones fiscales, facturación, protección de datos, recuperación y procedimiento de soporte antes de aceptar clientes de pago.
-- Iniciar gestión manual de cobros donde sea apropiado; automatizar con controles de seguridad y conciliación.
-- Página comercial, dominio y eventual nueva identidad, solo al ser aprobados.
-- Verificar economía por cliente: ingreso recurrente, costos variables, comisiones, infraestructura, IA y tiempo de soporte. No comprometer gastos sin autorización.
-
-Salida: lista de comprobación de lanzamiento, piloto de clientes de pago autorizado y proceso de alta/baja, cobro y soporte probado.
-
-## P8 · Expansión
-
-Evaluar tiendas móviles, nuevas integraciones, automatización y otros mercados a partir de evidencia. Revisar costos, cumplimiento y escalabilidad antes de cada incorporación.
+- Validar cada segmento, disposición a pagar y economía por cliente (infraestructura, IA, almacenamiento, comisiones, soporte). Mantener propiedad del software; una app con marca por contexto.
+- Completar panel de propietario: suscripciones, gestión financiera del SaaS, proyecciones, cobros, comprobantes, vencimientos, soporte, consumo y auditoría. Finanzas de cada cliente separadas.
+- Antes de cobrar, resolver privacidad, condiciones, obligaciones fiscales/facturación, seguridad y soporte; iniciar cobros manuales donde proceda, automatizar con autorización. Contrataciones y servicios externos de pago requieren aprobación.
+- Páginas comerciales, personalización avanzada y tiendas móviles solo cuando el producto y la demanda lo justifiquen. Revisar nombre y marca únicamente si el propietario lo autoriza.
 
 ## Durante todas las fases
 
-- Cambios pequeños, revisables y reversibles; sin reiniciar el proyecto.
-- Preservar datos existentes; usar entornos/cuentas de prueba y planes de respaldo.
-- Respetar AGENTS.md, pruebas y registro de decisiones. Separar propuestas de hechos verificados.
-- Mantener el estado, alcance y prioridades actualizados cuando el propietario apruebe cambios.
+Cambios pequeños, verificables y reversibles; preservar datos y credenciales. Reutilizar código actual, respetar RLS, pruebas y AGENTS.md. Documentar hechos comprobados y propuestas aparte. No suponer que una función ya existe. No publicar precios ni datos privados.
