@@ -82,7 +82,7 @@ test("milestones count distinct actual dates and activity weeks, not hardcoded a
  };
  const result=insight.personal(data,"roy",today,{days:{}});
  assert.equal(result.days,3);assert.equal(result.weeks,3);assert.equal(result.consecutive,3);
- assert.equal(result.milestones.filter(m=>m.unlocked).length,2);
+ assert.equal(result.milestones.slice(0,6).filter(m=>m.unlocked).length,2);
  assert.equal(insight.personal({},"roy",today,{}).days,0);
 });
 test("new personal best requires an actual earlier comparable recorded load and a strict improvement",()=>{

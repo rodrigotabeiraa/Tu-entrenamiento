@@ -134,7 +134,7 @@ test("r10 shared theme and navigation keep the original actions reachable",()=>{
  assert.match(dash,/data-profile-logout/);
  for(const key of ["home","routine","progress","profile"])assert.match(src,new RegExp('data-moti-nav="'+key+'"'));
  for(const page of [src,coach]){
-  assert.match(page,/assets\/moti-theme\.css\?v=20261229-r10/);
+  assert.match(page,/assets\/moti-theme\.css\?v=20261229-r11/);
   assert.ok(page.lastIndexOf("assets/moti-theme.css")>page.lastIndexOf("</style>"));
  }
  assert.match(css,/--moti-action:#bb283b/);
