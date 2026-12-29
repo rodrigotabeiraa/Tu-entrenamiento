@@ -15,7 +15,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
   root.innerHTML = `
     <div class="dashboard athlete-profile">
       <header class="home-welcome">
-        <div><h2>Hola, ${h(profile.display_name)}</h2></div>
+        <div><p class="home-eyebrow" data-home-kicker>Tu entrenamiento</p><h2>¡Vamos, ${h(profile.display_name)}!</h2></div>
         <button class="plain" type="button" data-open-routine hidden>Mi rutina →</button>
       </header>
       <nav class="athlete-nav" aria-label="Perfil del atleta">
@@ -118,7 +118,11 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
   const find = selector => root.querySelector(selector);
   const overview=GymAthleteHome.build(plan,history,athlete,monday(),today,version,historyBlocked);
   const homePanel=find("#athleteStart");
+  const homeInsights=GymAthleteHome.extraInsights(plan,history,athlete,overview.week,today,historyBlocked);
+  find("[data-home-kicker]").textContent=overview.todaySlot?"Tu entrenamiento de hoy":overview.upcoming?"Tu próximo entrenamiento":"Tu entrenamiento"; 
+  const homeHeader=document.getElementById("motiHomeActions"),bell=homeHeader.querySelector("[data-home-bell]"),account=homeHeader.querySelector("[data-home-account]");
   const service=GymCoachWorkspace.api(gymSupabase,GYM_SUPABASE_URL,GYM_SUPABASE_KEY,profile.id);
+  bell.dataset.unread="false";bell.setAttribute("aria-label","Novedades del profe");
   let activeView="home",noticeToken=0,noticeBusy=false;
   const homeGuard=()=>homePanel.isConnected&&authUser?.id===profile.id&&screen==="home";
   async function refreshNotices(){
@@ -129,11 +133,16 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
       const [messages,decisions]=await Promise.all([service.latestCoachMessage(profile.id,homeGuard),service.recentDecisions(profile.id,homeGuard)]);
       if(!homeGuard()||token!==noticeToken)return;
       let seen={};try{seen=GymAthleteHome.readSeen(localStorage,profile.id)}catch{}
-      GymAthleteHome.renderNotices(container,GymAthleteHome.noticeRows(messages[0],decisions.find(d=>d.decided_at),seen));
+      const rows=GymAthleteHome.noticeRows(messages[0],decisions.find(d=>d.decided_at),seen);
+      GymAthleteHome.renderNotices(container,rows);
+      bell.dataset.unread=String(rows.messageNew||rows.decisionNew);
+      bell.setAttribute("aria-label",rows.messageNew||rows.decisionNew?"Novedades del profe, hay respuestas nuevas":"Novedades del profe");
     }catch{if(homeGuard()&&token===noticeToken)container.textContent="No se pudieron consultar las respuestas. Actualiza cuando tengas conexión."}
     finally{noticeBusy=false;if(button.isConnected)button.disabled=false}
   }
-  GymAthleteHome.render(homePanel,overview,openRoutine,view=>showProfileView(view));
+  GymAthleteHome.render(homePanel,overview,openRoutine,view=>view==="summary"?document.getElementById("summaryButton").click():showProfileView(view),homeInsights);
+  bell.onclick=()=>showProfileView("messages");
+  account.onclick=()=>showProfileView("account");
   find("[data-home-refresh]").onclick=refreshNotices;
   find("[data-open-routine]").onclick = ()=>openRoutine(overview.target.day);
 
@@ -142,6 +151,10 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
   let bodyLoaded = false, insightsLoaded = false, recoveryLoaded = false, messagesLoaded=false,progressLoaded=false,accountLoaded=false;
   function showProfileView(view) {
     activeView=view;find("[data-open-routine]").hidden=view==="home";
+    root.querySelector(".athlete-profile").dataset.view=view;
+    document.body.classList.toggle("moti-athlete-home",view==="home");
+    homeHeader.hidden=view!=="home";
+    if(view!=="home")window.scrollTo(0,0);
     if(view==="home")refreshNotices();
     viewButtons.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.profileView===view)));
     panels.forEach(panel=>{panel.hidden=panel.dataset.profilePanel!==view});

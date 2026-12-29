@@ -425,3 +425,82 @@
 }
 
 .home-shortcut-grid .home-shortcut:last-child:nth-child(odd){grid-column:1/-1;min-height:80px}
+
+/* r9: The original lime-on-charcoal athlete home concept. Existing coach,
+   workout, login and account screens retain their established styles. */
+body.moti-athlete-home{
+  --moti-accent:#b8f66e;--moti-bg:#121719;--moti-card:#20282a;--moti-text:#f5f7f5;--moti-sub:#c0c9c4;
+  background:var(--moti-bg);color:var(--moti-text)
+}
+.moti-athlete-home .shell{max-width:680px;padding:18px clamp(16px,4vw,30px) 32px}
+.moti-athlete-home .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.moti-athlete-home .brand{font-size:clamp(24px,6vw,32px);letter-spacing:-.035em;font-weight:780;color:var(--moti-accent)}
+.moti-athlete-home .brandMark{display:none}
+.moti-home-actions{display:flex;align-items:center;gap:2px}
+.moti-header-icon{display:grid;place-items:center;position:relative;border:0;color:var(--moti-text,#f5f7f5);width:44px;height:44px;border-radius:12px;background:transparent;padding:9px}
+.moti-header-icon svg{width:25px;height:25px}
+.moti-header-icon:hover{background:#2a3531}
+.moti-unread-dot{display:none;position:absolute;right:5px;top:5px;background:var(--moti-accent);border:2px solid var(--moti-bg);width:11px;height:11px;border-radius:50%}
+.moti-header-icon[data-unread=true] .moti-unread-dot{display:block}
+.moti-athlete-home .top .actions{grid-column:1/-1;gap:5px;flex-wrap:wrap;margin:0;font-size:12px;justify-content:flex-start}
+.moti-athlete-home #cloudStatus{font-size:12px;line-height:1.4}
+.moti-athlete-home .top .actions .plain{font-size:12px;color:var(--moti-accent);border-color:#52634d;padding:6px 10px}
+.moti-athlete-home #summaryButton,.moti-athlete-home #logout{display:none!important} /* accessible from home cards / profile */
+.moti-athlete-home #appBuild{margin:2px 0 6px;font-size:10px;color:#9daaa1;text-align:left}
+.moti-athlete-home .athlete-profile{gap:14px}
+.moti-athlete-home .athlete-nav{display:none}
+.moti-athlete-home .home-welcome{padding:4px 0 0;display:block}
+.moti-athlete-home .home-welcome h2{font-size:clamp(28px,7.6vw,43px);line-height:1.14;letter-spacing:-.045em;margin:4px 0}
+.moti-athlete-home .home-eyebrow{font-size:15px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--moti-sub);margin:0 0 6px}
+.moti-athlete-home .home-dashboard{gap:12px}
+.moti-athlete-home .home-training{border:1px solid #35473b;background:#26352c;border-radius:17px;padding:15px;gap:8px}
+.moti-athlete-home .home-hero-top{display:flex;align-items:center;justify-content:space-between;color:var(--moti-accent);gap:8px}
+.moti-athlete-home .home-availability{color:#aef2aa;background:#2c4a35;padding:5px 10px;border-radius:20px;font-size:13px;font-weight:700}
+.moti-athlete-home .home-training h2{font-size:clamp(24px,6vw,35px);letter-spacing:-.035em;line-height:1.18;margin:1px 0;color:var(--moti-text);overflow-wrap:anywhere}
+.moti-athlete-home .home-detail,.moti-athlete-home .home-training-date{font-size:14px;line-height:1.4;color:var(--moti-sub);margin:0;overflow-wrap:anywhere}
+.moti-athlete-home .home-training-date{font-size:12px;text-transform:capitalize}
+.moti-athlete-home .home-cta{min-height:54px;border:none;border-radius:12px;background:var(--moti-accent);color:#162115;font-size:clamp(14px,4vw,19px);font-weight:800;padding:11px 9px;width:100%;margin-top:2px}
+.moti-athlete-home .home-cta:hover{background:#d1ff99}
+.moti-athlete-home .home-series-label{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#eff8ec;font-size:13px}
+.moti-athlete-home .home-progress-track{background:#405445;height:7px}.moti-athlete-home .home-progress-track span{background:var(--moti-accent)}
+.moti-athlete-home .home-extra,.moti-athlete-home .home-warning{color:#ffddac}
+.moti-athlete-home .home-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.moti-athlete-home .home-kpi{min-width:0;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:115px;padding:12px 10px;background:var(--moti-card);border:1px solid #2d3737;border-radius:15px;color:var(--moti-text)}
+.moti-athlete-home .home-kpi span{color:var(--moti-sub);font-size:clamp(12px,3.5vw,15px);line-height:1.23}
+.moti-athlete-home .home-kpi strong{font-size:clamp(24px,6vw,36px);font-variant-numeric:tabular-nums;line-height:1.1;letter-spacing:-.04em}
+.moti-athlete-home .home-kpi small{font-size:12px;line-height:1.25;color:var(--moti-sub);margin-top:auto;overflow-wrap:anywhere}
+.moti-athlete-home .home-accent{color:var(--moti-accent)}
+.moti-athlete-home .home-dashboard .dash-card{background:var(--moti-card);border:1px solid #303c3b;border-radius:17px;padding:15px;min-width:0}
+.moti-athlete-home .home-card-title{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.moti-athlete-home .home-card-title svg{flex:none;color:var(--moti-accent)}
+.moti-athlete-home .home-dashboard h3{font-size:19px;margin:0;line-height:1.25;letter-spacing:-.02em}
+.moti-athlete-home .home-coach>strong{display:block;font-size:15px;line-height:1.4;margin:4px 0}
+.moti-athlete-home .home-coach p{font-size:14px;margin:6px 0;color:var(--moti-sub);line-height:1.5}
+.moti-athlete-home .home-text-action{background:none;border:0;padding:6px 0;color:var(--moti-accent);text-align:left;font-size:13px;font-weight:700;min-height:44px}
+.moti-athlete-home .home-section-heading{margin-bottom:8px;gap:4px}
+.moti-athlete-home .home-secondary{color:var(--moti-sub);margin:0;font-size:13px;line-height:1.45}
+.moti-athlete-home .home-chart-head{display:flex;align-items:end;justify-content:space-between;gap:8px}
+.moti-athlete-home .home-chart-head strong{display:block;font-size:32px;line-height:1.15;margin-top:4px}
+.moti-athlete-home .home-chart-head strong small{font-size:14px;color:var(--moti-sub)}
+.moti-athlete-home .home-chart-head>span{color:var(--moti-sub);text-align:right;font-size:12px}
+.moti-athlete-home .home-chart{display:block;width:100%;height:auto;max-height:180px;margin-top:8px}
+.moti-athlete-home .home-chart-dates{display:flex;justify-content:space-between;color:var(--moti-sub);font-size:11px;margin:0 4px 6px}
+.moti-athlete-home .home-chart-caption{font-size:11px}
+.moti-athlete-home .home-week-note{margin-top:9px}
+.moti-athlete-home .home-day{background:#182123;border:1px solid #40504a;color:#f5f7f5}
+.moti-athlete-home .home-day span,.moti-athlete-home .home-day small{color:var(--moti-sub)}
+.moti-athlete-home .home-day[aria-current=date]{border-color:var(--moti-accent);box-shadow:inset 0 0 0 1px var(--moti-accent)}
+.moti-athlete-home .home-day[data-state=complete]{background:#294332;border-color:#5f8267}
+.moti-athlete-home .home-day[data-state=started]{background:#2d392b;border-color:#79974e}
+.moti-athlete-home .home-notice{border-color:#40504a}.moti-athlete-home .home-notice small{color:var(--moti-sub)}
+.moti-athlete-home .home-new{background:#2c4a35;border-color:#52795b;color:#b8f3aa}
+.moti-athlete-home .home-shortcuts h3{margin-bottom:10px}
+.moti-athlete-home .home-shortcut{display:grid;gap:5px;text-align:left;min-height:95px;background:var(--moti-card);color:var(--moti-text);border:1px solid #35413f;border-radius:14px;padding:12px;min-width:0}
+.moti-athlete-home .home-shortcut-symbol{color:var(--moti-accent);font-size:23px}
+.moti-athlete-home .home-shortcut small{color:var(--moti-sub)}
+.moti-athlete-home button:focus-visible{outline:3px solid var(--moti-accent);outline-offset:2px}
+.moti-athlete-home .home-kpi:hover,.moti-athlete-home .home-day:hover,.moti-athlete-home .home-shortcut:hover{border-color:var(--moti-accent)}
+@media(max-width:360px){
+ .moti-athlete-home .shell{padding-inline:12px}.moti-athlete-home .home-kpis{gap:5px}.moti-athlete-home .home-kpi{padding:10px 7px;min-height:108px}
+ .moti-athlete-home .home-kpi small{font-size:11px}
+}

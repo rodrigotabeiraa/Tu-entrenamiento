@@ -1,6 +1,6 @@
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const root=path.resolve(__dirname,".."),ctx=vm.createContext({TextEncoder,URLSearchParams,crypto:require("node:crypto").webcrypto});
-for(const id of ["routine-versions","exercise-catalog","training-attendance","athlete-home","routine-drafts","coach-workspace"])vm.runInContext(fs.readFileSync(path.join(root,"assets",id+".js"),"utf8"),ctx);
+for(const id of ["routine-versions","exercise-catalog","training-attendance","training-loads","progress-history","training-insights","adaptive-coach","athlete-home","routine-drafts","coach-workspace"])vm.runInContext(fs.readFileSync(path.join(root,"assets",id+".js"),"utf8"),ctx);
 const {home,drafts,workspace}=vm.runInContext("({home:GymAthleteHome,drafts:GymRoutineDrafts,workspace:GymCoachWorkspace})",ctx);
 const copy=x=>JSON.parse(JSON.stringify(x)),memory=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)}};
 const week="2026-12-28",athlete="a",ex={id:"one",name:"Press",kind:"chest",sets:3,reps:12,steps:["Controlar"]};
@@ -73,7 +73,7 @@ test("message drafts are scoped to signed-in viewer and recipient, and cleared o
 });
 test("home is default and direct day navigation, lazy stats, new notice API, draft saves wired",()=>{
  const athleteHtml=fs.readFileSync(path.join(root,"index.html"),"utf8"),dashboard=fs.readFileSync(path.join(root,"assets/athlete-dashboard.js"),"utf8"),coach=fs.readFileSync(path.join(root,"Area-del-profe.html"),"utf8");
- assert.match(athleteHtml,/assets\/athlete-home\.js\?v=20261229-r8/);
+ assert.match(athleteHtml,/assets\/athlete-home\.js\?v=20261229-r9/);
  assert.match(athleteHtml,/async preferredDay=>/);
  assert.match(athleteHtml,/day=days.includes\(preferredDay\)\?preferredDay:days\[0\]/);
  assert.match(dashboard,/showProfileView\("home"\)/);
@@ -90,4 +90,46 @@ test("hardening keeps measurement source RLS intact, compatibility view only exp
  assert.match(sql,/gym_security.coach_measurement_projection/);
  assert.match(sql,/auth.uid\(\)\) is not null and \(select public.gym_is_coach\(\)\)/);
  assert.doesNotMatch(sql,/grant select on public.gym_body_measurements to authenticated|alter table public.gym_body_measurements|m\.age|m\.sex/);
+});
+
+test("r9 real monthly record counts distinguish first ever weights, other athletes and future records",()=>{
+ const result=home.monthlyBest([
+  {name:"A",points:[{date:"2026-11-30",load:20},{date:"2026-12-01",load:22},{date:"2026-12-02",load:25}]},
+  {name:"B",points:[{date:"2026-12-01",load:40}]},
+  {name:"C",points:[{date:"2026-11-30",load:30},{date:"2026-12-01",load:30},{date:"2026-12-31",load:40}]}
+ ],"2026-12-29");
+ assert.equal(result.length,1);assert.equal(result[0].name,"A");assert.equal(result[0].previous,20);assert.equal(result[0].latest,25);
+});
+test("r9 weekly constancy uses recorded activity only and counts last week when current is not started",()=>{
+ const records=[{date:"2026-12-14",exercises:[{sets:1,checks:[true]}]},{date:"2026-12-21",exercises:[{sets:1,checks:[true]}]},{date:"2026-12-28",exercises:[{sets:1,checks:[false]}]}];
+ assert.equal(home.weeklyStreak(records,week),2);
+ assert.equal(home.weeklyStreak(records,"2027-01-04"),0);
+});
+test("r9 complete-session count never claims partial or extra activity as a completed plan",()=>{
+ const hist={s:session(1,ex,[true,false,false]),other:session(3,plan.days[3][0],[true,true,true])};
+ const data=home.build(plan,hist,athlete,week,"2026-12-30",1);
+ assert.equal(data.completedSlots,1);assert.equal(data.trainedSlots,2);assert.equal(data.plannedSlots,3);
+});
+test("r9 chart and coach show only real comparable loads and suppress trends on conflict",()=>{
+ const old={...session(1,ex,[true,true,true]),week:"2026-11-30",date:"2026-11-30"};
+ old.exercises[0].logs=[{weights:[50],reps:[12]}];
+ const newer=session(1,ex,[true,true,true]);newer.exercises[0].logs=[{weights:[60],reps:[12]}];
+ const another={...newer,person:"other"};
+ const hist={old,newer,another};
+ const insight=home.extraInsights(plan,hist,athlete,week,"2026-12-29",false);
+ assert.equal(insight.records.length,1);assert.equal(insight.streak,1);assert.equal(insight.chart.latest,60);
+ assert.match(home.chartMarkup(insight.chart,false),/polyline/);
+ const blocked=home.extraInsights(plan,hist,athlete,week,"2026-12-29",true);
+ assert.equal(blocked.records,null);assert.equal(blocked.chart,null);assert.equal(blocked.streak,null);
+ assert.match(home.chartMarkup(null,true),/sincronización/);
+ assert.doesNotMatch(home.chartMarkup(null,false),/polyline/);
+});
+test("r9 home bindings retain sync controls and use real coach and chart actions",()=>{
+ const src=fs.readFileSync(path.join(root,"index.html"),"utf8"),dash=fs.readFileSync(path.join(root,"assets/athlete-dashboard.js"),"utf8"),css=fs.readFileSync(path.join(root,"assets/dashboard.css"),"utf8");
+ assert.match(src,/id="motiHomeActions" hidden/);
+ assert.match(dash,/view==="summary"\?document.getElementById\("summaryButton"\).click\(\)/);
+ assert.match(dash,/bell.onclick=\(\)=>showProfileView\("messages"\)/);
+ assert.match(dash,/account.onclick=\(\)=>showProfileView\("account"\)/);
+ assert.match(css,/body\.moti-athlete-home[\s\S]*--moti-accent:#b8f66e/);
+ assert.match(src,/classList.remove\("session-active","moti-athlete-home"\)/);
 });
