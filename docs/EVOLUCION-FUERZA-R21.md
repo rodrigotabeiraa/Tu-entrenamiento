@@ -1,0 +1,7 @@
+# Evolución de fuerza — r21
+
+- Inicio, Progreso y Área del profe comparten el gráfico SVG de `GymProgress.chartMarkup`, sin dependencias nuevas. Inicio muestra hasta 8 sesiones; el historial seleccionable muestra hasta 12, con registros desplegables en lb y kg.
+- Se muestra la mayor carga registrada en kg de cada sesión, el cambio entre la primera y la última del gráfico y el récord del historial comparable. Las sesiones se espacian uniformemente (no representan intervalos de tiempo iguales). No es una estimación de 1RM ni una recomendación de carga.
+- Una sola sesión se dibuja como un punto, sin línea ni variación; sin registros o con sincronización bloqueada se muestra un mensaje, sin datos simulados. Se mantiene la selección por atleta, la separación de movimientos y el filtrado de series realizadas de las versiones anteriores.
+- No hay cambios de almacenamiento, Supabase, rutinas o permisos. Actualización de las referencias de JS/CSS y del manifiesto de versión.
+- Pruebas: `node --test tests/*.test.cjs` (182 pruebas correctas). Se verificó el renderizado y el cambio de ejercicio con datos sintéticos y DOM simulado, incluyendo carga ascendente, descendente, plana y un único registro, aislamiento de atletas y estados vacíos. Se renderizó además el SVG real con seis registros sintéticos y se inspeccionaron las etiquetas, puntos y ejes. El ejecutable del navegador local no está disponible; queda verificar visualmente los tres paneles en teléfono tras publicar.

@@ -83,7 +83,7 @@ test("release pages parse, expose live controls and use the same profile-scoped 
  for(const file of ["index.html","Area-del-profe.html"]){
   const html=fs.readFileSync(path.join(root,file),"utf8");
   for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))if(m[1].trim())assert.doesNotThrow(()=>new vm.Script(m[1]));
-  assert.match(html,/assets\/progress-history\.js\?v=20261229-r13/);
+  assert.match(html,/assets\/progress-history\.js\?v=20261229-r21/);
  }
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
  assert.match(html,/id="liveToggle"/);assert.match(html,/id="restDuration"/);assert.match(html,/id="restExtend"/);
@@ -119,4 +119,65 @@ test("live controls navigate the actual page's handlers without changing session
  assert.deepEqual(mock.session,before);
  node("#restDuration").onchange({target:{value:"90"}});
  assert.equal(preferences.value.seconds,90);
+});
+
+test("shared strength chart plots real kg, change and all-time record with bounded points",()=>{
+ const points=[{date:"2026-12-01",load:100},{date:"2026-12-08",load:120},{date:"2026-12-21",load:110}];
+ const item={name:"Press",points,latest:110,peak:120};
+ const html=progress.chartMarkup(item);
+ assert.match(html,/Última carga máxima<\/span><strong>49,9 kg/);
+ assert.match(html,/data-change="up">\+4,5 kg/);
+ assert.match(html,/Récord registrado<\/span><strong>54,4 kg/);
+ assert.match(html,/01\/12\/2026: 45,4 kg; 08\/12\/2026: 54,4 kg; 21\/12\/2026: 49,9 kg/);
+ assert.equal([...html.matchAll(/<circle /g)].length,3);
+ for(const [,x,y] of html.matchAll(/<circle cx="([^"]+)" cy="([^"]+)"/g)){
+  assert.ok(Number(x)>=49&&Number(x)<=315);
+  assert.ok(Number(y)>=13-1e-8&&Number(y)<=115+1e-8);
+ }
+ const limited=progress.chartMarkup(item,2);
+ assert.match(limited,/data-change="down">−4,5 kg/);
+ assert.equal([...limited.matchAll(/<circle /g)].length,2);
+ assert.doesNotMatch(limited,/01\/12\/2026/);
+ assert.deepEqual(item.points,points);
+});
+
+test("single-point, constant and empty strength histories never invent a trend",()=>{
+ const point={date:"2026-12-01",load:100};
+ const one=progress.chartMarkup({points:[point],peak:100});
+ assert.match(one,/<circle /);
+ assert.doesNotMatch(one,/polyline|polygon/);
+ assert.match(one,/data-change="neutral">—/);
+ assert.match(one,/aún no hay una tendencia/);
+ const flat=progress.chartMarkup({points:[point,{...point,date:"2026-12-02"}],peak:100});
+ assert.match(flat,/data-change="neutral">0 kg/);
+ const ys=[...flat.matchAll(/<circle cx="[^"]+" cy="([^"]+)"/g)].map(x=>x[1]);assert.equal(ys[0],ys[1]);
+ assert.doesNotMatch(flat,/NaN|Infinity/);
+ assert.equal(progress.chartMarkup({points:[]}),"");
+});
+
+test("strength exercise selector repaints actual chart and details without writing records",()=>{
+ const data={
+  a:session("2026-12-07","2026-12-07",1,[exercise]),
+  b:session("2026-12-14","2026-12-14",1,[{...exercise,logs:[{weights:[80]}],checks:[true,false,false]}]),
+  c:session("2026-12-21","2026-12-21",1,[{...exercise,id:"row",name:"Remo",logs:[{weights:[40]}],checks:[true,false,false]}]),
+  other:session("2026-12-28","2026-12-28",1,[{...exercise,id:"secret",name:"OtroAtleta"}],"other")
+ };
+ const before=clone(data),chart={innerHTML:""},select={replaceChildren(...options){this.options=options}};
+ ctx.Option=function(text,value){this.text=text;this.value=value};
+ const root={innerHTML:"",textContent:"",querySelector:s=>s==="[data-lift-history]"?select:chart};
+ progress.render(root,data,"test","2026-12-29");
+ assert.equal(select.options.length,2);
+ assert.equal(select.options[Number(select.value)].text,"Press");
+ assert.match(chart.innerHTML,/polyline/);
+ assert.match(chart.innerHTML,/Ver registros \(2 de 2\)/);
+ assert.match(chart.innerHTML,/80 lb/);
+ select.value=String(select.options.findIndex(o=>o.text==="Remo"));
+ select.onchange();
+ assert.match(chart.innerHTML,/18,1 kg/);
+ assert.doesNotMatch(chart.innerHTML,/polyline|80 lb|OtroAtleta/);
+ assert.deepEqual(data,before);
+ progress.render(root,data,"other","2026-12-29",true);
+ assert.match(root.textContent,/sincronización/);
+ progress.render(root,{},"test","2026-12-29");
+ assert.match(root.innerHTML,/strength-chart-empty/);
 });

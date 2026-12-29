@@ -65,26 +65,65 @@ const GymProgress=(()=>{
   const format=n=>n.toLocaleString("es-UY",{maximumFractionDigits:2});
   return format(load)+" lb · "+format(load*0.45359237)+" kg";
  }
+ // Share the same chronological chart between Inicio, Progreso and the coach.
+ // The x-axis represents successive sessions, not equally spaced calendar days.
+ const escape=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const toKg=n=>n*0.45359237;
+ const number=n=>Math.abs(n)>=1e5?n.toExponential(1):n.toLocaleString("es-UY",{maximumFractionDigits:1});
+ const kg=n=>number(n)+" kg";
+ const shortDate=date=>date.slice(5).split("-").reverse().join("/");
+ const fullDate=date=>date.split("-").reverse().join("/");
+ function chartMarkup(item,limit=12){
+  if(!item?.points?.length)return "";
+  const points=item.points.slice(-limit),loads=points.map(p=>toKg(p.load));
+  const first=loads[0],last=loads.at(-1),low=Math.min(...loads),high=Math.max(...loads);
+  const count=points.length,delta=last-first;
+  // A modest minimum vertical range makes small/flat changes legible without
+  // presenting tiny differences as dramatic improvement.
+  const rawStep=Math.max(1,(high-low)/3,high*.04);
+  const magnitude=10**Math.floor(Math.log10(rawStep));
+  const step=([1,2,5,10].find(n=>n*magnitude>=rawStep)||10)*magnitude;
+  const min=Math.max(0,Math.floor(low/step)*step);
+  const max=Math.max(min+3*step,Math.ceil(high/step)*step);
+  const left=49,right=315,top=13,bottom=115;
+  const y=n=>bottom-((n-min)/(max-min))*(bottom-top);
+  const coords=loads.map((n,i)=>[count===1?(left+right)/2:left+i*(right-left)/(count-1),y(n)]);
+  const marks=Array.from({length:Math.round((max-min)/step)+1},(_,i)=>min+i*step);
+  const grid=marks.map(n=>'<text x="42" y="'+(y(n)+3.5)+'" text-anchor="end" class="home-chart-axis">'+escape(number(n))+'</text><path d="M'+left+' '+y(n)+' H'+right+'" class="home-chart-grid"/>').join("");
+  const line=coords.map(c=>c.join(",")).join(" ");
+  const description=points.map((p,i)=>fullDate(p.date)+": "+kg(loads[i])).join("; ");
+  const ticks=count===1?[0]:count<5?[0,count-1]:[0,Math.floor((count-1)/2),count-1];
+  const dates=ticks.map((i,j)=>'<text class="strength-chart-date" x="'+coords[i][0]+'" y="135" text-anchor="'+(count===1?"middle":j===0?"start":j===ticks.length-1?"end":"middle")+'">'+escape(shortDate(points[i].date))+'</text>').join("");
+  const variation=count<2?"—":delta===0?"0 kg":Math.abs(delta)<.05?(delta>0?"Subió ":"Bajó ")+"<0,05 kg":(delta>0?"+":"−")+kg(Math.abs(delta));
+  const peak=toKg(item.peak??Math.max(...item.points.map(p=>p.load)));
+  return '<div class="strength-chart-card"><div class="strength-chart-kpis"><div><span>Última carga máxima</span><strong>'+escape(kg(last))+'</strong></div><div><span>Variación en el gráfico</span><strong data-change="'+(count<2||delta===0?"neutral":delta>0?"up":"down")+'">'+escape(variation)+'</strong></div></div>'+
+   '<svg class="home-chart strength-chart" viewBox="0 0 328 145" role="img" aria-label="'+escape("Cargas máximas registradas en kg: "+description)+'">'+grid+
+   (count>1?'<polygon points="'+left+','+bottom+' '+line+' '+right+','+bottom+'" class="home-chart-area"/><polyline points="'+line+'" class="home-chart-line"/>':"")+
+   coords.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===count-1?4.5:3.2)+'" class="home-chart-dot"><title>'+escape(fullDate(points[i].date)+" · "+kg(loads[i]))+'</title></circle>').join("")+dates+'</svg>'+
+   '<div class="strength-chart-legend"><span><i aria-hidden="true"></i>Carga máxima por sesión (kg)</span><span>'+count+' '+(count===1?"sesión":"sesiones")+'</span></div>'+
+   '<div class="strength-chart-record"><span>Récord registrado</span><strong>'+escape(kg(peak))+'</strong></div>'+
+   '<p class="home-chart-caption">'+(count===1?"Una sesión registrada; aún no hay una tendencia.":"Cada punto es una sesión. Variación entre la primera y la última del gráfico.")+'</p></div>';
+ }
  function render(root,history,athlete,today,blocked=false){
   if(!root)return;
-  const items=build(history,athlete,today);
   if(blocked){root.textContent="Resuelve las diferencias de sincronización para consultar tu evolución.";return}
-  if(!items.length){root.textContent="Cuando registres cargas en series realizadas, podrás comparar tus entrenamientos aquí.";return}
-  const escape=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const items=build(history,athlete,today);
+  if(!items.length){root.innerHTML='<p class="strength-chart-empty">Cuando registres cargas en series realizadas, podrás comparar tus entrenamientos aquí.</p>';return}
   root.innerHTML='<label>Ejercicio<select data-lift-history></select></label><div data-lift-chart aria-live="polite"></div>';
   const select=root.querySelector("[data-lift-history]");
   select.replaceChildren(...items.map((item,i)=>new Option(item.name+(items.filter(x=>x.name===item.name).length>1?" · Registro "+(i+1):""),String(i))));
+  // Open the same exercise as the home preview when a comparison exists.
+  select.value=String(Math.max(0,items.findIndex(item=>new Set(item.points.map(p=>p.date)).size>1)));
   function repaint(){
    const item=items[Number(select.value)]||items[0];
-   const points=item.points.slice(-12),max=Math.max(1,...points.map(p=>p.load));
-   const formatDate=date=>new Date(date+"T12:00:00").toLocaleDateString("es-UY",{day:"numeric",month:"short",year:"2-digit"});
+   const points=item.points.slice(-12);
    root.querySelector("[data-lift-chart]").innerHTML=
-    '<dl class="dash-stats"><div><dt>Última carga máxima</dt><dd>'+escape(formatLoad(item.latest))+'</dd></div><div><dt>Récord registrado</dt><dd>'+escape(formatLoad(item.peak))+'</dd></div><div><dt>Sesiones con carga</dt><dd>'+item.points.length+'</dd></div></dl>'+
-    '<p class="dash-caption muted">'+(points.length>1?"Últimas "+points.length+" sesiones registradas.":"Un solo registro: aún no hay una tendencia.")+'</p><ol class="lift-chart" aria-label="Evolución de carga registrada">'+
-    points.map(p=>'<li><div><span>'+escape(formatDate(p.date))+'</span><strong>'+escape(formatLoad(p.load))+'</strong></div><meter min="0" max="'+max+'" value="'+p.load+'" aria-label="Carga máxima '+escape(formatDate(p.date))+'"></meter></li>').join("")+
-    '</ol><p class="muted dash-caption">Solo series marcadas como realizadas con carga mayor que cero. No implica una recomendación de aumentar el peso; compara la misma máquina y condiciones.</p>';
+    chartMarkup(item,12)+
+    '<details class="strength-records"><summary>Ver registros ('+points.length+' de '+item.points.length+')</summary><ol class="lift-chart" aria-label="Cargas registradas">'+
+    points.map(p=>'<li><div><span>'+escape(fullDate(p.date))+'</span><strong>'+escape(formatLoad(p.load))+'</strong></div></li>').join("")+
+    '</ol></details><p class="muted dash-caption">Solo series realizadas con carga mayor que cero. Compara el mismo ejercicio y condiciones; no estima la fuerza máxima ni recomienda aumentar el peso.</p>';
   }
   select.onchange=repaint;repaint();
  }
- return {positiveLoad,identity,build,fromReports,formatLoad,render};
+ return {positiveLoad,identity,build,fromReports,formatLoad,chartMarkup,render};
 })();

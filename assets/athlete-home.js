@@ -83,23 +83,9 @@ const GymAthleteHome=(()=>{
    trainedSlots:slots.filter(s=>s.planned&&s.hasRecords).length,completedSlots,plannedSlots,actualSeries,blocked};
  }
  function chartMarkup(item,blocked){
-  if(blocked)return '<p class="home-secondary">Consulta la evolución al resolver la sincronización.</p>';
-  if(!item)return '<p class="home-secondary">Registra cargas en series realizadas para ver tu evolución.</p>';
-  const points=item.points.slice(-8),toKg=n=>n*0.45359237,format=n=>n.toLocaleString("es-UY",{maximumFractionDigits:1});
-  const latest=points.at(-1),label='<p class="home-chart-subtitle">'+safe(item.name)+' · kg registrados</p>';
-  if(points.length<2)return label+'<div class="home-chart-single"><strong>'+safe(format(toKg(latest.load)))+' kg</strong><p class="home-secondary">Una sesión registrada; todavía no hay una tendencia.</p></div>';
-  const loads=points.map(p=>toKg(p.load)),low=Math.min(...loads),high=Math.max(...loads);
-  const rawStep=Math.max(1,(high-low)/3),scale=10**Math.floor(Math.log10(rawStep));
-  const step=([1,2,5,10].find(n=>n*scale>=rawStep)||10)*scale;
-  const min=Math.max(0,Math.floor(low/step)*step),max=Math.max(min+3*step,Math.ceil(high/step)*step);
-  const left=39,right=299,top=12,bottom=105;
-  const y=n=>bottom-(n-min)/(max-min)*(bottom-top);
-  const coords=loads.map((n,i)=>[left+i*(right-left)/(loads.length-1),y(n)]);
-  const marks=Array.from({length:Math.round((max-min)/step)+1},(_,i)=>min+i*step);
-  const description=points.map(p=>pretty(p.date)+": "+format(toKg(p.load))+" kg").join("; ");
-  const grid=marks.map(n=>'<text x="2" y="'+(y(n)+4)+'" class="home-chart-axis">'+safe(format(n))+'</text><path d="M'+left+' '+y(n)+' H'+right+'" class="home-chart-grid"/>').join("");
-  const line=coords.map(c=>c.join(",")).join(" ");
-  return label+'<svg class="home-chart" viewBox="0 0 310 116" role="img" aria-label="'+safe("Cargas registradas: "+description)+'">'+grid+'<polygon points="'+left+','+bottom+' '+line+' '+right+','+bottom+'" class="home-chart-area"/><polyline points="'+line+'" class="home-chart-line"/>'+coords.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.6" class="home-chart-dot"/>').join("")+'</svg><div class="home-chart-dates"><span>'+safe(points[0].date.slice(5).split("-").reverse().join("/"))+'</span><span>'+safe(latest.date.slice(5).split("-").reverse().join("/"))+'</span></div><p class="home-chart-caption">Cargas máximas registradas.</p>';
+  if(blocked)return '<p class="strength-chart-empty">Consulta la evolución al resolver la sincronización.</p>';
+  if(!item)return '<p class="strength-chart-empty">Registra cargas en series realizadas para ver tu evolución.</p>';
+  return '<p class="home-chart-subtitle">'+safe(item.name)+'</p>'+GymProgress.chartMarkup(item,8);
  }
  function render(root,data,openRoutine,openPanel,insights,extrasRoot){
   if(!root)return;
