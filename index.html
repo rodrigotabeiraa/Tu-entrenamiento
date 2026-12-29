@@ -377,6 +377,7 @@ let records=read("gymSessionsV3",{}),person=null,day=1,index=0,part=0,session=nu
 let authUser=null,authProfile=null,cloudTimers=new Map(),cloudWrites=new Map();
 function profileCode(p){
  if(p?.role==="coach")return "coach";
+ if(p&&Object.hasOwn(p,"legacy_key"))return p.legacy_key||"user-"+p.id;
  let n=String(p?.display_name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
  if(n.startsWith("roy"))return "roy";
  if(n.startsWith("vale"))return "valentina";
@@ -430,8 +431,9 @@ async function loadCloudSessions(){
 }
 async function activateAuth(user){
  authUser=user;
- let {data,error}=await gymSupabase.from("gym_profiles").select("id,display_name,role").eq("id",user.id).single();
+ let {data,error}=await gymSupabase.from("gym_profiles").select("*").eq("id",user.id).single();
  if(error||!data){authUser=null;authMessage("No aparece el perfil de GYM MOTI. Revisa que el usuario se haya creado después de instalar las tablas.",true);return}
+ if(data.role==="athlete"&&data.is_active===false){await closeInactiveAccount();return}
  authProfile=data;person=profileCode(data);
  if(data.role==="athlete"){
   let {data:routine,error:routineError}=await gymSupabase.from("gym_routines").select("plan").eq("profile_id",user.id).maybeSingle();
@@ -446,6 +448,22 @@ async function activateAuth(user){
  el("#authGate").hidden=true;el("#logout").hidden=false;
  home();
 }
+async function closeInactiveAccount(){
+ try{await gymSupabase.auth.signOut()}
+ finally{
+  session=null;
+  showLogin("Tu cuenta está inactiva. Pídele al profe que la reactive para entrar.",true);
+  renderRest();
+ }
+}
+document.addEventListener("visibilitychange",async()=>{
+ if(document.visibilityState!=="visible"||authProfile?.role!=="athlete"||authProfile.is_active!==true)return;
+ const id=authUser?.id;
+ try{
+  const {data,error}=await gymSupabase.from("gym_profiles").select("is_active").eq("id",id).single();
+  if(!error&&data?.is_active===false&&authUser?.id===id)await closeInactiveAccount();
+ }catch{}
+});
 function showLogin(message="",bad=false){
  authUser=null;authProfile=null;person=null;el("#authGate").hidden=false;el("#home").hidden=true;
  document.body.classList.remove("session-active");

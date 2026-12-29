@@ -24,6 +24,10 @@
 .coach-athlete-actions .plain { color:#e8dce3; }
 .coach-athlete-actions button { flex:1 1 auto;font-size:13px;line-height:1.25; }
 .coach-library { max-width:480px; }
+.coach-directory-filters { display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px; }
+.athlete-state { display:inline-block;margin-top:6px;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700; }
+.athlete-state.state-active { color:#bcf1d0;background:#18352a; }
+.athlete-state.state-inactive { color:#f4d0a0;background:#3d2e1d; }
 .coach-empty { margin:0;color:#d0c9d2; }
 .coach-plan-tools summary,.coach-exercise-fields summary { cursor:pointer;color:#f4a4b3; }
 .coach-plan-tools summary { width:max-content;max-width:100%;padding:5px 0; }
@@ -66,6 +70,7 @@
 .coach-account-alias { margin-top:12px; }
 .coach-account-form .account-error { color:#ff9aa7; }
 @media(max-width:480px) {
+  .coach-directory-filters { grid-template-columns:minmax(0,1fr); }
   .coach-nav { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .coach-heading { align-items:flex-start; }
   .coach-plan-save,.coach-toolbar { align-items:stretch; }
