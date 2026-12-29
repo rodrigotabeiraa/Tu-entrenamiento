@@ -373,3 +373,55 @@
 .workspace-actions button{flex:1;min-width:min(100%,130px);min-height:44px}
 .dashboard textarea,.workspace-entry textarea{width:100%;resize:vertical;min-height:75px;box-sizing:border-box;background:#111114;color:#f4f4f5;border:1px solid #57505b;border-radius:9px;padding:9px;font:inherit;font-size:16px}
 .workspace-trend-point{padding:6px 0;border-top:1px solid #443e47;font-size:13px;color:#dfd9e1}
+
+/* Athlete landing: gym brand, real training state, mobile-first. */
+.home-welcome{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:3px 4px}
+.home-welcome h2{margin:0;font-size:clamp(26px,5vw,38px);letter-spacing:-.7px;line-height:1.12}
+.home-eyebrow{color:#b9b3bb;font-size:11px;font-weight:750;letter-spacing:.15em;margin:0 0 5px}
+.home-dashboard{display:grid;gap:14px;min-width:0}
+.home-training{display:grid;gap:16px;padding:clamp(20px,4vw,32px);border-radius:22px;border:1px solid #73424d;background:radial-gradient(ellipse at top right,#56262e 0%,#23191d 54%,#1b191c 100%);overflow:hidden}
+.home-date{color:#edb9c0;font-weight:650;font-size:14px;text-transform:capitalize}
+.home-hero-content{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.home-hero-content>div:first-child{min-width:0}
+.home-hero-content h2{font-size:clamp(24px,4.6vw,36px);line-height:1.15;margin:0}
+.home-detail{font-size:14px;color:#ddd1d5;margin:8px 0 0}
+.home-hero-progress{flex:none;text-align:right}
+.home-hero-progress strong{display:block;font-size:clamp(29px,7vw,43px);line-height:1;font-weight:850;color:#fff;font-variant-numeric:tabular-nums}
+.home-hero-progress strong span{font-size:.5em;color:#e9bcc3}
+.home-hero-progress small{font-size:11px;color:#e4c8ce}
+.home-progress-track{height:10px;border-radius:12px;background:#59373e;overflow:hidden}
+.home-progress-track span{height:100%;display:block;border-radius:12px;background:#f15668;transition:width .2s}
+.home-extra,.home-warning{font-size:13px;color:#efc4ca;margin:0}
+.home-cta.next{width:100%;min-height:52px;border-radius:14px;font-size:17px;font-weight:750}
+.home-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.home-section-heading h3{margin:0}
+.home-section-heading>span{font-size:13px;color:#bab4bd}
+.home-week-days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.home-day{border:1px solid #4a434c;border-radius:13px;background:#211e23;color:#f4edf4;display:grid;gap:4px;padding:12px 4px;text-align:center;min-width:0}
+.home-day span{font-size:14px;color:#c9bfc9}.home-day strong{font-size:25px}.home-day small{font-size:11px;color:#ccc3cc;overflow-wrap:anywhere}
+.home-day[aria-current="date"]{border-color:#ff6476;box-shadow:inset 0 0 0 1px #ff6476}
+.home-day[data-state=complete]{background:#193129;border-color:#47765c}.home-day[data-state=complete] small{color:#c8edcf}
+.home-day[data-state=started]{background:#362329;border-color:#985361}.home-day[data-state=started] small{color:#ffd0d6}
+.home-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:14px;padding-top:14px;border-top:1px solid #3d373f;gap:8px}
+.home-metrics div{display:grid;gap:3px;text-align:center}
+.home-metrics strong{font-size:clamp(21px,4vw,28px);line-height:1.2;font-variant-numeric:tabular-nums}
+.home-metrics span{font-size:12px;color:#bcb5bf;line-height:1.3}
+.home-notice{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #403943}
+.home-notice strong,.home-notice small{display:block}.home-notice small{color:#b7afb9;margin-top:4px;font-size:12px}.home-notice strong{font-size:14px}
+.home-new{color:#ffe9ee;background:#652c39;border:1px solid #ab5267;border-radius:999px;font-size:11px;padding:4px 9px;font-weight:750}
+.home-news-link{width:100%;margin-top:8px}.home-news .home-section-heading .plain{font-size:13px}
+.home-shortcuts h3{padding:0 4px;margin:0 0 10px}
+.home-shortcut-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.home-shortcut.plain{display:grid;gap:5px;text-align:left;min-height:110px;background:#19171b;color:#f4edf4;border:1px solid #413943;border-radius:15px;padding:14px}
+.home-shortcut-symbol{font-size:23px;color:#ff687b;line-height:1}.home-shortcut strong{font-size:15px}.home-shortcut small{color:#bdb4bf;font-size:12px}
+.athlete-profile .athlete-nav{grid-template-columns:repeat(7,minmax(0,1fr))}
+@media(max-width:740px){.athlete-profile .athlete-nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.athlete-profile .athlete-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.athlete-profile .athlete-nav button:last-child{grid-column:auto}.home-hero-content{gap:9px}.home-hero-progress small{font-size:10px}.home-welcome .plain{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.home-progress-track span{transition:none}}
+/* Keep primary workout card above the fold on narrow phones. */
+@media(max-width:520px){
+ .athlete-profile .athlete-nav{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;padding:5px;gap:5px}
+ .athlete-profile .athlete-nav button{flex:0 0 auto;min-width:76px;padding:7px 10px;scroll-snap-align:start;white-space:nowrap;font-size:13px}
+}
+
+.home-shortcut-grid .home-shortcut:last-child:nth-child(odd){grid-column:1/-1;min-height:80px}

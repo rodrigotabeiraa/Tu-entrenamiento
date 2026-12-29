@@ -1,4 +1,4 @@
-function renderAthleteDashboard(root, profile, email, history, openRoutine, plan, historyBlocked=false) {
+function renderAthleteDashboard(root, profile, email, history, openRoutine, plan, historyBlocked=false,version=null) {
   const athlete = profileCode(profile);
   const today = dateKey(new Date());
   const trainings = Object.values(history).filter(item =>
@@ -14,15 +14,12 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
 
   root.innerHTML = `
     <div class="dashboard athlete-profile">
-      <section class="dash-card dash-welcome">
-        <div>
-          <h2>Bienvenido, ${h(profile.display_name)}</h2>
-          <p class="dash-training-number">Llevas <strong>${attendance.length} ${attendance.length === 1 ? "día" : "días"} de entrenamiento</strong></p>
-          <p class="muted">Fecha de inicio: ${h(startLabel)}</p>
-        </div>
-        <button class="next" type="button" data-open-routine>Ir a mi rutina →</button>
-      </section>
+      <header class="home-welcome">
+        <div><h2>Hola, ${h(profile.display_name)}</h2></div>
+        <button class="plain" type="button" data-open-routine hidden>Mi rutina →</button>
+      </header>
       <nav class="athlete-nav" aria-label="Perfil del atleta">
+        <button type="button" data-profile-view="home" aria-controls="athleteStart">Inicio</button>
         <button type="button" data-profile-view="progress" aria-controls="athleteProgress">Progreso</button>
         <button type="button" data-profile-view="insights" aria-controls="athleteInsights">Mapa y logros</button>
         <button type="button" data-profile-view="recovery" aria-controls="athleteRecovery">Recuperación</button>
@@ -30,7 +27,8 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
         <button type="button" data-profile-view="body" aria-controls="athleteBody">Datos corporales</button>
         <button type="button" data-profile-view="account" aria-controls="athleteAccount">Mi cuenta</button>
       </nav>
-      <section id="athleteProgress" class="dashboard" data-profile-panel="progress" aria-label="Progreso">
+      <section id="athleteStart" class="home-dashboard" data-profile-panel="home" aria-label="Inicio"></section>
+      <section id="athleteProgress" class="dashboard" data-profile-panel="progress" aria-label="Progreso" hidden>
       <section class="dash-card adaptive-dashboard">
         <h3>Entrenador adaptativo</h3>
         <p class="adaptive-muted">Tus próximas decisiones, basadas en entrenamientos confirmados. El objetivo del profe no se modifica.</p>
@@ -42,6 +40,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
       </section>
       <section class="dash-card">
         <h3>Actividad de las últimas 4 semanas</h3>
+        <p class="muted dash-caption">Primer día registrado: ${h(startLabel)}</p>
         <ul class="dash-bars" data-activity></ul>
       </section>
         <section class="dash-card">
@@ -117,13 +116,37 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
     </div>`;
 
   const find = selector => root.querySelector(selector);
-  find("[data-open-routine]").onclick = openRoutine;
+  const overview=GymAthleteHome.build(plan,history,athlete,monday(),today,version,historyBlocked);
+  const homePanel=find("#athleteStart");
+  const service=GymCoachWorkspace.api(gymSupabase,GYM_SUPABASE_URL,GYM_SUPABASE_KEY,profile.id);
+  let activeView="home",noticeToken=0,noticeBusy=false;
+  const homeGuard=()=>homePanel.isConnected&&authUser?.id===profile.id&&screen==="home";
+  async function refreshNotices(){
+    if(!homeGuard()||noticeBusy)return;
+    const token=++noticeToken,container=find("[data-home-notices]"),button=find("[data-home-refresh]");
+    noticeBusy=true;button.disabled=true;
+    try{
+      const [messages,decisions]=await Promise.all([service.latestCoachMessage(profile.id,homeGuard),service.recentDecisions(profile.id,homeGuard)]);
+      if(!homeGuard()||token!==noticeToken)return;
+      let seen={};try{seen=GymAthleteHome.readSeen(localStorage,profile.id)}catch{}
+      GymAthleteHome.renderNotices(container,GymAthleteHome.noticeRows(messages[0],decisions.find(d=>d.decided_at),seen));
+    }catch{if(homeGuard()&&token===noticeToken)container.textContent="No se pudieron consultar las respuestas. Actualiza cuando tengas conexión."}
+    finally{noticeBusy=false;if(button.isConnected)button.disabled=false}
+  }
+  GymAthleteHome.render(homePanel,overview,openRoutine,view=>showProfileView(view));
+  find("[data-home-refresh]").onclick=refreshNotices;
+  find("[data-open-routine]").onclick = ()=>openRoutine(overview.target.day);
+
   const viewButtons = [...root.querySelectorAll("[data-profile-view]")];
   const panels = [...root.querySelectorAll("[data-profile-panel]")];
-  let bodyLoaded = false, insightsLoaded = false, recoveryLoaded = false, messagesLoaded=false;
+  let bodyLoaded = false, insightsLoaded = false, recoveryLoaded = false, messagesLoaded=false,progressLoaded=false,accountLoaded=false;
   function showProfileView(view) {
+    activeView=view;find("[data-open-routine]").hidden=view==="home";
+    if(view==="home")refreshNotices();
     viewButtons.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.profileView===view)));
     panels.forEach(panel=>{panel.hidden=panel.dataset.profilePanel!==view});
+    if(view==="progress"&&!progressLoaded){progressLoaded=true;setupProgress()}
+    if(view==="account"&&!accountLoaded){accountLoaded=true;setupPasswordForm(find("[data-password-form]"));showAccountAlias(find("[data-account-alias]"),profile.id)}
     if(view==="insights"&&!insightsLoaded){
       insightsLoaded=true;
       GymMuscleMap.render(find("[data-muscle-map]"),history,athlete,today,historyBlocked);
@@ -136,17 +159,18 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
     if(view==="messages"&&!messagesLoaded){
       messagesLoaded=true;
       const panel=find("[data-athlete-conversation]");
-      GymCoachWorkspace.renderConversation(panel,GymCoachWorkspace.api(gymSupabase,GYM_SUPABASE_URL,GYM_SUPABASE_KEY,profile.id),profile.id,{guard:()=>authUser?.id===profile.id&&screen==="home"});
-    }
+      GymCoachWorkspace.renderConversation(panel,service,profile.id,{guard:()=>authUser?.id===profile.id&&screen==="home",viewerId:profile.id,
+        onSeen:latest=>{if(activeView==="messages"&&homeGuard())try{GymAthleteHome.markSeen(localStorage,profile.id,latest)}catch{}}
+      });
+    }else if(view==="messages"&&messagesLoaded){find("[data-workspace-refresh]")?.click()}
     if(view==="body"&&!bodyLoaded){
       bodyLoaded=true;
       setupBodyMetrics(find("[data-body-form]"),find("[data-body-history]"),profile.id);
     }
   }
   viewButtons.forEach(button=>button.onclick=()=>showProfileView(button.dataset.profileView));
-  showProfileView("progress");
-  setupPasswordForm(find("[data-password-form]"));
-  showAccountAlias(find("[data-account-alias]"),profile.id);
+  showProfileView("home");
+  function setupProgress(){
   GymAdaptive.dashboard(find("[data-adaptive-dashboard]"),plan,history,athlete,monday(),historyBlocked);
   GymProgress.render(find("[data-progress-history]"),history,athlete,today,historyBlocked);
   const period = find("[data-period]");
@@ -209,6 +233,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
   }
   period.onchange = muscle.onchange = renderStats;
   renderStats();
+  }
 }
 
 async function showAccountAlias(row, profileId) {

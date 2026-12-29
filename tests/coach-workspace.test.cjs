@@ -91,9 +91,9 @@ test("workspace migration limits anonymous, actor and decision writes; original 
 });
 test("both pages load workspace, coach opens templates as draft, athlete rechecks digital approval",()=>{
  const index=fs.readFileSync(path.join(root,"index.html"),"utf8"),coach=fs.readFileSync(path.join(root,"Area-del-profe.html"),"utf8"),dash=fs.readFileSync(path.join(root,"assets/athlete-dashboard.js"),"utf8");
- for(const page of [index,coach])assert.match(page,/assets\/coach-workspace\.js\?v=20261229-r7/);
+ for(const page of [index,coach])assert.match(page,/assets\/coach-workspace\.js\?v=20261229-r[0-9]+/);
  assert.match(coach,/plans\[key\]=GymCoachWorkspace.applyTemplate\(template,plans\[key\]\)/);
- assert.match(coach,/dirtyPlans.add\(key\);chooseSection\("plans"\)/);
+ assert.match(coach,/dirtyPlans.add\(key\);persistRoutineDraft\(key\);chooseSection\("plans"\)/);
  assert.match(index,/if\(approval\?\.status!=="approved"\)/);
  assert.match(index,/if\(approval\)extra.alternativeFor.approvalRequestId=approval.id/);
  assert.match(dash,/data-profile-view="messages"/);

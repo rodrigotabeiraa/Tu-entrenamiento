@@ -1,8 +1,8 @@
 // A release check is deliberately informational. Never reload a workout
 // automatically; the caller must confirm that their local changes are safe.
 const GymAppUpdate=(()=>{
- const BUILD=2026122907;
- const LABEL="29/12/2026 · r7";
+ const BUILD=2026122908;
+ const LABEL="29/12/2026 · r8";
  function isNewer(manifest,current=BUILD){
   return Number.isSafeInteger(manifest?.build)&&manifest.build>current;
  }

@@ -109,7 +109,7 @@ test("coach report loader and renderer accept valid data, skip invalid data, esc
   const query = {select(){return this},order(){return this},page(){return Promise.resolve({data:cloudRows,error:null})}};
   const elements = {};
   const ctx = vm.createContext({
-    gymSupabase:{from:()=>query}, profileIds:{test:"test-id"},plans:{test:{name:"Atleta"}},
+    gymSupabase:{from:()=>query}, teacherUser:{id:"test-coach"}, profileIds:{test:"test-id"},plans:{test:{name:"Atleta"}},
     reports:[], rejectedCloudSessions:0,rejectedCachedReports:[],
     reportFilter:null,labels:{1:"Lunes",3:"Miércoles",5:"Viernes"},
     document:{querySelectorAll:()=>[]},

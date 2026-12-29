@@ -5,6 +5,18 @@ const GymCoachWorkspace=(()=>{
  const tables={templates:"gym_routine_templates",messages:"gym_coach_messages",requests:"gym_alternative_requests"};
  const safe=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const uuid=()=>crypto.randomUUID();
+ // Unsaved message drafts are kept only in this signed-in page session.
+ // Never write message content to localStorage or another account's draft.
+ const messageDrafts=new Map();
+ const draftKey=(viewer,target)=>viewer+"|"+target;
+ function saveMessageDraft(viewer,target,value,sendId=null){
+  if(!viewer||!target)return;
+  const key=draftKey(viewer,target);
+  if(value)messageDrafts.set(key,{value,sendId});else messageDrafts.delete(key);
+ }
+ function messageDraft(viewer,target){return messageDrafts.get(draftKey(viewer,target))||{value:"",sendId:null}}
+ function clearDrafts(viewer){for(const key of messageDrafts.keys())if(key.startsWith(viewer+"|"))messageDrafts.delete(key)}
+ const point=(row,field)=>row?.id&&typeof row[field]==="string"?{id:row.id,time:row[field]}:null;
  const date=value=>new Date(value).toLocaleString("es-UY",{dateStyle:"short",timeStyle:"short"});
  const text=(value,max)=>{const s=String(value??"").trim();if(!s||s.length>max)throw Error("Completa un texto válido (máximo "+max+" caracteres).");return s};
  // Only copy the exercise prescription, never athlete names, weights, logs,
@@ -71,6 +83,9 @@ const GymCoachWorkspace=(()=>{
    createTemplate:(row,guard)=>call(tables.templates,{method:"POST",row,guard}),
    removeTemplate:(id,guard)=>call(tables.templates,{method:"DELETE",filters:{id},guard}),
    messages:(id,offset,guard)=>call(tables.messages,{filters:{profile_id:id},offset,guard}),
+   latestCoachMessage:(id,guard)=>call(tables.messages,{filters:{profile_id:id,sender_role:"coach"},limit:1,guard}),
+   messageById:(id,profileId,guard)=>call(tables.messages,{filters:{id,profile_id:profileId},limit:1,guard}),
+   recentDecisions:(id,guard)=>call(tables.requests,{filters:{profile_id:id},limit:5,order:"decided_at.desc.nullslast,id.desc",guard}),
    send:(row,guard)=>call(tables.messages,{method:"POST",row,guard}),
    requests:(id,offset,guard)=>call(tables.requests,{filters:{...(id?{profile_id:id}:{})},offset,guard}),
    pending:(id,guard)=>call(tables.requests,{filters:{status:"pending",...(id?{profile_id:id}:{})},limit:100,order:"created_at.asc,id.asc",guard}),
@@ -103,15 +118,19 @@ const GymCoachWorkspace=(()=>{
   }
   return card;
  }
- function renderConversation(root,service,profileId,{coach=false,guard=()=>true,version=null}={}){
+ function renderConversation(root,service,profileId,{coach=false,guard=()=>true,version=null,viewerId=profileId,onSeen=()=>{}}={}){
   if(!root)return;
   root.innerHTML='<div class="workspace-heading"><h3>Mensajes</h3><button class="plain" type="button" data-workspace-refresh>Actualizar</button></div><p class="muted dash-caption">Conversación privada entre esta cuenta y los profes autorizados. No envía notificaciones externas.</p>'+
    '<form data-workspace-message><label>Nuevo mensaje<textarea name="body" required maxlength="2000" rows="3" placeholder="Escribe una observación o consulta…"></textarea></label><button type="submit" class="next">Enviar mensaje</button></form>'+
    '<p role="status" class="note" data-workspace-status></p><div data-workspace-thread></div><button type="button" class="plain" hidden data-workspace-more-messages>Ver mensajes anteriores</button>'+
-   '<h3>Solicitudes de alternativas</h3><p class="muted dash-caption">'+(coach?"Revisa el movimiento y las series y repeticiones antes de decidir.":"Solicita una alternativa desde tu rutina. Aquí puedes consultar la respuesta del profe.")+'</p><div data-workspace-pending></div><div data-workspace-requests></div><button type="button" class="plain" hidden data-workspace-more-requests>Ver solicitudes anteriores</button>';
+   '<h3>Solicitudes de alternativas</h3><p class="muted dash-caption">'+(coach?"Revisa el movimiento y las series y repeticiones antes de decidir.":"Solicita una alternativa desde tu rutina. Aquí puedes consultar la respuesta del profe.")+'</p><div data-workspace-recent></div><div data-workspace-pending></div><div data-workspace-requests></div><button type="button" class="plain" hidden data-workspace-more-requests>Ver solicitudes anteriores</button>';
   const $=s=>root.querySelector(s),status=$("[data-workspace-status]"),form=$("[data-workspace-message]"),thread=$("[data-workspace-thread]"),requests=$("[data-workspace-requests]"),moreMessages=$("[data-workspace-more-messages]"),moreRequests=$("[data-workspace-more-requests]");
   const current=()=>root.isConnected&&guard();
-  let messageOffset=0,requestOffset=0,busy=false,epoch=0,unsent=null;
+  let messageOffset=0,requestOffset=0,busy=false,epoch=0,unsent=null,recentIds=new Set();
+  const savedDraft=messageDraft(viewerId,profileId);form.elements.body.value=savedDraft.value;
+  if(savedDraft.sendId)unsent={id:savedDraft.sendId,profile_id:profileId,sender_role:coach?"coach":"athlete",body:savedDraft.value.trim()};
+  form.elements.body.oninput=()=>{unsent=null;saveMessageDraft(viewerId,profileId,form.elements.body.value)};
+
   const report=s=>{if(current())status.textContent=s};
   function appendMessage(row){
    const box=createNode("article",null,"workspace-entry workspace-message-"+row.sender_role);
@@ -134,6 +153,7 @@ const GymCoachWorkspace=(()=>{
    if(!current()||token!==epoch)return;
    if(reset)thread.replaceChildren();rows.forEach(appendMessage);messageOffset=offset+rows.length;moreMessages.hidden=rows.length<50;
    if(!messageOffset)thread.append(createNode("p","Todavía no hay mensajes.","muted"));
+   if(!coach&&reset)onSeen({message:point(rows.find(r=>r.sender_role==="coach"),"created_at")});
    return rows;
   }
   async function loadRequests(reset=false){
@@ -149,7 +169,15 @@ const GymCoachWorkspace=(()=>{
      if(!pending.length)pendingRoot.append(createNode("p","No hay solicitudes pendientes.","muted"));
     }
     rows.filter(row=>row.status!=="pending").forEach(row=>appendRequest(row));
-   }else rows.forEach(row=>appendRequest(row));
+   }else {
+    if(reset){
+     const recent=(await service.recentDecisions(profileId,current)).filter(row=>row.decided_at);
+     if(!current()||token!==epoch)return;
+     const recentRoot=$("[data-workspace-recent]");recentRoot.replaceChildren();recentIds=new Set(recent.map(r=>r.id));
+     if(recent.length){recentRoot.append(createNode("h4","Respuestas recientes"));recent.forEach(row=>appendRequest(row,recentRoot));onSeen({decision:point(recent[0],"decided_at")})}
+    }
+    rows.filter(row=>!recentIds.has(row.id)).forEach(row=>appendRequest(row));
+   }
    requestOffset=offset+rows.length;moreRequests.hidden=rows.length<50;
    if(!requestOffset)requests.append(createNode("p","Todavía no hay solicitudes.","muted"));
   }
@@ -170,14 +198,17 @@ const GymCoachWorkspace=(()=>{
    try{
     const body=text(value,2000);
     if(!unsent||unsent.body!==body)unsent={id:uuid(),profile_id:profileId,sender_role:coach?"coach":"athlete",body};
-    try{await service.send(unsent,current)}
+    const attempt=unsent;saveMessageDraft(viewerId,profileId,value,attempt.id);
+    try{await service.send(attempt,current)}
     catch(error){
-     // A lost POST response may still have committed. Confirm exact ID before
-     // clearing the draft; repeated clicks reuse the same message ID.
-     const rows=await service.messages(profileId,0,current);
-     if(!rows.some(row=>row.id===unsent.id&&row.body===body))throw error;
+     // Recover an ambiguous response by exact message ID rather than the
+     // most recent page. Never send the same uncertain draft under a new ID.
+     const rows=await service.messageById(attempt.id,profileId,current);
+     if(!rows.some(row=>row.id===attempt.id&&row.body===body))throw error;
     }
-    unsent=null;if(current()&&form.elements.body.value===value)form.reset();
+    if(messageDraft(viewerId,profileId).sendId===attempt.id)saveMessageDraft(viewerId,profileId,"");
+    if(unsent===attempt)unsent=null;
+    if(current()&&form.elements.body.value===value)form.reset();
     await refresh();report("Mensaje enviado.");
    }catch(error){report(error.message)}
    finally{button.disabled=false}
@@ -224,13 +255,13 @@ const GymCoachWorkspace=(()=>{
   };
   $("[data-template-refresh]").onclick=()=>load();more.onclick=()=>load(false);load();
  }
- function renderCoachInbox(root,service,athletes,guard){
+ function renderCoachInbox(root,service,athletes,guard,viewerId){
   root.innerHTML='<section class="dash-card"><div class="workspace-heading"><h2>Mensajes y alternativas</h2><button type="button" class="plain" data-inbox-pending-refresh>Actualizar pendientes</button></div><div data-inbox-pending role="status"></div><label>Atleta<select data-inbox-athlete></select></label><div data-inbox-content></div></section>';
   const select=root.querySelector("[data-inbox-athlete]"),panel=root.querySelector("[data-inbox-content]");
   select.replaceChildren(...athletes.map(a=>new Option(a.name,a.key)));if(!athletes.length){panel.textContent="No hay atletas activos.";return}
   let selection=0;
   const render=()=>{const athlete=athletes.find(a=>a.key===select.value),token=++selection;
-   if(athlete)renderConversation(panel,service,athlete.id,{coach:true,version:athlete.version,guard:()=>guard()&&selection===token})};
+   if(athlete)renderConversation(panel,service,athlete.id,{coach:true,viewerId,version:athlete.version,guard:()=>guard()&&selection===token})};
   select.onchange=render;render();
   const pend=root.querySelector("[data-inbox-pending]");
   async function pending(){
@@ -245,5 +276,5 @@ const GymCoachWorkspace=(()=>{
   }
   root.querySelector("[data-inbox-pending-refresh]").onclick=pending;pending();
  }
- return {templateDays,applyTemplate,requestFields,matchesRequest,exactRequest,api,renderConversation,renderTemplates,renderCoachInbox,statusLabels};
+ return {templateDays,applyTemplate,requestFields,matchesRequest,exactRequest,api,renderConversation,renderTemplates,renderCoachInbox,statusLabels,saveMessageDraft,messageDraft,clearDrafts};
 })();
