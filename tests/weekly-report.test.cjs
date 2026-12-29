@@ -67,7 +67,7 @@ test("athlete and coach use the same analytical PDF text, keeping original detai
  const a=exercise("chest","Press",[true],[{weights:[100],reps:[12]}]);
  for(const file of ["index.html","Area-del-profe.html"]){
   const html=fs.readFileSync(path.join(root,file),"utf8");
-  assert.match(html,/assets\/weekly-report\.js\?v=20261229-r13/);
+  assert.match(html,/assets\/weekly-report\.js\?v=20261229-r20/);
   const pdfSource=html.slice(html.indexOf("function weeklyPDFBytes(report)"),html.indexOf("function exportWeeklyPDF(report)"));
   vm.runInContext(pdfSource,ctx);
   vm.runInContext('var brandLogo=""',ctx);
@@ -76,9 +76,82 @@ test("athlete and coach use the same analytical PDF text, keeping original detai
   const pdf=Buffer.from(bytes).toString("latin1");
   assert.match(pdf,/%PDF-1.4/);
   assert.ok(pdf.includes(Buffer.from("RADAR DE LA SEMANA","latin1").toString("hex")));
+  assert.ok(pdf.includes(Buffer.from("DEPORTE EN CIFRAS","latin1").toString("hex")));
+  assert.ok(pdf.includes(Buffer.from("TIPS DE ENTRENAMIENTO","latin1").toString("hex")));
+  assert.ok(pdf.includes(Buffer.from("Karlos Nasar","latin1").toString("hex")));
   assert.ok(pdf.includes(Buffer.from("DETALLE DE ENTRENAMIENTOS","latin1").toString("hex")));
  }
  const athlete=fs.readFileSync(path.join(root,"index.html"),"utf8");
  assert.match(athlete,/type:"gym-report-v3",person:p,name:publishedPlans\[p\].name,week:w,sessions/);
  assert.match(athlete,/GymWeekly.render\(analytics,previous,w\)/);
+});
+
+test("sports calendar rotates by UTC week, preserves historical edition and never reuses exhausted facts",()=>{
+ const ids=new Set(),tipTitles=new Set(),texts=new Set();
+ for(let i=0;i<40;i++){
+  const week=insights.shift("2026-12-14",i*7);
+  const first=weekly.editorial(week),again=weekly.editorial(week);
+  assert.equal(first.facts.length,2);assert.deepEqual(first,again);
+  for(const f of first.facts){
+   assert.ok(!ids.has(f.id),f.id);ids.add(f.id);
+   assert.ok(!texts.has(f.text));texts.add(f.text);
+   assert.match(f.sourceUrl,/^https:\/\//);assert.ok(f.sourceName);
+   assert.ok(f.category&&f.value&&f.text);
+  }
+  assert.ok(!tipTitles.has(first.tip[0]));tipTitles.add(first.tip[0]);
+ }
+ assert.equal(ids.size,80);assert.equal(tipTitles.size,40);
+ assert.equal(weekly.editorial(insights.shift("2026-12-14",280)).facts.length,0);
+ assert.equal(weekly.editorial("2026-12-13").facts.length,0);
+ assert.equal(weekly.editorial("not-a-week").facts.length,0);
+ assert.equal(weekly.editorial("2027-01-02").facts.length,0);
+});
+test("sports data uses identical facts in web and PDF, compares only recorded volume against a single lift and never duplicates the generic mass examples",()=>{
+ const a=weekly.aggregate([day("2026-12-28","2026-12-28",[exercise("chest","Press",[true],[{weights:[100],reps:[10]}])])]);
+ const w="2026-12-28",content=weekly.sportContent(a,w),html=weekly.render(a,null,w);
+ const sections=weekly.pdfSections(a,null,w);
+ assert.equal(content.facts[0].id,"nasar");assert.equal(content.facts[1].id,"mbappe-shot");
+ assert.match(content.facts[0].comparison,/Solo es una equivalencia numérica/);
+ assert.equal(content.facts[1].comparison,"");
+ assert.match(html,/Karlos Nasar/);assert.match(html,/Kylian Mbappé/);
+ assert.match(html,/Tips de entrenamiento/);assert.match(html,/rel="noopener noreferrer"/);
+ assert.doesNotMatch(html,/masa de un auto|masa de una botella|masa de un elefante/);
+ assert.ok(sections.find(s=>s[0]==="DEPORTE EN CIFRAS").join(" ").includes(content.facts[0].text));
+ assert.ok(sections.find(s=>s[0]==="TIPS DE ENTRENAMIENTO").join(" ").includes(content.tips[0][0]));
+ const blank=weekly.sportContent(weekly.aggregate([]),w);
+ assert.equal(blank.facts[0].comparison,"");assert.equal(blank.tips[1][0],"Empieza con tu rutina");
+ const old=weekly.sportContent(a,"2025-01-06");
+ assert.equal(old.facts.length,0);assert.equal(old.tips.length,1);
+});
+test("actual summary view reacts to a different week, shares the date with PDF and keeps JSON backup unchanged",()=>{
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
+ const src=html.slice(html.indexOf("function renderSummary(p,w)"),html.indexOf("// Check releases in the background"));
+ const id="synthetic",week="2026-12-28",next="2027-01-04",e=exercise("chest","Press de prueba",[true],[{weights:[100],reps:[12]}]);
+ const records={};records[[id,week,1].join(":")]=day(week,week,[e],id);
+ const elements={},calls=[];
+ Object.assign(ctx,{
+  records,days:[1,3,5,2,4,6],recordKey:(p,w,d)=>[p,w,d].join(":"),syncContext:null,
+  dateKey:()=>"2026-12-29",publishedPlans:{[id]:{name:"Atleta sintético"}},
+  h:s=>String(s),labels:{1:"Sesión 1"},stats:()=>({done:1,expected:1,extra:0}),logSummary:()=>"",
+  el:id=>elements[id]??(elements[id]={}),goHome:()=>{},monday:s=>s,dateFrom:s=>s,
+  exportWeeklyPDF:report=>calls.push(["pdf",report]),download:(name,report)=>calls.push(["json",report])
+ });
+ vm.runInContext(src,ctx);
+ const render=vm.runInContext("renderSummary",ctx);
+ render(id,week);
+ assert.match(elements["#summary"].innerHTML,/Karlos Nasar/);
+ assert.match(elements["#summary"].innerHTML,/Kylian Mbappé/);
+ assert.match(elements["#summary"].innerHTML,/Tu semana en movimiento/);
+ elements["#exportReport"].onclick();elements["#exportData"].onclick();
+ assert.equal(calls[0][1].week,week);assert.equal(calls[0][1].sessions.length,1);
+ assert.equal(calls[1][1].type,"gym-report-v3");
+ assert.equal(calls[1][1].person,id);
+ assert.deepEqual(Object.keys(calls[1][1]).sort(),["name","person","sessions","type","week"]);
+ elements["#week"].onchange({target:{value:next}});
+ assert.match(elements["#summary"].innerHTML,/Olivia Reeves/);
+ assert.doesNotMatch(elements["#summary"].innerHTML,/Karlos Nasar/);
+ assert.match(elements["#summary"].innerHTML,/id="exportReport" disabled/);
+ elements["#week"].onchange({target:{value:week}});
+ assert.match(elements["#summary"].innerHTML,/Karlos Nasar/);
+ assert.match(elements["#summary"].innerHTML,/weekly-fact-comparison/);
 });

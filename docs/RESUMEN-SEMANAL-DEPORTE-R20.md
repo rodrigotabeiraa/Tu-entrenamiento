@@ -1,0 +1,8 @@
+# Resumen semanal: cultura deportiva y consejos (r20)
+
+- La pantalla del atleta y ambos exportadores PDF consumen el mismo calendario en `assets/weekly-report.js`. El lunes seleccionado determina la edición, sin almacenamiento ni consultas adicionales.
+- 40 ediciones, dos datos históricos diferentes en cada una (80 en total), desde el lunes 14/12/2026 hasta el lunes 13/09/2027 inclusive. Cada dato incluye su fuente; los consejos son generales y no modifican la planificación.
+- Los pares `performances`, `sports` y `tips` se mantienen en orden fijo. Añadir nuevas entradas al final de los tres catálogos antes de agotar las ediciones, con identificadores únicos y fuentes verificadas. Nunca reordenarlos ni usar módulo para repetir una entrada. Tras el agotamiento, y en semanas anteriores al calendario, se conservan las métricas y un consejo contextual en vez de reciclar datos deportivos.
+- Solo para marcas en kg se calcula el cociente respecto al volumen registrado. Se distingue una carga individual de competición del volumen acumulado; no es una meta, un indicador de fuerza ni una sugerencia de progresión. Sin carga positiva no se muestra el cociente.
+- Se sustituye la analogía genérica repetida por las referencias deportivas, conservando las métricas, el detalle por grupo/sesión y el JSON v3 original. No hay cambios de Supabase, cuentas, rutinas ni sincronización.
+- Pruebas: `node --test tests/*.test.cjs`; se cubren rotación, agotamiento, fechas inválidas, fuente de cada dato, equivalencia, estados vacíos, interacción del selector del resumen y exportación PDF/JSON con datos sintéticos.

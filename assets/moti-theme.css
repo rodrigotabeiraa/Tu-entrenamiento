@@ -244,6 +244,20 @@ dialog::backdrop {background:#080b0dc9}
 .weekly-days b{color:var(--moti-accent)}
 .weekly-method,.weekly-warning{font-size:12px;color:var(--moti-sub);line-height:1.55;padding:10px 2px}
 .weekly-warning{border-left:3px solid var(--moti-accent);padding-left:10px}
+/* Weekly editorial cards keep large sport numbers separate from actionable tips. */
+.weekly-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:12px 0}
+.weekly-fact{min-width:0;background:var(--moti-field);border:1px solid var(--moti-border);border-radius:13px;padding:14px;display:flex;flex-direction:column;align-items:flex-start}
+.weekly-fact-category{font-size:12px;font-weight:700;color:var(--moti-sub)}
+.weekly-fact-value{font-size:clamp(25px,6vw,35px);line-height:1.15;color:var(--moti-accent);letter-spacing:-.035em;overflow-wrap:anywhere;margin:6px 0;font-variant-numeric:tabular-nums}
+.weekly-fact>p,.weekly-tips p{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.weekly-fact-comparison{background:var(--moti-red-tint);border-left:2px solid var(--moti-accent);padding:9px 10px;border-radius:6px}
+.weekly-fact-source{font-size:12px;color:#ffb8bf;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}
+.weekly-fact>a{margin-top:auto;padding-top:5px;display:inline-block}
+.weekly-card .weekly-editorial-note{font-size:12px;color:var(--moti-sub);margin-top:12px}
+.weekly-tips{display:grid;gap:10px;margin-top:12px}
+.weekly-tips>article{background:var(--moti-field);border-left:3px solid var(--moti-accent);padding:12px 14px;border-radius:9px;min-width:0}
+.weekly-tips>article>strong{font-size:15px;color:var(--moti-text)}
+.weekly-tips p{margin-bottom:0}
 .weekly-detail-title{font-size:21px;margin:22px 0 12px}
 .moti-achievements{margin:20px 0}
 .achievement-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0 0 12px}
