@@ -76,3 +76,33 @@
   .coach-plan-save,.coach-toolbar { align-items:stretch; }
   .coach-toolbar button,.coach-plan-save button { flex:1 1 auto; }
 }
+
+.coach-radar .coach-heading { align-items:flex-start; }
+.coach-radar .coach-heading h3 { margin:0 0 6px; }
+.radar-counts { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0; }
+.radar-counts div { background:#242126;border:1px solid #403943;border-radius:11px;padding:9px 7px;min-width:0;text-align:center; }
+.radar-counts strong { display:block;font-size:clamp(22px,4vw,30px); }
+.radar-counts span { display:block;font-size:12px;color:#cfc7d1;overflow-wrap:anywhere; }
+.radar-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px;align-items:start; }
+.radar-card { background:#211d22;border:1px solid #49414a;border-left:4px solid #9986a1;border-radius:12px;padding:13px;min-width:0; }
+.radar-card[data-radar-status=review] { border-left-color:#ffc477; }
+.radar-card[data-radar-status=ready] { border-left-color:#79d7a9; }
+.radar-card[data-radar-status=steady] { border-left-color:#bdcaff; }
+.radar-card header { display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline; }
+.radar-card h4 { margin:0;font-size:17px;overflow-wrap:anywhere; }
+.radar-status { font-weight:700;font-size:12px;color:#d5c4dd; }
+.radar-status[data-radar-status=review] { color:#ffc477; }
+.radar-status[data-radar-status=ready] { color:#79d7a9; }
+.radar-status[data-radar-status=steady] { color:#bdcaff; }
+.radar-metrics { font-size:14px;margin:10px 0; }
+.radar-alerts,.radar-proposals ul { padding-left:18px;margin:8px 0;line-height:1.45;font-size:13px; }
+.radar-alerts li { margin:5px 0;color:#ffd6a5;overflow-wrap:anywhere; }
+.radar-card details { margin:8px 0; }
+.radar-card summary { cursor:pointer;color:#ffb5c1;font-weight:650;font-size:13px;padding:5px 0; }
+.radar-proposals summary { color:#a2e2bc; }
+.radar-proposals li { margin:7px 0;overflow-wrap:anywhere; }
+.radar-proposals small { display:block;color:#c5bec8;font-size:12px;margin-top:2px; }
+.radar-proposals p { margin:5px 0 10px; }
+.radar-actions { display:flex;flex-wrap:wrap;gap:7px;margin-top:10px; }
+.radar-actions button { flex:1;min-width:100px;min-height:44px;font-size:13px; }
+@media(max-width:480px){.radar-counts{grid-template-columns:repeat(2,minmax(0,1fr))}}

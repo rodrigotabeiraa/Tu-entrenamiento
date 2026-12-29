@@ -5,14 +5,16 @@
 <title>GYM MOTI · Gimnasio</title>
 <script src="assets/account-login.js?v=20261229-security"></script>
 <script src="assets/account-profile.js?v=20261229-security"></script>
-<link rel="stylesheet" href="assets/dashboard.css?v=20261229-adaptive">
-<link rel="stylesheet" href="assets/coach.css?v=20261228-status">
+<link rel="stylesheet" href="assets/dashboard.css?v=20261229-fix">
+<link rel="stylesheet" href="assets/coach.css?v=20261229-radar">
 <script src="assets/training-attendance.js"></script>
 <script src="assets/body-measurements.js"></script>
 <script src="assets/report-validation.js?v=20261229-security"></script>
-<script src="assets/session-sync.js?v=20261229-sync"></script>
-<script src="assets/routine-versions.js?v=20261229-adaptive"></script>
-<script src="assets/adaptive-coach.js?v=20261229-adaptive"></script>
+<script src="assets/session-sync.js?v=20261229-fix"></script>
+<script src="assets/routine-versions.js?v=20261229-fix"></script>
+<script src="assets/training-loads.js?v=20261229-fix"></script>
+<script src="assets/adaptive-coach.js?v=20261229-fix"></script>
+<script src="assets/coach-radar.js?v=20261229-radar"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b0b0d;color:#f4f4f5;font-family:system-ui,-apple-system,Segoe UI,sans-serif}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #ff5968;outline-offset:3px}.shell{max-width:1180px;margin:auto;padding:26px 24px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.02em}.logo{background:#ff5968;color:#ffffff;border-radius:13px;width:42px;height:42px;display:grid;place-items:center;font-size:24px}.tag{color:#b4b4bc;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.hero{margin:34px 0 22px}.hero h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.055em;line-height:1.05;margin:8px 0}.hero p,.muted{color:#b4b4bc;margin:0}.days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}.day{border:1px solid #34343a;background:#171719;color:#d2d2d7;border-radius:12px;padding:12px 6px;font-weight:650}.day small{display:block;font-size:10px;font-weight:500;margin-top:3px}.day.active{background:#ff5968;border-color:#ff5968;color:#ffffff}.progress{background:#171719;border:1px solid #34343a;border-radius:16px;padding:16px 18px;margin-bottom:20px}.prow{display:flex;justify-content:space-between;align-items:center;gap:12px}.track{height:8px;background:#34343a;border-radius:20px;overflow:hidden;margin-top:12px}.fill{height:100%;background:#ff5968;transition:width .2s}.layout{display:grid;grid-template-columns:minmax(250px,.82fr) minmax(0,1.4fr);gap:18px;align-items:start}.list,.detail{background:#171719;border:1px solid #34343a;border-radius:19px;padding:18px}.section{font-size:12px;color:#b4b4bc;text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin:0 0 12px}.item{width:100%;text-align:left;display:flex;align-items:center;gap:12px;border:1px solid transparent;background:transparent;color:#f4f4f5;border-radius:12px;padding:12px 8px;margin:3px 0}.item:hover{background:#272126}.item.selected{background:#301b20;border-color:#dc3045}.num{width:32px;height:32px;flex:none;border-radius:10px;background:#2b2226;color:#ff5968;display:grid;place-items:center;font-size:13px;font-weight:750}.item b{display:block;font-size:15px;line-height:1.25}.item small{display:block;color:#b4b4bc;margin-top:4px}.detail h2{font-size:clamp(24px,3vw,36px);letter-spacing:-.045em;line-height:1.1;margin:4px 0 10px}.pill{display:inline-block;color:#ff5968;background:#301b20;border:1px solid #65303a;border-radius:20px;padding:5px 11px;font-size:13px;font-weight:650}.visual{margin:16px 0;background:#101012;border:1px solid #34343a;border-radius:15px;overflow:hidden}.visual svg{width:100%;display:block;max-height:290px}.vbar{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;border-top:1px solid #34343a;color:#b4b4bc;font-size:12px}.plain{background:transparent;color:#ff5968;border:1px solid #45454d;border-radius:9px;padding:6px 10px}.steps{padding-left:22px;color:#dedee2;line-height:1.5;margin:8px 0 20px}.steps li{padding:2px 0}.sets{border-top:1px solid #34343a;padding-top:16px}.checks{display:flex;gap:8px;flex-wrap:wrap}.check{min-width:66px;flex:1;border:1px solid #45454d;border-radius:12px;padding:11px 6px;background:#222226;color:#dedee2;font-weight:650}.check.done{background:#ff5968;color:#ffffff;border-color:#ff5968}.foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:8px}.next{background:#ff5968;border:0;color:#ffffff;border-radius:11px;font-weight:750;padding:10px 16px}.note{color:#b4b4bc;font-size:13px;line-height:1.5;margin-top:20px}.empty{padding:36px 18px;text-align:center;background:#171719;border:1px solid #34343a;border-radius:18px}.empty h2{margin-top:0}dialog{background:#171719;color:#f4f4f5;border:1px solid #55555d;border-radius:16px;max-width:360px}dialog::backdrop{background:#0009}
 @media(max-width:700px){.shell{padding:18px 14px 36px}.hero{margin:24px 0 12px}.layout{grid-template-columns:1fr}.days{gap:5px}.day{font-size:14px;padding:9px 2px}.list,.detail{padding:14px}.list .item{padding:8px}.tag.hide{display:none}.detail{scroll-margin-top:8px}}
@@ -238,11 +240,7 @@ function weeklyPDFBytes(report){
     if(!checked)return;
     let l=e.logs?.[n]||{},parts=e.parts?.length?e.parts:[{label:""}],values=[];
     parts.forEach((p,j)=>{
-     let w;
-     for(let i=n;i>=0;i--){
-      const value=e.logs?.[i]?.weights?.[j];
-      if(value!==undefined&&value!==null&&value!==""){w=value;break}
-     }
+     const w=GymLoads.value(e,n,j);
      let r=l.reps?.[j],v=[];
      if(w!==undefined&&w!==""&&w!==null)v.push(w+" lb ("+(Number(w)*0.45359237).toLocaleString("es-UY",{maximumFractionDigits:2})+" kg)");
      if(r!==undefined&&r!==""&&r!==null)v.push(r+" reps");
@@ -287,11 +285,7 @@ function logSummary(e){
   let l=e.logs?.[n];if(!done||!l)return "";
   let count=e.parts?.length||1,values=[];
   for(let j=0;j<count;j++){
-   let w;
-   for(let i=n;i>=0;i--){
-    const value=e.logs?.[i]?.weights?.[j];
-    if(value!==undefined&&value!==null&&value!==""){w=value;break}
-   }
+   const w=GymLoads.value(e,n,j);
    let r=l.reps?.[j],parts=[];
    if(w!==undefined&&w!==null&&w!=="")parts.push(h(w)+" lb ("+(Number(w)*0.45359237).toLocaleString("es-UY",{maximumFractionDigits:2})+" kg)");
    if(r!==undefined&&r!==null&&r!=="")parts.push(h(r)+" reps");
@@ -301,7 +295,7 @@ function logSummary(e){
  }).join("");
  const confirmed=GymAdaptive.feedbackLabel(e);
  return rows?'<details class="summaryLog"><summary>Ver pesos y repeticiones</summary>'+rows+
-   (confirmed?'<p class="coach-adaptive-feedback">Sensación confirmada por el atleta: '+h(confirmed)+'</p>':"")+'</details>':"";
+   (confirmed?'<p class="coach-adaptive-feedback">Sensación del atleta: '+h(confirmed)+'</p>':"")+'</details>':confirmed?'<p class="coach-adaptive-feedback">Sensación del atleta: '+h(confirmed)+'</p>':"";
 }
 function read(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
 const cachedReports=read("teacherReportsV3",[]);
@@ -684,6 +678,11 @@ function renderTeacherOverview(){
     <button class="next" type="button" data-week-reports>Ver detalle semanal →</button>
    </div>
   </section>
+  <section class="dash-card coach-radar">
+   <div class="coach-heading"><div><h3>Radar de atletas</h3><p class="muted dash-caption">Registros publicados en la nube. Las propuestas necesitan revisión del profe.</p></div><button type="button" class="plain" data-radar-refresh>Actualizar registros</button></div>
+   <p class="muted dash-caption" data-radar-status role="status"></p>
+   <div data-radar-root></div>
+  </section>
   <section class="dash-card">
    <h3>Avance de los atletas</h3>
    ${teacherDataReady ? `
@@ -703,6 +702,37 @@ function renderTeacherOverview(){
    <button class="plain dash-choice" type="button" data-open-plans><strong>Atletas y rutinas →</strong><small>Administra cuentas y planes de entrenamiento.</small></button>
    <button class="plain dash-choice" type="button" data-open-all><strong>Historial de informes →</strong><small>Consulta semanas anteriores.</small></button>
   </div>`;
+ const refreshRadar=()=>{
+  const root=overview.querySelector("[data-radar-root]");
+  if(!teacherDataReady){root.innerHTML='<p class="adaptive-muted">No se pudieron cargar los datos del radar.</p>';return}
+  const items=CoachRadar.summarize({
+   athletes:athletes.map(a=>({...a,active:athleteStatuses.get(profileIds[a.key])!==false})),
+   plans,reports:reports.filter(isGymReport),week,today,
+   unpublished:new Set([...dirtyPlans,...routineConflicts.keys()])
+  });
+  CoachRadar.render(root,items,{
+   openReport:a=>chooseSection("reports",{person:a.key,name:a.name}),
+   openPlan:a=>{
+    if(!plans[a.key])return;
+    chooseSection("plans");person=a.key;
+    day=days.includes(a.proposals[0]?.day)?a.proposals[0].day:days.find(value=>plans[person].days[value].length)||days[0];
+    renderPlan({focus:true});
+   }
+  });
+ };
+ refreshRadar();
+ const radarButton=overview.querySelector("[data-radar-refresh]");
+ radarButton.disabled=!teacherDataReady;
+ radarButton.onclick=async()=>{
+  radarButton.disabled=true;
+  const status=overview.querySelector("[data-radar-status]");
+  status.textContent="Actualizando registros…";
+  try{
+   await loadCloudTeacherReports();
+   if(section==="overview"&&radarButton.isConnected){renderTeacherOverview();overview.querySelector("[data-radar-status]").textContent="Registros actualizados."}
+  }catch{if(radarButton.isConnected)status.textContent="No se pudo actualizar. Se muestran los registros anteriores."}
+  finally{if(radarButton.isConnected)radarButton.disabled=false}
+ };
  overview.querySelector("[data-week-reports]").onclick=()=>chooseSection("reports",{week});
  overview.querySelector("[data-coach-account]").onclick=()=>chooseSection("account");
  overview.querySelector("[data-open-plans]").onclick=()=>chooseSection("plans");

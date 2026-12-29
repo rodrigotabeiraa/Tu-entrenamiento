@@ -39,9 +39,9 @@ function mergeGymSession(base,local,remote) {
     if (gymSessionEqual(before,theirs)) return mine;
     const field=path.at(-1);
     if (Array.isArray(mine) && Array.isArray(theirs) &&
-        (Array.isArray(before) || (before == null && ["logs","weights","reps"].includes(field)))) {
+        (Array.isArray(before) || (before == null && ["logs","weights","reps","weightNoReference"].includes(field)))) {
       const original=before || [];
-      const flexible=["logs","weights","reps"].includes(field);
+      const flexible=["logs","weights","reps","weightNoReference"].includes(field);
       const sameLength=mine.length === original.length && theirs.length === original.length;
       const safeLengths=sameLength || (flexible && mine.length>=original.length && theirs.length>=original.length);
       const sameExercises=field!=="exercises" || (sameLength &&

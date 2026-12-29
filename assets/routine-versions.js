@@ -48,6 +48,7 @@ function normalizeGymRoutine(plan){
 }
 
 function gymExerciseHasProgress(exercise){
+  if(["comfortable","challenging","limit"].includes(exercise?.effortFeedback?.effort))return true;
   if((exercise.checks||[]).some(Boolean)||(exercise.checks||[]).length>exercise.sets)return true;
   const hasValue=values=>Array.isArray(values)&&values.some(value=>value!=null&&value!=="");
   return (Array.isArray(exercise.logs)?exercise.logs:[]).some(log=>hasValue(log?.reps)||
@@ -69,7 +70,7 @@ function gymHistoricalExercise(exercise,previous){
 }
 function gymPlannedExercise(exercise,version){
   const fresh=gymRoutineCopy(exercise);
-  for(const field of ["logs","checks","isExtra","routineRetired","routineTargetPreserved","routineInheritedOnly","priorWeights","planExerciseId","routineVersion","adaptiveFeedback"])delete fresh[field];
+  for(const field of ["logs","checks","isExtra","routineRetired","routineTargetPreserved","routineInheritedOnly","priorWeights","planExerciseId","routineVersion","adaptiveFeedback","effortFeedback"])delete fresh[field];
   return {...fresh,planExerciseId:exercise.id,routineVersion:version,checks:Array(exercise.sets).fill(false)};
 }
 

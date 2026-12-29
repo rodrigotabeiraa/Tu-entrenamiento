@@ -59,6 +59,7 @@ const GymAdaptive = (() => {
       if (weights!=null && !Array.isArray(weights)) return null;
       const value = weights?.[0];
       if (value !== undefined && value !== null && value !== "") return number(value);
+      if (exercise.logs?.[i]?.weightNoReference?.[0]===true)return null;
     }
     return null;
   }
@@ -76,7 +77,8 @@ const GymAdaptive = (() => {
     const minLoad = Math.min(...loads), maxLoad = Math.max(...loads);
     const signature = JSON.stringify([name(exercise),exercise.kind,target,series]);
     const feedback = exercise.adaptiveFeedback;
-    const effort = feedback?.signature === signature && typeof feedback.effort==="string" && Object.hasOwn(EFFORT,feedback.effort)
+    const effort = feedback?.signature === signature && typeof feedback.effort==="string" && Object.hasOwn(EFFORT,feedback.effort) &&
+      (!subjectiveEffort(exercise)||subjectiveEffort(exercise)===feedback.effort)
       ? feedback.effort : null;
     return {series,minLoad,maxLoad,uniform:minLoad===maxLoad,signature,effort,
       met:reps.every(rep=>rep>=target.min),full:reps.every(rep=>rep>=target.max)};
@@ -160,30 +162,60 @@ const GymAdaptive = (() => {
       '<p class="adaptive-kicker">Entrenador adaptativo</p><h3>'+escape(result.title)+'</h3>'+
       '<p>'+escape(result.message)+'</p>'+timeline(result.history.slice(0,3))+'</div>';
   }
+  // Subjective effort is independent from recording completed series.
+  // A load recommendation still requires an exact verified observation.
+  function subjectiveEffort(exercise) {
+    const effort=exercise?.effortFeedback?.effort;
+    return typeof effort==="string" && Object.hasOwn(EFFORT,effort)?effort:null;
+  }
+  function invalidateConfirmation(exercise) {
+    const previous=observation(exercise)?.effort;
+    if(previous&&!subjectiveEffort(exercise))exercise.effortFeedback={effort:previous};
+    delete exercise.adaptiveFeedback;
+  }
+  function feedbackInfo(exercise) {
+    const confirmed=observation(exercise)?.effort;
+    const subjective=subjectiveEffort(exercise);
+    const effort=confirmed||subjective;
+    return effort?{effort,label:EFFORT[effort],confirmed:Boolean(confirmed)}:null;
+  }
   function feedbackMarkup(exercise) {
-    if (!prescription(exercise)) return "";
-    const obs = observation(exercise);
-    if (!obs) return '<p class="adaptive-muted">Al completar las series previstas con cargas y repeticiones registradas, podrás confirmar cómo te sentiste.</p>';
+    if (!exercise || exercise.routineRetired) return "";
+    const obs=observation(exercise),info=feedbackInfo(exercise);
+    const expected=Number.isInteger(exercise.sets)?exercise.sets:0;
+    const complete=(exercise.checks||[]).slice(0,expected).filter(done=>done===true).length;
+    const remaining=Math.max(0,expected-complete);
+    const text=obs
+      ?"Antes de elegir, verifica que las cargas y repeticiones coincidan con las que realmente hiciste. Las reps sugeridas no cuentan como confirmadas hasta este paso. Tu profe verá la confirmación."
+      :remaining
+        ? "Faltan "+remaining+" series previstas por marcar como realizadas. Puedes registrar tu sensación ahora; no se confirmarán series ni cargas hasta que las registres."
+        : "Puedes registrar tu sensación aunque las cargas, repeticiones o el tipo de ejercicio no permitan analizar la progresión.";
+    const status=info?.confirmed?"Cargas, reps y sensación confirmadas.":info
+      ?(obs?"Sensación guardada. Vuelve a pulsar una opción para confirmar tus cargas y reps actuales.":"Sensación guardada. Las cargas y reps no están confirmadas."):"";
     return '<fieldset class="adaptive-feedback"><legend>¿Cómo se sintió este ejercicio?</legend>'+
-      '<p class="adaptive-muted">Antes de elegir, verifica que todas las cargas y repeticiones registradas coincidan con lo que realmente hiciste. Las reps sugeridas no cuentan como confirmadas hasta este paso. Tu profe podrá ver esta confirmación en el informe.</p>'+
-      '<div class="adaptive-options" role="group" aria-label="Sensación al terminar las series">'+
-      Object.entries(EFFORT).map(([value,label])=>'<button type="button" data-adaptive-effort="'+value+'" aria-pressed="'+(obs.effort===value)+'">'+escape(label)+'</button>').join("")+
-      '</div>'+(obs.effort?'<div class="adaptive-feedback-saved"><small role="status">Cargas, reps y sensación confirmadas.</small><button type="button" class="plain" data-adaptive-clear>Quitar confirmación</button></div>':'')+
+      '<p class="adaptive-muted">'+escape(text)+'</p>'+
+      '<div class="adaptive-options" role="group" aria-label="Sensación de esfuerzo">'+
+      Object.entries(EFFORT).map(([value,label])=>'<button type="button" data-adaptive-effort="'+value+'" aria-pressed="'+(info?.effort===value)+'">'+escape(label)+'</button>').join("")+
+      '</div>'+(info?'<div class="adaptive-feedback-saved"><small role="status">'+escape(status)+'</small><button type="button" class="plain" data-adaptive-clear>Quitar confirmación</button></div>':'')+
       '</fieldset>';
   }
   function renderFeedback(root,exercise,onChange) {
     if (!root) return;
     root.innerHTML = feedbackMarkup(exercise);
     root.querySelectorAll("[data-adaptive-effort]").forEach(button=>button.onclick=()=>{
-      const value = button.dataset.adaptiveEffort, feedback = confirm(exercise,value);
-      if (!feedback) return;
-      exercise.adaptiveFeedback=feedback;
+      const value=button.dataset.adaptiveEffort;
+      if(typeof value!=="string"||!Object.hasOwn(EFFORT,value)||exercise.routineRetired)return;
+      exercise.effortFeedback={effort:value};
+      const feedback=confirm(exercise,value);
+      if(feedback)exercise.adaptiveFeedback=feedback;
+      else delete exercise.adaptiveFeedback;
       onChange();
       renderFeedback(root,exercise,onChange);
       root.querySelector('[data-adaptive-effort="'+value+'"]')?.focus({preventScroll:true});
     });
     const clear=root.querySelector("[data-adaptive-clear]");
     if (clear) clear.onclick=()=>{
+      delete exercise.effortFeedback;
       delete exercise.adaptiveFeedback;
       onChange();
       renderFeedback(root,exercise,onChange);
@@ -213,8 +245,8 @@ const GymAdaptive = (() => {
       (remaining.length?'<details class="adaptive-all"><summary>Ver '+(active.length?"otros ":"")+'ejercicios ('+remaining.length+')</summary><ul class="adaptive-dashboard-list">'+remaining.map(item).join("")+'</ul></details>':'');
   }
   function feedbackLabel(exercise) {
-    const effort = observation(exercise)?.effort;
-    return effort ? EFFORT[effort] : null;
+    const info=feedbackInfo(exercise);
+    return info?info.label+(info.confirmed?"":" · Solo sensación; cargas y reps sin confirmar"):null;
   }
-  return {prescription,observation,confirm,history,assess,card,feedbackMarkup,renderFeedback,dashboard,feedbackLabel};
+  return {prescription,observation,confirm,history,assess,card,feedbackMarkup,renderFeedback,dashboard,feedbackLabel,feedbackInfo,invalidateConfirmation};
 })();

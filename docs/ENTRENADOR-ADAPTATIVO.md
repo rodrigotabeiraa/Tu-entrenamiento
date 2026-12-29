@@ -12,12 +12,13 @@ profe puede verla en los informes web.
    suficientes para revisar la progresión y cuáles requieren más registros.
 2. En cada ejercicio individual compatible se muestran sesiones comparables
    previas, con la carga en libras y kilogramos y su estado de confirmación.
-3. Al completar todas las series previstas con carga positiva y repeticiones
-   registradas, el atleta revisa los datos y confirma su sensación de esfuerzo.
-   Esto es voluntario y puede quitarse o modificarse.
+3. El atleta puede registrar voluntariamente su sensación de esfuerzo en
+   cualquier ejercicio, incluso sin carga o antes de completar las series.
+   En movimientos compatibles, cuando todas las series previstas tienen
+   carga positiva y repeticiones, puede confirmar además los datos exactos.
 4. La confirmación queda ligada a los valores concretos de cada serie. Si se
    edita la carga, las repeticiones o una serie, la confirmación anterior ya
-   no es válida. Una mezcla de cambios entre dispositivos tampoco la preserva
+   no es válida, pero la sensación subjetiva se conserva. Una mezcla de cambios entre dispositivos tampoco la preserva
    si los datos no coinciden con los que el atleta confirmó.
 
 ## Reglas conservadoras
@@ -48,10 +49,17 @@ prescripción ambigua. La app no puede verificar la técnica ni cuál es el
 incremento mínimo de una máquina. No es un diagnóstico ni reemplaza la
 supervisión del profe.
 
+## Radar del profe
+
+El área del profe reúne señales del historial sincronizado de atletas activos:
+sesiones con marcas, sensaciones registradas, ejercicios con propuestas para
+revisión y accesos a informes y rutinas. Es una vista de revisión, no una
+autorización automática para cambiar las cargas o publicar planes.
+
 ## Compatibilidad y pruebas
 
-No requiere migraciones de Supabase: `adaptiveFeedback` se guarda como
-propiedad opcional del ejercicio en la estructura JSON existente, utilizando
+No requiere migraciones de Supabase: `effortFeedback` y `adaptiveFeedback` se guardan como
+propiedades opcionales del ejercicio en la estructura JSON existente, utilizando
 la sincronización compare-and-swap. Los registros antiguos siguen válidos.
 El PDF existente no incorpora todavía la sensación; el informe web sí.
 
