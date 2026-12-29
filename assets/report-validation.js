@@ -30,8 +30,8 @@ function isGymReportExercise(exercise) {
 }
 
 function isGymReportSession(session) {
-  return isGymRecord(session) && [1, 3, 5].includes(session.day) &&
-    (session.date == null || isGymDate(session.date)) &&
+  return isGymRecord(session) && [1, 3, 5, 2, 4, 6].includes(session.day) &&
+    (isGymDate(session.date) || (session.date == null && [1,3,5].includes(session.day))) &&
     Array.isArray(session.exercises) && session.exercises.every(isGymReportExercise);
 }
 
@@ -39,5 +39,5 @@ function isGymReport(report) {
   return isGymRecord(report) && report.type === "gym-report-v3" &&
     typeof report.person === "string" && typeof report.name === "string" &&
     isGymDate(report.week) && Array.isArray(report.sessions) &&
-    report.sessions.every(isGymReportSession);
+    report.sessions.length<=6 && report.sessions.every(isGymReportSession) && new Set(report.sessions.map(s=>s.day)).size===report.sessions.length;
 }

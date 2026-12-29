@@ -55,7 +55,7 @@ const GymProgress=(()=>{
   for(const report of reports||[]){
    if(!report||report.imported||report.person!==athlete||!Array.isArray(report.sessions))continue;
    for(const session of report.sessions){
-    if(!session||![1,3,5].includes(session.day)||!Array.isArray(session.exercises))continue;
+    if(!session||![1,3,5,2,4,6].includes(session.day)||!Array.isArray(session.exercises))continue;
     records[report.week+"|"+session.day]={...session,week:report.week,person:athlete};
    }
   }

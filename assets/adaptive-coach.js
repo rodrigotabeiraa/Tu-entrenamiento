@@ -1,7 +1,7 @@
 // Local, explainable training insights. No API, automatic load changes,
 // body metrics, or assumptions that auto-filled repetitions really happened.
 const GymAdaptive = (() => {
-  const DAYS = {1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"};
+  const DAYS = {1:"Sesión 1",3:"Sesión 2",5:"Sesión 3",2:"Sesión 4",4:"Sesión 5",6:"Sesión 6"};
   const EFFORT = {
     comfortable:"Cómodo · 3 o más reps de margen",
     challenging:"Exigente · 1–2 reps de margen",
@@ -225,7 +225,7 @@ const GymAdaptive = (() => {
   function dashboard(root,plan,records,athlete,beforeWeek,blocked) {
     if (!root) return;
     const entries = [];
-    for (const day of [1,3,5]) for (const exercise of plan?.days?.[day] || []) {
+    for (const day of [1,3,5,2,4,6]) for (const exercise of plan?.days?.[day] || []) {
       if (!prescription(exercise)) continue;
       entries.push({name:exercise.name,day,result:assess(exercise,records,athlete,day,beforeWeek,blocked)});
     }

@@ -1,6 +1,6 @@
 // Conservative, read-only trends derived from confirmed comparable sessions.
 const GymCoachTrends=(()=>{
- const DAYS=[1,3,5],labels={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"};
+ const DAYS=[1,3,5,2,4,6],labels={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3",2:"Sesión 4",4:"Sesión 5",6:"Sesión 6"};
  function summarize(plan,reports,athlete,today,beforeWeek){
   const raw=GymProgress.fromReports(reports,athlete);
   const records=Object.fromEntries(Object.entries(raw).filter(([,s])=>{const d=recordedTrainingDate(s);return d&&d<=today}));
@@ -17,7 +17,7 @@ const GymCoachTrends=(()=>{
    const message=flat?"Sin cambios en carga ni repeticiones en tres registros; no implica estancamiento fisiológico.":stable?"Carga estable; cambiaron las repeticiones totales.":sameReps?"Cambió la carga con las mismas repeticiones totales.":"Variaron las cargas y repeticiones; no se puede comparar una mejora neta.";
    items.push({name:exercise.name,day,status,message,values,review:flat&&values.some(s=>s.effort!=="comfortable")});
   }
-  return items.sort((a,b)=>Number(b.review)-Number(a.review)||a.day-b.day||a.name.localeCompare(b.name,"es"));
+  return items.sort((a,b)=>Number(b.review)-Number(a.review)||DAYS.indexOf(a.day)-DAYS.indexOf(b.day)||a.name.localeCompare(b.name,"es"));
  }
  function render(root,items,blocked=false){
   root.replaceChildren();

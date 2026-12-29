@@ -1,7 +1,7 @@
 // Read-only radar for the authenticated coach. It uses cloud-origin reports
 // and the loaded published plan; it never approves or publishes changes.
 const CoachRadar = (() => {
-  const DAYS={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"};
+  const DAYS={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3",2:"Sesión 4",4:"Sesión 5",6:"Sesión 6"};
   const dateMs=value=>{
     if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
     const d=new Date(value+"T00:00:00Z");
@@ -36,7 +36,7 @@ const CoachRadar = (() => {
         for(const original of report.sessions||[]){
           const s={...original,person:key,week:report.week};
           const date=sessionDate(s);
-          if(!date||date>today||!Array.isArray(s.exercises)||![1,3,5].includes(Number(s.day)))continue;
+          if(!date||date>today||!Array.isArray(s.exercises)||![1,3,5,2,4,6].includes(Number(s.day)))continue;
           records[s.week+"|"+s.day]=s;
         }
       }
@@ -44,7 +44,7 @@ const CoachRadar = (() => {
       const current=all.filter(s=>s.week===week);
       const done=current.reduce((n,s)=>n+series(s).done,0);
       const trained=current.filter(s=>plan?.days?.[s.day]?.length&&series(s).plannedDone>0).length;
-      const scheduled=[1,3,5].filter(day=>plan?.days?.[day]?.length).length;
+      const scheduled=Number.isInteger(plan?.sessionCount)?plan.sessionCount:[1,3,5,2,4,6].filter(day=>plan?.days?.[day]?.length).length;
       const last=all.filter(s=>series(s).done>0).map(sessionDate).sort().at(-1)||null;
       const attention=[],proposals=[],consolidating=[];
       for(const s of current){
@@ -60,7 +60,7 @@ const CoachRadar = (() => {
         attention.push({kind:"activity",week,text:last?"Sin series registradas en los últimos 14 días.":"Aún no hay series registradas en el historial."});
       }
       if(!unpublished.has(key)){
-        for(const day of [1,3,5])for(const e of plan?.days?.[day]||[]){
+        for(const day of [1,3,5,2,4,6])for(const e of plan?.days?.[day]||[]){
           const insight=GymAdaptive.assess(e,records,key,day,nextWeek,false);
           const latest=insight.history[0],obs=latest?.observation;
           if(insight.status==="ready"&&obs){

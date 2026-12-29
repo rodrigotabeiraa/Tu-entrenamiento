@@ -1,7 +1,7 @@
 // Read-only home summary. Uses current-week slot records; no writes, no
 // inferred exercise completion, no automatic workload recommendation.
 const GymAthleteHome=(()=>{
- const days=[1,3,5],labels={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"};
+ const days=[1,3,5,2,4,6],labels={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3",2:"Sesión 4",4:"Sesión 5",6:"Sesión 6"};
  const safe=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const offset=(week,n)=>{const date=new Date(week+"T12:00:00Z");date.setUTCDate(date.getUTCDate()+n);return date.toISOString().slice(0,10)};
  const pretty=date=>new Date(date+"T12:00:00Z").toLocaleDateString("es-UY",{weekday:"long",day:"numeric",month:"long",timeZone:"UTC"});
@@ -52,7 +52,9 @@ const GymAthleteHome=(()=>{
  }
  function build(plan,history,athlete,week,today,version,blocked=false){
   const records=Object.values(history||{}).filter(r=>r?.person===athlete&&Array.isArray(r.exercises));
-  const slots=days.map(day=>{
+  const activeDays=gymRoutineSlots(plan);
+  const visibleDays=days.filter(day=>activeDays.includes(day)||records.some(r=>r.week===week&&Number(r.day)===day&&recordedTrainingDate(r)<=today&&r.exercises.some(e=>(e.checks||[]).some(c=>c===true))));
+  const slots=visibleDays.map(day=>{
    const planned=plan?.days?.[day]||[];
    const stored=records.find(r=>r.week===week&&Number(r.day)===day&&recordedTrainingDate(r)<=today);
    // Reconcile a copy only, to describe the same expected series as opening the
@@ -69,14 +71,16 @@ const GymAthleteHome=(()=>{
   // A partially logged planned slot takes precedence; completed slots are
   // never suggested again merely because their former weekday is approaching.
   const pending=slots.filter(s=>s.planned>0&&!s.completion);
-  const weekComplete=slots.some(s=>s.planned>0)&&pending.length===0;
-  const lastRecorded=slots.filter(s=>s.hasRecords).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.day-a.day)[0];
+  const explicit=Number.isInteger(plan?.sessionCount),plannedSlots=explicit?activeDays.length:slots.filter(s=>s.planned).length;
+  const completedSlots=slots.filter(s=>s.planned&&s.completion).length;
+  const weekComplete=plannedSlots>0&&completedSlots===plannedSlots;
+  const lastRecorded=slots.filter(s=>s.hasRecords).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||b.ordinal-a.ordinal)[0];
   const target=pending.find(s=>s.hasRecords)||pending[0]||lastRecorded||slots.find(s=>s.available)||slots[0];
   const attendance=trainingAttendance(athlete,records,today);
   const actualWeek=records.filter(r=>{const d=recordedTrainingDate(r);return d>=week&&d<=today});
   const actualSeries=actualWeek.reduce((sum,r)=>{const c=counts(r.exercises);return sum+c.done+c.extras},0);
   return {week,today,slots,target,pending,weekComplete,attendance:attendance.length,weekAttendance:attendance.filter(d=>d>=week&&d<=today).length,
-   trainedSlots:slots.filter(s=>s.planned&&s.hasRecords).length,completedSlots:slots.filter(s=>s.planned&&s.completion).length,plannedSlots:slots.filter(s=>s.planned).length,actualSeries,blocked};
+   trainedSlots:slots.filter(s=>s.planned&&s.hasRecords).length,completedSlots,plannedSlots,actualSeries,blocked};
  }
  function chartMarkup(item,blocked){
   if(blocked)return '<p class="home-secondary">Consulta la evolución al resolver la sincronización.</p>';
@@ -100,7 +104,7 @@ const GymAthleteHome=(()=>{
  function render(root,data,openRoutine,openPanel,insights,extrasRoot){
   if(!root)return;
   const t=data.target,has=t.available,complete=data.weekComplete,hasPending=data.pending.length>0;
-  const status=complete?"Semana completada":hasPending?(t.hasRecords?"Sesión en curso":"Próxima sesión"):has?"Sesión registrada":"Sin rutina disponible";
+  const status=complete?"Semana completada":!hasPending&&data.plannedSlots>data.completedSlots?"Sesiones por planificar":hasPending?(t.hasRecords?"Sesión en curso":"Próxima sesión"):has?"Sesión registrada":"Sin rutina disponible";
   const button=complete?"Ver resumen semanal":hasPending?(t.hasRecords?"Continuar entrenamiento":"Comenzar entrenamiento"):has?"Ver sesión registrada":"Consultar rutina";
   const groupTitle=complete?"¡Objetivo semanal cumplido!":t.groups.length?t.groups.map((g,i)=>i===0?g:g.toLocaleLowerCase("es-UY")).join(t.groups.length===2?" y ":" · "):has?t.label:"Tu rutina";
   const detail=complete?data.completedSlots+" de "+data.plannedSlots+" sesiones completas":has?t.label+" · "+t.planned+" "+(t.planned===1?"ejercicio":"ejercicios")+" · "+t.expected+" series":"Todavía no hay ejercicios programados.";

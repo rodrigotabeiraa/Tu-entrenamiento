@@ -83,7 +83,7 @@ test("release pages parse, expose live controls and use the same profile-scoped 
  for(const file of ["index.html","Area-del-profe.html"]){
   const html=fs.readFileSync(path.join(root,file),"utf8");
   for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))if(m[1].trim())assert.doesNotThrow(()=>new vm.Script(m[1]));
-  assert.match(html,/assets\/progress-history\.js\?v=20261229-live/);
+  assert.match(html,/assets\/progress-history\.js\?v=20261229-r13/);
  }
  const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
  assert.match(html,/id="liveToggle"/);assert.match(html,/id="restDuration"/);assert.match(html,/id="restExtend"/);

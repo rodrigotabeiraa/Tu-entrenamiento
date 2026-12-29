@@ -1,7 +1,7 @@
 // Shared coach workspace. Server policies, not this UI, enforce ownership and
 // decision permissions. No local cache of conversations or approvals.
 const GymCoachWorkspace=(()=>{
- const DAYS=[1,3,5],labels={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"},statusLabels={pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada"};
+ const DAYS=[1,3,5,2,4,6],labels={1:"Sesión 1",3:"Sesión 2",5:"Sesión 3",2:"Sesión 4",4:"Sesión 5",6:"Sesión 6"},statusLabels={pending:"Pendiente",approved:"Aprobada",rejected:"Rechazada"};
  const tables={templates:"gym_routine_templates",messages:"gym_coach_messages",requests:"gym_alternative_requests"};
  const safe=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const uuid=()=>crypto.randomUUID();
@@ -32,20 +32,27 @@ const GymCoachWorkspace=(()=>{
  }
  function templateDays(plan){
   if(!isGymRoutinePlan(plan))throw Error("La rutina todavía no es válida.");
-  const result=Object.fromEntries(DAYS.map(day=>[day,plan.days[day].map(cleanExercise)]));
+  const result=Object.fromEntries((Number.isInteger(plan.sessionCount)?DAYS:[1,3,5]).map(day=>[day,(plan.days[day]||[]).map(cleanExercise)]));
   if(!DAYS.some(day=>result[day].length))throw Error("Agrega al menos un ejercicio antes de crear una plantilla.");
   if(new TextEncoder().encode(JSON.stringify(result)).length>110000)throw Error("La plantilla es demasiado grande.");
   return result;
  }
  function applyTemplate(template,current,makeId=()=> "ex-"+uuid()){
-  const plan={name:current.name,days:templateDays({name:"Plantilla",days:template.days})},existing=normalizeGymRoutine(current);
+  const count=Number.isInteger(template.session_count)?template.session_count:3;
+  const input={name:"Plantilla",days:template.days};
+  if(Number.isInteger(template.session_count)||Object.hasOwn(template.days||{},"2")){
+   input.sessionCount=count;input.days=Object.fromEntries(DAYS.map(d=>[d,template.days[d]||[]]));
+  }
+  const clean=templateDays(input),existing=normalizeGymRoutine(current);
+  const plan=Number.isInteger(template.session_count)||Number.isInteger(current.sessionCount)?
+   {...gymCreateRoutine(current.name,count),days:Object.fromEntries(DAYS.map(d=>[d,clean[d]||[]]))}:{name:current.name,days:clean};
   const used=new Set();
   // Reuse identity only for a unique same-day original movement/name,
   // otherwise create a new ID so old weights cannot attach to a new movement.
-  for(const day of DAYS)for(const item of plan.days[day]){
+  for(const day of DAYS)for(const item of (plan.days[day]||[])){
    const key=gymLegacyExerciseKey(item);
-   const matches=existing.days[day].filter(e=>gymLegacyExerciseKey(e)===key);
-   const repeats=plan.days[day].filter(e=>gymLegacyExerciseKey(e)===key);
+   const matches=(existing.days[day]||[]).filter(e=>gymLegacyExerciseKey(e)===key);
+   const repeats=(plan.days[day]||[]).filter(e=>gymLegacyExerciseKey(e)===key);
    const same=matches.length===1&&repeats.length===1&&!used.has(matches[0].id);
    item.id=same?matches[0].id:makeId();used.add(item.id);
   }
@@ -230,11 +237,11 @@ const GymCoachWorkspace=(()=>{
     const rows=await service.templates(reset?0:offset,current);if(!current())return;
     if(reset){list.replaceChildren();offset=0}
     for(const row of rows){
-     const box=createNode("article",null,"workspace-entry"),summary=createNode("p",DAYS.map(day=>labels[day]+": "+(row.days?.[day]?.length||0)).join(" · "),"muted"),
+     const box=createNode("article",null,"workspace-entry"),summary=createNode("p",DAYS.slice(0,gymRoutineCount({sessionCount:row.session_count})).map(day=>labels[day]+": "+(row.days?.[day]?.length||0)).join(" · "),"muted"),
       actions=createNode("div",null,"workspace-actions"),use=createNode("button","Cargar como borrador","next"),remove=createNode("button","Eliminar plantilla","plain");
      box.append(createNode("strong",row.title),summary);
      const preview=createNode("details");preview.append(createNode("summary","Ver ejercicios"));
-     for(const day of DAYS){preview.append(createNode("h4",labels[day]));for(const e of row.days?.[day]||[])preview.append(createNode("p",e.name+" · "+e.sets+" × "+e.reps,"muted"))}
+     for(const day of DAYS.slice(0,gymRoutineCount({sessionCount:row.session_count}))){preview.append(createNode("h4",labels[day]));for(const e of row.days?.[day]||[])preview.append(createNode("p",e.name+" · "+e.sets+" × "+e.reps,"muted"))}
      box.append(preview);use.type=remove.type="button";use.disabled=!athletes.length;
      use.onclick=()=>{try{if(current()&&target.value)apply(row,target.value)}catch(error){report(error.message)}};
      remove.onclick=async()=>{if(!current()||!confirm("¿Eliminar solo esta plantilla? No se modifica ninguna rutina publicada."))return;remove.disabled=true;
@@ -249,7 +256,7 @@ const GymCoachWorkspace=(()=>{
    event.preventDefault();if(!current())return;
    const button=form.querySelector("button");button.disabled=true;
    try{const source=athletes.find(a=>a.key===form.elements.source.value);if(!source)throw Error("Selecciona la rutina de origen.");
-    await service.createTemplate({id:uuid(),title:text(form.elements.title.value,80),days:templateDays(source.plan)},current);
+    await service.createTemplate({id:uuid(),title:text(form.elements.title.value,80),days:templateDays(source.plan),session_count:gymRoutineCount(source.plan)},current);
     if(current()){form.elements.title.value="";await load();report("Plantilla guardada.")}
    }catch(error){report(error.message)}finally{button.disabled=!athletes.length}
   };

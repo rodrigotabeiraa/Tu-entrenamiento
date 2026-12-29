@@ -16,7 +16,7 @@ const GymInsights=(()=>{
   if(typeof athlete!=="string"||!athlete||dateMs(today)===null)return [];
   const slots=new Map();
   for(const session of Object.values(history||{})){
-   if(session?.person!==athlete||!Array.isArray(session.exercises)||![1,3,5].includes(Number(session.day))||dateMs(session.week)===null||weekStart(session.week)!==session.week)continue;
+   if(session?.person!==athlete||!Array.isArray(session.exercises)||![1,3,5,2,4,6].includes(Number(session.day))||dateMs(session.week)===null||weekStart(session.week)!==session.week)continue;
    const date=recordedTrainingDate(session);
    if(dateMs(date)===null||date>today)continue;
    const slot=session.week+"|"+Number(session.day);
@@ -64,7 +64,7 @@ const GymInsights=(()=>{
   const weeks=new Set(dates.map(weekStart));
   let consecutive=0,cursor=weeks.has(current)?current:shift(current,-7);
   while(weeks.has(cursor)){consecutive++;cursor=shift(cursor,-7)}
-  const planned=[1,3,5].filter(day=>Array.isArray(plan?.days?.[day])&&plan.days[day].some(e=>!e.isExtra&&!e.routineRetired&&Number.isInteger(e.sets)&&e.sets>0));
+  const planned=[1,3,5,2,4,6].filter(day=>Array.isArray(plan?.days?.[day])&&plan.days[day].some(e=>!e.isExtra&&!e.routineRetired&&Number.isInteger(e.sets)&&e.sets>0));
   const doneDays=planned.filter(day=>active.some(s=>s.week===current&&s.day===day&&s.date>=current&&s.date<=today&&s.exercises.some(e=>!e.isExtra&&!e.routineRetired&&Number.isInteger(e.sets)&&Array.isArray(e.checks)&&e.checks.slice(0,e.sets).some(x=>x===true))));
   // Milestones are reconstructed exclusively from this athlete's history.
   const weekDates=new Map(),movementKinds=new Set(),muscles=new Set(),repsDates=new Set(),loadDates=new Set(),effortDates=new Set(),combinedDates=new Set();
@@ -179,7 +179,7 @@ const GymInsights=(()=>{
   const planned=info.planned.length;
   root.innerHTML='<div class="insight-kpis"><div><strong>'+info.days+'</strong><small>Días con registros</small></div><div><strong>'+info.consecutive+'</strong><small>Semanas consecutivas activas</small></div><div><strong>'+count+'/'+info.milestones.length+'</strong><small>Logros</small></div></div>'+
    '<section class="insight-goal"><h4>Seguimiento de tu rutina esta semana</h4>'+
-   (planned?'<div class="insight-goal-row"><strong>'+info.doneDays.length+' / '+planned+'</strong><span>Sesiones previstas con series registradas</span></div><meter min="0" max="'+planned+'" value="'+info.doneDays.length+'" aria-label="Sesiones previstas registradas"></meter><div class="insight-days">'+info.planned.map(day=>'<span class="'+(info.doneDays.includes(day)?"done":"")+'">'+({1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"}[day])+' <span aria-hidden="true">'+(info.doneDays.includes(day)?"✓":"·")+'</span><span class="insight-sr">'+(info.doneDays.includes(day)?" registrado":" sin registro")+'</span></span>').join("")+'</div>':'<p class="muted">Tu profe todavía no tiene sesiones programadas para tu rutina.</p>')+
+   (planned?'<div class="insight-goal-row"><strong>'+info.doneDays.length+' / '+planned+'</strong><span>Sesiones previstas con series registradas</span></div><meter min="0" max="'+planned+'" value="'+info.doneDays.length+'" aria-label="Sesiones previstas registradas"></meter><div class="insight-days">'+info.planned.map(day=>'<span class="'+(info.doneDays.includes(day)?"done":"")+'">'+({1:"Sesión 1",3:"Sesión 2",5:"Sesión 3",2:"Sesión 4",4:"Sesión 5",6:"Sesión 6"}[day])+' <span aria-hidden="true">'+(info.doneDays.includes(day)?"✓":"·")+'</span><span class="insight-sr">'+(info.doneDays.includes(day)?" registrado":" sin registro")+'</span></span>').join("")+'</div>':'<p class="muted">Tu profe todavía no tiene sesiones programadas para tu rutina.</p>')+
    '<p class="muted dash-caption">Se cuenta una sesión al registrar al menos una serie prevista de esa rutina. No es una obligación de entrenar si necesitas descansar.</p></section>'+
    '<section class="moti-achievements"><div class="achievement-heading"><div><h4>Centro de logros</h4><p>Tu colección se desbloquea con tu historial real.</p></div><span class="achievement-rank">'+(count>=24?"Nivel 4":count>=12?"Nivel 3":count>=5?"Nivel 2":"Nivel 1")+'</span></div>'+
    '<div class="achievement-progress"><strong>'+count+' / '+info.milestones.length+' desbloqueados</strong><meter min="0" max="'+info.milestones.length+'" value="'+count+'" aria-label="Logros desbloqueados"></meter><small>Mejor racha: '+info.bestStreak+' semanas activas consecutivas.</small></div>'+

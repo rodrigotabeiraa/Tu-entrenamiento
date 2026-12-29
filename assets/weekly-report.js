@@ -76,7 +76,7 @@ const GymWeekly=(()=>{
    const top=a.groups.find(g=>g.kg>0&&g.name!=="Otros");
    if(top)text+=" "+top.name+" fue el grupo con mayor volumen conocido ("+fmt(top.kg)+" kg).";
    const busy=a.days.reduce((best,d)=>!best||d.series>best.series?d:best,null);
-   if(a.sessions>1&&busy)text+=" Tu sesión con más series fue "+(date(busy.date)?"la del "+date(busy.date):({1:"la sesión 1",3:"la sesión 2",5:"la sesión 3"}[busy.day]||"una sesión registrada"))+", con "+busy.series+" series.";
+   if(a.sessions>1&&busy)text+=" Tu sesión con más series fue "+(date(busy.date)?"la del "+date(busy.date):({1:"la sesión 1",3:"la sesión 2",5:"la sesión 3",2:"la sesión 4",4:"la sesión 5",6:"la sesión 6"}[busy.day]||"una sesión registrada"))+", con "+busy.series+" series.";
   }else text+=" Aún no hay volumen externo positivo calculable con las cargas y repeticiones disponibles.";
   return text;
  }
@@ -92,7 +92,7 @@ const GymWeekly=(()=>{
    ["RADAR DE LA SEMANA",narrative(a),coverage(a)],
    ["ESTADÍSTICAS",fmt(a.reps,0)+" repeticiones registradas · "+(a.loaded?fmt(a.kg)+" kg acumulados":"Volumen sin datos")+" · "+a.groups.filter(g=>g.name!=="Otros").length+" grupos registrados.",a.peak?"Mayor carga individual registrada: "+a.peak.name+" · "+fmt(a.peak.lb*KG,2)+" kg.":"Sin carga individual positiva registrada.",comparison(a,previous)],
    ["VOLUMEN POR GRUPO",...a.groups.map(g=>g.name+": "+g.series+" series · "+(g.repsKnown?fmt(g.reps,0)+" reps · ":"")+(g.loaded?fmt(g.kg)+" kg acumulados":"sin volumen registrado")+(g.kg>0?" · "+equivalent(g.kg):""))],
-   ["ACTIVIDAD POR SESIÓN",...a.days.map(d=>(date(d.date)||({1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"}[d.day]||"Sesión"))+": "+d.series+" series · "+(d.loaded?fmt(d.kg)+" kg registrados":"sin volumen registrado"))],
+   ["ACTIVIDAD POR SESIÓN",...a.days.map(d=>(date(d.date)||({1:"Sesión 1",3:"Sesión 2",5:"Sesión 3",2:"Sesión 4",4:"Sesión 5",6:"Sesión 6"}[d.day]||"Sesión"))+": "+d.series+" series · "+(d.loaded?fmt(d.kg)+" kg registrados":"sin volumen registrado"))],
    ["CÓMO LEER EL INFORME",disclaimer]
   ].filter(s=>s.length>1);
  }
@@ -103,7 +103,7 @@ const GymWeekly=(()=>{
    '<div class="weekly-grid">'+cards.map(([name,value])=>'<div class="weekly-stat"><span>'+esc(name)+'</span><strong>'+esc(value)+'</strong></div>').join("")+'</div>'+
    '<section class="weekly-card"><h3>Radar de resultados</h3><p>'+esc(comparison(a,previous))+'</p><p>'+esc(coverage(a))+' '+(a.expected?esc(a.plannedDone+" de "+a.expected+" series previstas de las sesiones registradas."):"")+'</p>'+(a.peak?'<div class="weekly-peak"><span>Mayor carga individual registrada</span><strong>'+esc(a.peak.name)+'</strong><b>'+esc(fmt(a.peak.lb*KG,2))+' kg</b></div>':'')+'</section>'+
    (a.groups.length?'<section class="weekly-card"><h3>Volumen por grupo muscular</h3><p class="muted">Volumen acumulado conocido, no una medición de fuerza.</p><div class="weekly-groups">'+a.groups.map(g=>'<div class="weekly-group"><div><strong>'+esc(g.name)+'</strong><b>'+esc(g.loaded?fmt(g.kg)+" kg":"Sin dato")+'</b></div><meter min="0" max="'+Math.max(1,a.groups[0].kg)+'" value="'+g.kg+'" aria-label="Volumen registrado de '+esc(g.name)+'"></meter><p>'+g.series+' series'+(g.repsKnown?' · '+esc(fmt(g.reps,0))+' reps':'')+(g.loaded<g.parts?' · '+g.loaded+'/'+g.parts+' con carga y reps':'')+'</p>'+(g.kg>0?'<span class="weekly-equivalence">≈ '+esc(equivalent(g.kg))+'</span>':'')+'</div>').join("")+'</div></section>':'')+
-   (a.days.length?'<section class="weekly-card"><h3>Tu actividad, sesión a sesión</h3><div class="weekly-days">'+a.days.map(d=>'<div><strong>'+esc({1:"Sesión 1",3:"Sesión 2",5:"Sesión 3"}[d.day]||"Sesión")+'</strong><small>'+esc(date(d.date))+'</small><b>'+d.series+' series</b><span>'+esc(d.loaded?fmt(d.kg)+" kg":"Sin dato de volumen")+'</span></div>').join("")+'</div></section>':'')+
+   (a.days.length?'<section class="weekly-card"><h3>Tu actividad, sesión a sesión</h3><div class="weekly-days">'+a.days.map(d=>'<div><strong>'+esc({1:"Sesión 1",3:"Sesión 2",5:"Sesión 3",2:"Sesión 4",4:"Sesión 5",6:"Sesión 6"}[d.day]||"Sesión")+'</strong><small>'+esc(date(d.date))+'</small><b>'+d.series+' series</b><span>'+esc(d.loaded?fmt(d.kg)+" kg":"Sin dato de volumen")+'</span></div>').join("")+'</div></section>':'')+
    '<p class="weekly-method">'+esc(disclaimer)+'</p>';
  }
  return {aggregate,compare,equivalent,narrative,coverage,comparison,pdfSections,render,numeric};

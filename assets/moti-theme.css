@@ -298,3 +298,12 @@ dialog::backdrop {background:#080b0dc9}
 .workout-slot small{font-size:11px;font-weight:550;color:var(--moti-sub)}
 .workout-slot.active small{color:#fff}
 .workout-slot[data-state=complete]:not(.active) small{color:#a8dfb9}
+
+/* One to six weekly sessions; keep three columns on a phone. */
+.home-sequence .home-week-days,#days.days,.coach-plan-day-button{min-width:0}
+#planSessionCount,#newUserSessions{min-height:44px;width:100%;font-size:16px}
+@media(min-width:720px){
+ .home-sequence .home-week-days:has(>button:nth-child(4)),#days.days:has(>button:nth-child(4)),.days:has(>.coach-plan-day-button:nth-child(4)){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.home-week-days:has(>button:only-child),.days:has(>button:only-child){grid-template-columns:1fr}
+.home-week-days:has(>button:nth-child(2):last-child),.days:has(>button:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}

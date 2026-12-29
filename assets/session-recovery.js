@@ -9,14 +9,14 @@ const GymRecovery=(()=>{
  function sessionSnapshot(session,athlete,week=session?.week){
   const start=dateMs(week);
   if(start===null||new Date(start).getUTCDay()!==1||!session||session.person!=null&&session.person!==athlete||
-    session.week!=null&&session.week!==week||![1,3,5].includes(session.day)||!isGymReportSession(session)||
+    session.week!=null&&session.week!==week||![1,3,5,2,4,6].includes(session.day)||!isGymReportSession(session)||
     !session.exercises.every(isGymRoutineExercise))return null;
-  const date=session.date||new Date(start+(session.day-1)*86400000).toISOString().slice(0,10);
+  const date=session.date||([1,3,5].includes(session.day)?new Date(start+(session.day-1)*86400000).toISOString().slice(0,10):null);
   if(dateMs(date)===null)return null;
   return gymSessionSnapshot({...session,week,date});
  }
  function reportSnapshots(report,athlete){
-  if(!isGymReport(report)||report.person!==athlete||report.sessions.length>3)throw Error("El respaldo no corresponde a tu cuenta o no tiene el formato válido.");
+  if(!isGymReport(report)||report.person!==athlete||report.sessions.length>6)throw Error("El respaldo no corresponde a tu cuenta o no tiene el formato válido.");
   const snapshots=report.sessions.map(s=>sessionSnapshot(s,athlete,report.week));
   if(snapshots.some(s=>!s)||new Set(snapshots.map(gymSessionSlot)).size!==snapshots.length)throw Error("El respaldo tiene sesiones inválidas o repetidas.");
   return snapshots;
