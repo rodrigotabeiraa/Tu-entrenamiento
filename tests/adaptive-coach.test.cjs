@@ -172,3 +172,60 @@ test("feedback buttons save only explicitly selected confirmation and clear it t
  assert.equal(ex.adaptiveFeedback,undefined);
  assert.doesNotMatch(root.markup,/data-adaptive-clear/);
 });
+
+test("MOTI Coach analyzes confirmed current-week records immediately, without changing workout-time advice",()=>{
+ const current=exercise(),older=exercise(),records=history([week,current],["2026-12-21",older]);
+ const before=clone(records),routine={days:{1:[plan]}};
+ const model=coach.coachOverview(routine,records,athlete,week,"2026-12-29");
+ assert.equal(model.entries[0].result.status,"ready");
+ assert.equal(model.now.confirmed,1);assert.equal(model.now.confirmable,1);
+ assert.equal(model.now.met,1);assert.equal(model.now.series,3);
+ assert.equal(model.prior.series,3);
+ assert.match(model.title,/Posible progresión/);
+ assert.equal(assess(records).status,"maintain","workout remains based on preceding weeks");
+ assert.deepEqual(clone(records),before);
+ const view={innerHTML:""};
+ coach.dashboard(view,routine,records,athlete,week,false,model);
+ assert.match(view.innerHTML,/Recomendaciones por ejercicio/);
+ assert.match(view.innerHTML,/Posible progresión/);
+ assert.match(view.innerHTML,/TIP DEL DÍA/);
+ assert.match(view.innerHTML,/mediante reglas/);
+ assert.match(view.innerHTML,/Mi profe/);
+});
+
+test("MOTI Coach suppresses unconfirmed, future, other-athlete and conflicting progression evidence",()=>{
+ const pending=exercise({effort:null});pending.effortFeedback={effort:"comfortable"};
+ const other=exercise({effort:"limit"});
+ const data=history([week,pending],["2026-12-21",exercise()],["2027-01-04",exercise()],
+  [week,other,"somebody"],[week,exercise(),athlete,3]);
+ data["4"].date="2026-12-30";
+ const model=coach.coachOverview({days:{1:[plan]}},data,athlete,week,"2026-12-29");
+ assert.equal(model.entries[0].result.status,"collect");
+ assert.equal(model.now.series,3);assert.equal(model.now.confirmed,0);
+ assert.equal(model.now.confirmable,1);
+ assert.match(model.title,/confirmaciones/);
+ const blocked=coach.coachOverview({days:{1:[plan]}},data,athlete,week,"2026-12-29",true);
+ assert.equal(blocked.entries.length,0);assert.equal(blocked.now,undefined);
+ assert.doesNotMatch(coach.overviewMarkup(blocked),/moti-coach-metrics/);
+ assert.match(coach.overviewMarkup(blocked),/sincronización/i);
+});
+
+test("MOTI Coach keeps unloaded exercise separate and reports a confirmed limit without automatic load changes",()=>{
+ const unloaded=exercise({load:0,effort:null});
+ const data=history([week,unloaded]);
+ const model=coach.coachOverview({days:{1:[plan]}},data,athlete,week,"2026-12-29");
+ assert.equal(model.now.complete,1);assert.equal(model.now.confirmable,0);
+ assert.match(model.message,/sin inventar peso/);
+ const danger=coach.coachOverview({days:{1:[plan]}},history([week,exercise({effort:"limit"})]),athlete,week,"2026-12-29");
+ assert.equal(danger.entries[0].result.status,"review");
+ assert.equal(danger.now.limit,1);
+ assert.match(danger.message,/no aumentes la carga automáticamente/);
+});
+
+test("daily tips are distinct for three weeks, stable within a day and don't pretend to be coach messages",()=>{
+ const tips=Array.from({length:21},(_,i)=>coach.dailyTip(new Date(Date.UTC(2026,11,1+i)).toISOString().slice(0,10)));
+ assert.equal(new Set(tips.map(t=>t.title)).size,21);
+ assert.deepEqual(clone(coach.dailyTip("2026-12-01")),clone(tips[0]));
+ assert.match(coach.coachHeading(),/Asistente inteligente · Análisis automático/);
+ assert.match(coach.coachHeading(),/<svg/);
+});

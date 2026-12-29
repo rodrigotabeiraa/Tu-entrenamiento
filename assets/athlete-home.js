@@ -24,7 +24,7 @@ const GymAthleteHome=(()=>{
    let prior=null,improved=null;
    for(const point of item.points){
     if(point.date>today)continue;
-    if(point.date>=start&&prior!==null&&point.load>prior)improved={name:item.name,previous:improved?.previous??prior,latest:point.load};
+    if(point.date>=start&&prior!==null&&point.load>prior)improved={name:item.name,previous:improved?.previous??prior,latest:point.load,date:point.date};
     prior=prior===null?point.load:Math.max(prior,point.load);
    }
    return improved?[improved]:[];
@@ -37,18 +37,22 @@ const GymAthleteHome=(()=>{
   return count;
  }
  function extraInsights(plan,history,athlete,week,today,blocked){
-  if(blocked)return {records:null,streak:null,chart:null,coach:{title:"Sincronización pendiente",message:"Resuelve las diferencias para consultar tus tendencias."}};
+  if(blocked)return {records:null,streak:null,chart:null,coach:GymAdaptive.coachOverview(plan,[],athlete,week,today,true)};
   const slots=GymInsights.records(history,athlete,today);
   const items=GymProgress.build(slots,athlete,today);
   const records=monthlyBest(items,today);
   const chart=items.find(x=>new Set(x.points.map(p=>p.date)).size>1)||items[0]||null;
-  const insightCandidates=days.flatMap(day=>(plan?.days?.[day]||[]).filter(GymAdaptive.prescription).map(exercise=>({name:exercise.name,result:GymAdaptive.assess(exercise,history,athlete,day,week,false)})));
-  const highlight=insightCandidates.find(x=>x.result.status==="review")||insightCandidates.find(x=>x.result.status==="ready");
-  const first=records[0];
-  const coach=highlight?{title:highlight.name+" · "+highlight.result.title,message:highlight.result.message}:
-   first?{title:"Nuevo récord registrado",message:"Superaste tu carga registrada anterior en "+first.name+". Compara las mismas condiciones y revisa la progresión con tu profe."}:
-   {title:"Construyendo tu progreso",message:"Registra tus series y confirma cómo se sintió cada ejercicio para consultar tus tendencias con el profe."};
+  const coach=GymAdaptive.coachOverview(plan,slots,athlete,week,today,false);
+  coach.records=records.length;
   return {records,streak:weeklyStreak(slots,week),chart,coach};
+ }
+ function recordsMarkup(records,today){
+  const month=new Date(today+"T12:00:00Z").toLocaleDateString("es-UY",{month:"long",year:"numeric",timeZone:"UTC"});
+  if(records===null)return '<p class="muted">Resuelve las diferencias de sincronización para consultar tus récords.</p>';
+  const kg=n=>(n*0.45359237).toLocaleString("es-UY",{maximumFractionDigits:2})+" kg";
+  return '<p class="muted moti-record-month">'+safe(month)+' · '+records.length+' '+(records.length===1?"ejercicio con récord nuevo":"ejercicios con récord nuevo")+'</p>'+
+   (records.length?'<ul class="moti-record-list">'+records.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(r=>'<li><div><strong>'+safe(r.name)+'</strong><small>'+safe(pretty(r.date))+'</small></div><div class="moti-record-load"><span>'+safe(kg(r.previous))+'</span><span aria-hidden="true">→</span><strong>'+safe(kg(r.latest))+'</strong><small>+'+safe(kg(r.latest-r.previous))+'</small></div></li>').join("")+'</ul>':'<p class="moti-record-empty">Aún no superaste una carga anterior este mes. El primer registro de un ejercicio establece tu referencia.</p>')+
+   '<p class="muted dash-caption">Cada ejercicio cuenta una sola vez. Se compara la mayor carga registrada con su mejor carga anterior, no una estimación de fuerza máxima.</p>';
  }
  function build(plan,history,athlete,week,today,version,blocked=false){
   const records=Object.values(history||{}).filter(r=>r?.person===athlete&&Array.isArray(r.exercises));
@@ -96,7 +100,6 @@ const GymAthleteHome=(()=>{
   const detail=complete?data.completedSlots+" de "+data.plannedSlots+" sesiones completas":has?t.label+" · "+t.planned+" "+(t.planned===1?"ejercicio":"ejercicios")+" · "+t.expected+" series":"Todavía no hay ejercicios programados.";
   const percentage=t.expected?Math.min(100,Math.round(t.done/t.expected*100)):0;
   const icon='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="4" height="10" rx="1"/><rect x="17" y="7" width="4" height="10" rx="1"/><path d="M7 12h10M1 10v4M23 10v4"/></svg>';
-  const spark='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 2 14.8 9.2 22 12 14.8 14.8 12 22 9.2 14.8 2 12 9.2 9.2Z"/></svg>';
   root.innerHTML='<section class="home-training"><div class="home-hero-top"><span class="home-availability">'+safe(status)+'</span>'+icon+'</div><h2>'+safe(groupTitle)+'</h2><p class="home-detail">'+safe(detail)+'</p>'+
    (complete?'<p class="home-training-date">Tus sesiones previstas están registradas. Podés revisar tu progreso o descansar.</p>':hasPending?'<p class="home-training-date">Entrená los días que te queden mejor, a tu ritmo.</p>':t.date?'<p class="home-training-date">Registrada el '+safe(pretty(t.date))+'</p>':'')+
    (!complete&&t.hasRecords&&t.expected?'<div class="home-series-label"><span>Series previstas realizadas</span><strong>'+t.done+'/'+t.expected+'</strong></div><div class="home-progress-track" role="progressbar" aria-label="Series previstas realizadas" aria-valuemin="0" aria-valuemax="'+t.expected+'" aria-valuenow="'+Math.min(t.done,t.expected)+'"><span style="width:'+percentage+'%"></span></div>':'')+
@@ -106,8 +109,8 @@ const GymAthleteHome=(()=>{
    '<div class="home-week home-sequence"><div class="home-section-heading"><h3>Sesiones de la semana</h3><span>'+safe(data.week.split("-").reverse().slice(0,2).join("/"))+' – '+safe(offset(data.week,6).split("-").reverse().slice(0,2).join("/"))+'</span></div><div class="home-week-days">'+data.slots.map(s=>
     '<button type="button" class="home-day" data-home-day="'+s.day+'" data-state="'+s.phase+'" '+(hasPending&&s.day===t.day?'aria-current="step"':"")+'><span>'+safe(s.label)+'</span><strong aria-hidden="true">'+(s.phase==="complete"?"✓":s.ordinal)+'</strong><small>'+(s.phase==="complete"?"Completa":s.phase==="started"?s.done+"/"+s.expected+" series":s.phase==="planned"?"Pendiente":s.hasRecords?"Registrada":"Sin plan")+'</small>'+(s.date?'<small>'+safe(s.date.split("-").reverse().slice(0,2).join("/"))+'</small>':'')+'</button>'
    ).join("")+'</div><p class="home-secondary home-week-note">'+data.weekAttendance+' días activos · '+data.actualSeries+' series registradas esta semana</p></div></section>'+
-   '<section class="home-kpis" aria-label="Resumen de tu progreso"><button class="home-kpi" type="button" data-home-panel="summary"><span>Esta semana</span><strong>'+(data.plannedSlots?data.completedSlots+'/'+data.plannedSlots:'—')+'</strong><small>Sesiones completas</small></button><button class="home-kpi" type="button" data-home-panel="insights"><span>Récords nuevos</span><strong class="home-accent">'+(insights.records===null?"—":"+"+insights.records.length)+'</strong><small>Este mes</small></button><button class="home-kpi" type="button" data-home-panel="insights"><span>Constancia</span><strong>'+(insights.streak===null?"—":insights.streak)+'</strong><small>Semanas seguidas</small></button></section>'+
-   '<section class="dash-card home-coach"><div class="home-card-title">'+spark+'<h3>MOTI Coach</h3></div><p class="home-coach-observation"><strong>'+safe(insights.coach.title)+'.</strong> '+safe(insights.coach.message)+'</p><button class="home-text-action" type="button" data-home-panel="progress">Ver análisis y recomendaciones <span aria-hidden="true">→</span></button></section>'+
+   '<section class="home-kpis" aria-label="Resumen de tu progreso"><button class="home-kpi" type="button" data-home-panel="summary"><span>Esta semana</span><strong>'+(data.plannedSlots?data.completedSlots+'/'+data.plannedSlots:'—')+'</strong><small>Sesiones completas</small></button><button class="home-kpi" type="button" data-home-panel="records"><span>Récords nuevos</span><strong class="home-accent">'+(insights.records===null?"—":"+"+insights.records.length)+'</strong><small>Este mes</small></button><button class="home-kpi" type="button" data-home-panel="insights"><span>Constancia</span><strong>'+(insights.streak===null?"—":insights.streak)+'</strong><small>Semanas seguidas</small></button></section>'+
+   '<section class="dash-card home-coach">'+GymAdaptive.coachHeading()+GymAdaptive.overviewMarkup(insights.coach,true)+'<button class="home-text-action moti-coach-link" type="button" data-home-panel="coach">Ver análisis y recomendaciones <span aria-hidden="true">→</span></button></section>'+
    '<section class="dash-card home-chart-card"><div class="home-section-heading"><h3>Evolución de fuerza</h3><button class="home-text-action" type="button" data-home-panel="progress">Ver todo →</button></div>'+chartMarkup(insights.chart,data.blocked)+'</section>'+
    '<section class="dash-card home-news"><div class="home-section-heading"><h3>Mi profe</h3><button class="home-text-action" type="button" data-home-refresh>Actualizar</button></div><div data-home-notices role="status" aria-live="polite"><p class="muted">Consultando respuestas…</p></div><button class="home-text-action home-news-link" type="button" data-home-panel="messages">Ir a mensajes y alternativas →</button></section>'+
    '<section class="home-shortcuts"><h3>Mi entrenamiento</h3><div class="home-shortcut-grid">'+[
@@ -149,5 +152,5 @@ const GymAthleteHome=(()=>{
   if(rows.decision)item("Alternativa "+(rows.decisionStatus==="approved"?"aprobada":"no aprobada"),"Decisión · "+new Date(rows.decision.time).toLocaleDateString("es-UY"),rows.decisionNew);
   if(!rows.message&&!rows.decision){const p=document.createElement("p");p.className="muted";p.textContent="No hay respuestas del profe todavía.";root.append(p)}
  }
- return {build,counts,render,point,readSeen,markSeen,noticeRows,renderNotices,newer,monthlyBest,weeklyStreak,extraInsights,chartMarkup};
+ return {build,counts,render,point,readSeen,markSeen,noticeRows,renderNotices,newer,monthlyBest,recordsMarkup,weeklyStreak,extraInsights,chartMarkup};
 })();

@@ -30,9 +30,8 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
       <section id="athleteStart" class="home-dashboard" data-profile-panel="home" aria-label="Inicio"></section>
       <section id="athleteProgress" class="dashboard" data-profile-panel="progress" aria-label="Progreso" hidden>
       <div class="moti-progress-links"><button type="button" class="plain" data-profile-link="insights">Mapa muscular y logros →</button><button type="button" class="plain" data-profile-link="summary">Resumen semanal →</button></div>
-      <section class="dash-card adaptive-dashboard">
-        <h3>Entrenador adaptativo</h3>
-        <p class="adaptive-muted">Tus próximas decisiones, basadas en entrenamientos confirmados. El objetivo del profe no se modifica.</p>
+      <section class="dash-card adaptive-dashboard moti-coach-detail" data-moti-coach>
+        ${GymAdaptive.coachHeading()}
         <div data-adaptive-dashboard></div>
       </section>
       <section class="dash-card">
@@ -61,6 +60,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
         </section>
       </section>
       <section id="athleteInsights" class="dashboard" data-profile-panel="insights" aria-label="Mapa y logros" hidden>
+        <section class="dash-card moti-monthly-records" data-moti-records><h3>Récords nuevos del mes</h3><div data-monthly-records></div></section>
         <section class="dash-card muscle-card">
           <h3>Mapa muscular</h3>
           <div data-muscle-map></div>
@@ -141,7 +141,13 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
     }catch{if(homeGuard()&&token===noticeToken)container.textContent="No se pudieron consultar las respuestas. Actualiza cuando tengas conexión."}
     finally{noticeBusy=false;if(button.isConnected)button.disabled=false}
   }
-  const openPanel=view=>view==="summary"?document.getElementById("summaryButton").click():showProfileView(view);
+  const openPanel=view=>view==="summary"?document.getElementById("summaryButton").click():openAnalysisPanel(view);
+  function openAnalysisPanel(view){
+    if(view==="coach"||view==="records"){
+      showProfileView(view==="coach"?"progress":"insights");
+      find(view==="coach"?"[data-moti-coach]":"[data-moti-records]")?.scrollIntoView({block:"start"});
+    }else showProfileView(view);
+  }
   GymAthleteHome.render(homePanel,overview,openRoutine,openPanel,homeInsights,find("[data-profile-extras]"));
   find("[data-home-refresh]").onclick=refreshNotices;
   find("[data-open-routine]").onclick = ()=>openRoutine(overview.target.day);
@@ -171,6 +177,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
     if(view==="account"&&!accountLoaded){accountLoaded=true;setupPasswordForm(find("[data-password-form]"));showAccountAlias(find("[data-account-alias]"),profile.id)}
     if(view==="insights"&&!insightsLoaded){
       insightsLoaded=true;
+      find("[data-monthly-records]").innerHTML=GymAthleteHome.recordsMarkup(homeInsights.records,today);
       GymMuscleMap.render(find("[data-muscle-map]"),history,athlete,today,historyBlocked);
       GymInsights.render(find("[data-personal-insights]"),history,athlete,today,plan,historyBlocked);
     }
@@ -192,7 +199,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
   }
   showProfileView(initialView);
   function setupProgress(){
-  GymAdaptive.dashboard(find("[data-adaptive-dashboard]"),plan,history,athlete,monday(),historyBlocked);
+  GymAdaptive.dashboard(find("[data-adaptive-dashboard]"),plan,history,athlete,overview.week,historyBlocked,homeInsights.coach);
   GymProgress.render(find("[data-progress-history]"),history,athlete,today,historyBlocked);
   const period = find("[data-period]");
   const muscle = find("[data-muscle]");

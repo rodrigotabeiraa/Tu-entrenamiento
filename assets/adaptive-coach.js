@@ -148,7 +148,7 @@ const GymAdaptive = (() => {
     return obs.uniform ? unit(obs.minLoad) : format(obs.minLoad)+"–"+format(obs.maxLoad)+" lb ("+format(obs.minLoad*0.45359237)+"–"+format(obs.maxLoad*0.45359237)+" kg)";
   }
   function timeline(samples) {
-    if (!samples.length) return '<p class="adaptive-muted">Sin sesiones anteriores comparables.</p>';
+    if (!samples.length) return '<p class="adaptive-muted">Sin sesiones comparables.</p>';
     return '<ul class="adaptive-timeline" aria-label="Últimas sesiones comparables">'+samples.map(sample=>{
       const obs = sample.observation;
       const date = new Date(sample.week+"T00:00:00Z").toLocaleDateString("es-UY",{day:"numeric",month:"short",timeZone:"UTC"});
@@ -159,7 +159,7 @@ const GymAdaptive = (() => {
   function card(result) {
     if (result.status==="unsupported") return '';
     return '<div class="adaptive-insight" data-adaptive-state="'+result.status+'">'+
-      '<p class="adaptive-kicker">Entrenador adaptativo</p><h3>'+escape(result.title)+'</h3>'+
+      '<p class="adaptive-kicker">MOTI Coach · Análisis automático</p><h3>'+escape(result.title)+'</h3>'+
       '<p>'+escape(result.message)+'</p>'+timeline(result.history.slice(0,3))+'</div>';
   }
   // Subjective effort is independent from recording completed series.
@@ -186,7 +186,7 @@ const GymAdaptive = (() => {
     const complete=(exercise.checks||[]).slice(0,expected).filter(done=>done===true).length;
     const remaining=Math.max(0,expected-complete);
     const text=obs
-      ?"Antes de elegir, verifica que las cargas y repeticiones coincidan con las que realmente hiciste. Las reps sugeridas no cuentan como confirmadas hasta este paso. Tu profe verá la confirmación."
+      ?"Antes de elegir, verifica que las cargas y repeticiones coincidan con las que realmente hiciste. Las reps sugeridas no cuentan como confirmadas hasta este paso. MOTI Coach usará estos datos para analizar tu progreso. Tu profe también verá la confirmación."
       :remaining
         ? "Faltan "+remaining+" series previstas por marcar como realizadas. Puedes registrar tu sensación ahora; no se confirmarán series ni cargas hasta que las registres."
         : "Puedes registrar tu sensación aunque las cargas, repeticiones o el tipo de ejercicio no permitan analizar la progresión.";
@@ -222,31 +222,143 @@ const GymAdaptive = (() => {
       root.querySelector("[data-adaptive-effort]")?.focus({preventScroll:true});
     };
   }
-  function dashboard(root,plan,records,athlete,beforeWeek,blocked) {
+  // Analysis cards are deterministic and read-only. No chat model, API or
+  // medical conclusions; a new observation can update the next-session review.
+  const TIPS = [
+    ["Compara condiciones","Usa la misma máquina, ajuste y técnica cuando compares tus cargas."],
+    ["Repeticiones reales","Corrige las reps sugeridas antes de confirmar el ejercicio; así el análisis refleja lo que hiciste."],
+    ["Técnica primero","Una carga diferente no siempre significa más progreso. Mantén el movimiento controlado."],
+    ["Registra la sensación","Marca cómo se sintió el ejercicio incluso cuando no tengas una carga para anotar."],
+    ["Constancia","Organiza las sesiones pendientes según tu disponibilidad y sigue la rutina que te asignó el profe."],
+    ["No persigas el récord","No todas las sesiones necesitan un récord personal. También importa cumplir la programación."],
+    ["Contexto importa","Si cambias de máquina o variante, registra el movimiento correcto para no mezclar comparaciones."],
+    ["Series verificadas","Marca las series cuando realmente las completes; no marques las que falten para cerrar el entrenamiento."],
+    ["Descanso entre series","Respeta las pausas indicadas por tu profe para comparar sesiones en condiciones similares."],
+    ["Referencia inicial","La primera carga registrada es un punto de partida, no un récord nuevo."],
+    ["Rango de repeticiones","Si tu rutina tiene un rango, registra cuántas reps hiciste en cada serie, no solo el máximo."],
+    ["Revisa tu historial","Compara varias sesiones del mismo ejercicio y no solo el último peso."],
+    ["Preparación","Antes de registrar una serie, revisa el ejercicio, el ajuste de la máquina y el objetivo indicado."],
+    ["Dudas de progresión","Si un ejercicio se siente al límite, coméntalo con tu profe antes de cambiar la carga."],
+    ["Tu registro es personal","Compara tus cargas con tus propios registros, no con los de otros atletas."],
+    ["Carga y repeticiones","Anota ambas: dos sesiones con el mismo peso pueden tener repeticiones distintas."],
+    ["Sin adivinar","Si desconoces el peso, deja el registro sin referencia en lugar de inventar un valor."],
+    ["Una variante es distinta","Registra las alternativas como ejercicios distintos para conservar un historial comparable."],
+    ["Semana a semana","Consulta las sesiones completas y las pendientes; una semana parcial no equivale a una semana completa."],
+    ["Confirma los cambios","Si corriges una carga o reps, vuelve a elegir la sensación para confirmar el registro actualizado."],
+    ["Comunicación","Usa Mi profe para consultar dudas sobre la rutina o compartir cómo te fue."]
+  ];
+  function dailyTip(today){
+    const ms=dateMs(today),index=ms===null?0:((Math.floor(ms/DAY_MS)%TIPS.length)+TIPS.length)%TIPS.length;
+    const [title,text]=TIPS[index];return {title,text};
+  }
+  function shift(date,days){return new Date(dateMs(date)+days*DAY_MS).toISOString().slice(0,10)}
+  const rank={review:0,ready:1,stable:2,maintain:3,collect:4};
+  function coachOverview(plan,records,athlete,week,today,blocked=false){
+    const tip=dailyTip(today);
+    if(blocked||dateMs(week)===null||dateMs(today)===null)return {blocked:true,entries:[],tip,title:"Sincronización pendiente",message:"Resuelve las diferencias para consultar tus tendencias."};
+    // Caller supplies deduplicated actual-date records; independently enforce
+    // ownership and temporal boundaries for the automatic analysis.
+    const scope=Object.values(records||{}).filter(s=>s?.person===athlete&&Array.isArray(s.exercises)&&
+      Object.hasOwn(DAYS,s.day)&&dateMs(s.week)!==null&&s.week<=week&&dateMs(s.date)!==null&&s.date<=today);
+    const current=scope.filter(s=>s.date>=week),previous=scope.filter(s=>s.date>=shift(week,-7)&&s.date<=shift(today,-7));
+    function stats(sessions){
+      let active=0,series=0,complete=0,confirmable=0,confirmed=0,met=0,limit=0;
+      for(const s of sessions){
+        let logged=0;
+        for(const e of s.exercises){
+          const done=Array.isArray(e?.checks)?e.checks.filter(x=>x===true).length:0;
+          if(!done)continue;
+          logged+=done;
+          const target=prescription(e);
+          if(!target||!e.checks.slice(0,target.sets).every(x=>x===true)||e.checks.length<target.sets)continue;
+          complete++;
+          const obs=observation(e);
+          if(obs)confirmable++;
+          if(obs?.effort){confirmed++;if(obs.met)met++;if(obs.effort==="limit")limit++}
+        }
+        if(logged){active++;series+=logged}
+      }
+      return {sessions:active,series,complete,confirmable,confirmed,met,limit};
+    }
+    const now=stats(current),prior=stats(previous),entries=[];
+    for(const day of [1,3,5,2,4,6]){
+      for(const exercise of plan?.days?.[day]||[]){
+        if(!prescription(exercise))continue;
+        const currentExercise=scope.filter(s=>s.week===week&&Number(s.day)===day).map(s=>matchingExercise(exercise,s.exercises)).find(e=>e?.checks?.some(x=>x===true));
+        // The next occurrence can be reviewed immediately after this week's
+        // recorded session; the advice inside the workout remains unchanged.
+        const result=assess(exercise,scope,athlete,day,currentExercise?shift(week,7):week,false);
+        entries.push({name:exercise.name,day,result});
+      }
+    }
+    entries.sort((a,b)=>rank[a.result.status]-rank[b.result.status]);
+    const highlight=entries.find(e=>e.result.status!=="collect");
+    let title,message;
+    if(highlight?.result.status==="review"||highlight?.result.status==="ready"){
+      title=highlight.name+" · "+highlight.result.title;message=highlight.result.message;
+    }else if(now.confirmable>now.confirmed){
+      title="Completa tus confirmaciones";
+      const missing=now.confirmable-now.confirmed;
+      message="Esta semana hay "+missing+" "+(missing===1?"ejercicio terminado sin confirmación":"ejercicios terminados sin confirmar")+". Revisa las cargas y reps reales y registra cómo se sintió cada uno.";
+    }else if(highlight){
+      title=highlight.name+" · "+highlight.result.title;message=highlight.result.message;
+    }else if(now.complete>now.confirmable){
+      title="Registros para revisar";message="Hay ejercicios terminados que todavía no tienen carga y reps válidas para comparar. Si usaste carga, registra la real; en ejercicios sin carga puedes guardar tu sensación sin inventar peso.";
+    }else if(now.series){
+      title="Tu semana ya tiene actividad";message="Registraste "+now.series+" series en "+now.sessions+" "+(now.sessions===1?"sesión":"sesiones")+". Continúa registrando tus entrenamientos; para revisar cargas se necesitan ejercicios comparables confirmados.";
+    }else if(prior.series){
+      title="Una nueva semana para continuar";message="En el mismo tramo de la semana pasada registraste "+prior.series+" series. Cuando entrenes esta semana, registra tus cargas y reps reales.";
+    }else{
+      title="Construyendo tu referencia";message="Registra tus series y cargas reales. Al terminar cada ejercicio, confirma tus reps y sensación para que MOTI Coach pueda analizarlas.";
+    }
+    return {blocked:false,now,prior,entries,tip,title,message};
+  }
+  function coachHeading(){
+    // Small circuit/spark identity, not a claim of a generative AI service.
+    return '<div class="moti-coach-heading"><span class="moti-coach-mark"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="18" height="18" rx="5"/><path d="M12 7V3m8 4V3m-8 26v-4m8 4v-4M7 12H3m4 8H3m26-8h-4m4 8h-4M16 10l1.9 4.1L22 16l-4.1 1.9L16 22l-1.9-4.1L10 16l4.1-1.9Z"/></svg></span><div><h3>MOTI Coach</h3><span>Asistente inteligente · Análisis automático</span></div></div>';
+  }
+  function tipMarkup(tip){
+    return '<div class="moti-coach-tip"><span>TIP DEL DÍA</span><strong>'+escape(tip.title)+'</strong><p>'+escape(tip.text)+'</p></div>';
+  }
+  function overviewMarkup(model,compact=false){
+    const now=model.now,prior=model.prior;
+    const summary='<div class="moti-coach-summary"><strong>'+escape(model.title)+'</strong><p>'+escape(model.message)+'</p></div>';
+    const metrics=model.blocked?"":'<p class="moti-coach-period">Esta semana</p><div class="moti-coach-metrics"><div><strong>'+now.sessions+'</strong><span>Sesiones activas</span></div><div><strong>'+now.series+'</strong><span>Series registradas</span></div><div><strong>'+(now.confirmable?now.confirmed+'/'+now.confirmable:'—')+'</strong><span>Ejercicios confirmados*</span></div></div>';
+    const detail=model.blocked||compact?"":'<div class="moti-coach-evidence"><h4>Lectura de tus registros</h4><ul>'+
+      '<li>'+ (now.confirmed?"Alcanzaste el objetivo mínimo en "+now.met+" de "+now.confirmed+" ejercicios confirmados.":"Aún no hay ejercicios con cargas, reps y sensación confirmadas esta semana.")+'</li>'+
+      (now.complete>now.confirmable?'<li>'+ (now.complete-now.confirmable)+' ejercicios terminados no tienen datos de carga y reps suficientes para comparar; los ejercicios sin carga también se pueden registrar.</li>':'')+
+      (model.records>0?'<li>Este mes superaste tu carga anterior en '+model.records+' '+(model.records===1?'ejercicio':'ejercicios')+'. Consulta Récords nuevos para ver el detalle.</li>':'')+
+      (now.limit?'<li>'+now.limit+' '+(now.limit===1?"ejercicio confirmado se sintió":"ejercicios confirmados se sintieron")+' al límite. Coméntalo con el profe antes de cambiar cargas.</li>':'')+
+      (prior.series?'<li>En el mismo tramo de la semana pasada registraste '+prior.series+' series; ahora llevas '+now.series+'. Las series no miden fuerza por sí solas.</li>':'')+
+      '</ul></div>';
+    return summary+metrics+(!model.blocked?'<p class="moti-coach-footnote">*Ejercicios individuales terminados con carga y reps registradas.</p>':'')+detail+tipMarkup(model.tip);
+  }
+  function dashboard(root,plan,records,athlete,beforeWeek,blocked,model=null) {
     if (!root) return;
-    const entries = [];
-    for (const day of [1,3,5,2,4,6]) for (const exercise of plan?.days?.[day] || []) {
+    const prefix=model?overviewMarkup(model)+ '<p class="moti-coach-footnote">MOTI Coach analiza los registros automáticamente mediante reglas. Las indicaciones de tu profe están en Mi profe; la rutina no se modifica.</p>':"";
+    if(blocked){root.innerHTML=prefix||'<p class="adaptive-muted">Resuelve las diferencias de sincronización para consultar tus recomendaciones.</p>';return}
+    const entries = model?model.entries.slice():[];
+    if(!model)for (const day of [1,3,5,2,4,6]) for (const exercise of plan?.days?.[day] || []) {
       if (!prescription(exercise)) continue;
       entries.push({name:exercise.name,day,result:assess(exercise,records,athlete,day,beforeWeek,blocked)});
     }
     if (!entries.length) {
-      root.innerHTML='<p class="adaptive-muted">Las recomendaciones aparecerán cuando tengas ejercicios compatibles en tu rutina.</p>';
+      root.innerHTML=prefix+'<p class="adaptive-muted">Las recomendaciones de carga aparecerán cuando tengas ejercicios compatibles en tu rutina.</p>';
       return;
     }
     const counts={ready:0,review:0,stable:0,maintain:0,collect:0};
     for (const entry of entries) counts[entry.result.status]++;
-    const rank={review:0,ready:1,stable:2,maintain:3,collect:4};
     entries.sort((a,b)=>rank[a.result.status]-rank[b.result.status]);
     const active = entries.filter(entry=>entry.result.status!=="collect").slice(0,3);
     const remaining = entries.filter(entry=>!active.includes(entry));
     const item = ({name,day,result})=>'<li class="adaptive-dashboard-item"><div class="adaptive-item-title"><strong>'+escape(name)+'</strong><small>'+DAYS[day]+'</small></div><span class="adaptive-state" data-adaptive-state="'+result.status+'">'+escape(result.title)+'</span><p>'+escape(result.message)+'</p>'+timeline(result.history.slice(0,2))+'</li>';
-    root.innerHTML='<div class="adaptive-counts"><div><strong>'+counts.ready+'</strong><span>Revisar progresión</span></div><div><strong>'+counts.review+'</strong><span>Consultar al profe</span></div><div><strong>'+counts.collect+'</strong><span>Recopilando datos</span></div><div><strong>'+(counts.stable+counts.maintain)+'</strong><span>Consolidar carga</span></div></div>'+
-      (active.length?'<ul class="adaptive-dashboard-list">'+active.map(item).join("")+'</ul>':'<p class="adaptive-muted">Completa tus entrenamientos y confirma las reps y la sensación al terminar cada ejercicio para obtener recomendaciones personalizadas.</p>')+
+    root.innerHTML=prefix+'<h4 class="moti-coach-section-title">Recomendaciones por ejercicio</h4><div class="adaptive-counts"><div><strong>'+counts.ready+'</strong><span>Revisar progresión</span></div><div><strong>'+counts.review+'</strong><span>Consultar al profe</span></div><div><strong>'+counts.collect+'</strong><span>Recopilando datos</span></div><div><strong>'+(counts.stable+counts.maintain)+'</strong><span>Consolidar carga</span></div></div>'+
+      (active.length?'<ul class="adaptive-dashboard-list">'+active.map(item).join("")+'</ul>':'<p class="adaptive-muted">Al terminar un ejercicio, revisa peso y reps reales y selecciona cómo se sintió. Aquí aparecerán las recomendaciones automáticas en cuanto haya datos comparables.</p>')+
       (remaining.length?'<details class="adaptive-all"><summary>Ver '+(active.length?"otros ":"")+'ejercicios ('+remaining.length+')</summary><ul class="adaptive-dashboard-list">'+remaining.map(item).join("")+'</ul></details>':'');
   }
   function feedbackLabel(exercise) {
     const info=feedbackInfo(exercise);
     return info?info.label+(info.confirmed?"":" · Solo sensación; cargas y reps sin confirmar"):null;
   }
-  return {prescription,observation,confirm,history,assess,card,feedbackMarkup,renderFeedback,dashboard,feedbackLabel,feedbackInfo,invalidateConfirmation};
+  return {prescription,observation,confirm,history,assess,card,feedbackMarkup,renderFeedback,dashboard,feedbackLabel,feedbackInfo,invalidateConfirmation,coachOverview,coachHeading,overviewMarkup,dailyTip};
 })();
