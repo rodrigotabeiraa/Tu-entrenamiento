@@ -115,13 +115,7 @@ function setupPasswordForm(form) {
 }
 
 function forgetPreviousPassword() {
-  try {
-    const key="gym-moti-remembered-login";
-    const saved=JSON.parse(localStorage.getItem(key)||"null");
-    const identifier=saved?.identifier||saved?.email;
-    if(identifier)localStorage.setItem(key,JSON.stringify({identifier}));
-    else localStorage.removeItem(key);
-  } catch {}
+  readRememberedGymIdentifier();
   const password=document.querySelector("#loginPassword");
   if(password)password.value="";
 }

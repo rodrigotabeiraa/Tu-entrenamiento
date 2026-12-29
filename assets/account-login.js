@@ -1,3 +1,47 @@
+// Remember only the identifier. Passwords belong in the browser's password manager.
+const gymRememberedLoginKey = "gym-moti-remembered-login";
+
+function readRememberedGymIdentifier(storage) {
+  try {
+    storage = storage || localStorage;
+    const raw = storage.getItem(gymRememberedLoginKey);
+    if (raw === null) return "";
+    let saved;
+    try { saved = JSON.parse(raw); }
+    catch {
+      storage.removeItem(gymRememberedLoginKey);
+      return "";
+    }
+    const candidate = saved?.identifier || saved?.email;
+    const identifier = typeof candidate === "string" ? candidate.trim() : "";
+    // Rewrite legacy entries immediately, including those containing a password.
+    if (identifier) {
+      const clean = JSON.stringify({identifier});
+      if (raw !== clean) storage.setItem(gymRememberedLoginKey, clean);
+    } else {
+      storage.removeItem(gymRememberedLoginKey);
+    }
+    return identifier;
+  } catch {
+    // If a rewrite fails, try to remove the unsafe legacy value instead.
+    try { storage?.removeItem(gymRememberedLoginKey); } catch {}
+    return "";
+  }
+}
+
+function rememberGymIdentifier(identifier, remember, storage) {
+  try {
+    storage = storage || localStorage;
+    if (remember && typeof identifier === "string" && identifier.trim()) {
+      storage.setItem(gymRememberedLoginKey, JSON.stringify({identifier:identifier.trim()}));
+    } else {
+      storage.removeItem(gymRememberedLoginKey);
+    }
+  } catch {
+    try { storage?.removeItem(gymRememberedLoginKey); } catch {}
+  }
+}
+
 async function requestGymUsernameSession(base, key, username, password) {
   try {
     const response = await fetch(base + "/functions/v1/gym-sign-in", {

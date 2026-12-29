@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GYM MOTI · Gimnasio</title>
-<script src="assets/account-login.js?v=20261228-account"></script>
-<script src="assets/account-profile.js"></script>
+<script src="assets/account-login.js?v=20261229-security"></script>
+<script src="assets/account-profile.js?v=20261229-security"></script>
 <link rel="stylesheet" href="assets/dashboard.css?v=20261228-profile">
 <link rel="stylesheet" href="assets/coach.css?v=20261228-status">
 <script src="assets/training-attendance.js"></script>
 <script src="assets/body-measurements.js"></script>
+<script src="assets/report-validation.js?v=20261229-security"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0b0b0d;color:#f4f4f5;font-family:system-ui,-apple-system,Segoe UI,sans-serif}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #ff5968;outline-offset:3px}.shell{max-width:1180px;margin:auto;padding:26px 24px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.02em}.logo{background:#ff5968;color:#ffffff;border-radius:13px;width:42px;height:42px;display:grid;place-items:center;font-size:24px}.tag{color:#b4b4bc;font-size:12px;letter-spacing:.12em;text-transform:uppercase}.hero{margin:34px 0 22px}.hero h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.055em;line-height:1.05;margin:8px 0}.hero p,.muted{color:#b4b4bc;margin:0}.days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}.day{border:1px solid #34343a;background:#171719;color:#d2d2d7;border-radius:12px;padding:12px 6px;font-weight:650}.day small{display:block;font-size:10px;font-weight:500;margin-top:3px}.day.active{background:#ff5968;border-color:#ff5968;color:#ffffff}.progress{background:#171719;border:1px solid #34343a;border-radius:16px;padding:16px 18px;margin-bottom:20px}.prow{display:flex;justify-content:space-between;align-items:center;gap:12px}.track{height:8px;background:#34343a;border-radius:20px;overflow:hidden;margin-top:12px}.fill{height:100%;background:#ff5968;transition:width .2s}.layout{display:grid;grid-template-columns:minmax(250px,.82fr) minmax(0,1.4fr);gap:18px;align-items:start}.list,.detail{background:#171719;border:1px solid #34343a;border-radius:19px;padding:18px}.section{font-size:12px;color:#b4b4bc;text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin:0 0 12px}.item{width:100%;text-align:left;display:flex;align-items:center;gap:12px;border:1px solid transparent;background:transparent;color:#f4f4f5;border-radius:12px;padding:12px 8px;margin:3px 0}.item:hover{background:#272126}.item.selected{background:#301b20;border-color:#dc3045}.num{width:32px;height:32px;flex:none;border-radius:10px;background:#2b2226;color:#ff5968;display:grid;place-items:center;font-size:13px;font-weight:750}.item b{display:block;font-size:15px;line-height:1.25}.item small{display:block;color:#b4b4bc;margin-top:4px}.detail h2{font-size:clamp(24px,3vw,36px);letter-spacing:-.045em;line-height:1.1;margin:4px 0 10px}.pill{display:inline-block;color:#ff5968;background:#301b20;border:1px solid #65303a;border-radius:20px;padding:5px 11px;font-size:13px;font-weight:650}.visual{margin:16px 0;background:#101012;border:1px solid #34343a;border-radius:15px;overflow:hidden}.visual svg{width:100%;display:block;max-height:290px}.vbar{display:flex;justify-content:space-between;align-items:center;padding:9px 13px;border-top:1px solid #34343a;color:#b4b4bc;font-size:12px}.plain{background:transparent;color:#ff5968;border:1px solid #45454d;border-radius:9px;padding:6px 10px}.steps{padding-left:22px;color:#dedee2;line-height:1.5;margin:8px 0 20px}.steps li{padding:2px 0}.sets{border-top:1px solid #34343a;padding-top:16px}.checks{display:flex;gap:8px;flex-wrap:wrap}.check{min-width:66px;flex:1;border:1px solid #45454d;border-radius:12px;padding:11px 6px;background:#222226;color:#dedee2;font-weight:650}.check.done{background:#ff5968;color:#ffffff;border-color:#ff5968}.foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:8px}.next{background:#ff5968;border:0;color:#ffffff;border-radius:11px;font-weight:750;padding:10px 16px}.note{color:#b4b4bc;font-size:13px;line-height:1.5;margin-top:20px}.empty{padding:36px 18px;text-align:center;background:#171719;border:1px solid #34343a;border-radius:18px}.empty h2{margin-top:0}dialog{background:#171719;color:#f4f4f5;border:1px solid #55555d;border-radius:16px;max-width:360px}dialog::backdrop{background:#0009}
 @media(max-width:700px){.shell{padding:18px 14px 36px}.hero{margin:24px 0 12px}.layout{grid-template-columns:1fr}.days{gap:5px}.day{font-size:14px;padding:9px 2px}.list,.detail{padding:14px}.list .item{padding:8px}.tag.hide{display:none}.detail{scroll-margin-top:8px}}
@@ -298,8 +299,12 @@ function logSummary(e){
  return rows?'<details class="summaryLog"><summary>Ver pesos y repeticiones</summary>'+rows+'</details>':"";
 }
 function read(k,f){try{return JSON.parse(localStorage.getItem(k))??f}catch{return f}}
-function save(){try{localStorage.setItem("teacherPlansV3",JSON.stringify(plans));localStorage.setItem("teacherReportsV3",JSON.stringify(reports))}catch{message("No se pudo guardar en este navegador.")}}
-let plans=copy(initialPlans),reports=read("teacherReportsV3",[]),person=Object.keys(plans)[0],day=1,section="overview",teacherUser=null,teacherProfile=null,profileIds={};
+const cachedReports=read("teacherReportsV3",[]);
+const storedReports=Array.isArray(cachedReports)?cachedReports:[];
+const rejectedCachedReports=storedReports.filter(report=>!isGymReport(report));
+let rejectedCloudSessions=0;
+function save(){try{localStorage.setItem("teacherPlansV3",JSON.stringify(plans));localStorage.setItem("teacherReportsV3",JSON.stringify([...reports,...rejectedCachedReports]))}catch{message("No se pudo guardar en este navegador.")}}
+let plans=copy(initialPlans),reports=storedReports.filter(isGymReport),person=Object.keys(plans)[0],day=1,section="overview",teacherUser=null,teacherProfile=null,profileIds={};
 let reportFilter=null, teacherDataReady=false;
 let directoryQuery="";
 let directoryStatus="all",athleteStatusAvailable=false,athleteStatuses=new Map();
@@ -355,21 +360,25 @@ async function loadCloudTeacherReports(){
  if(error)throw error;
  const byId=new Map(Object.entries(profileIds).map(([key,id])=>[id,key]));
  const grouped=new Map();
+ let skipped=0;
  for(const row of rows||[]){
   const key=byId.get(row.profile_id);
   if(!key)continue;
+  const session={person:key,week:row.week_start,day:row.training_day,date:row.trained_on,exercises:row.exercises};
+  if(!isGymDate(row.week_start)||!isGymReportSession(session)){skipped++;continue}
   const groupKey=key+"|"+row.week_start;
   let report=grouped.get(groupKey);
   if(!report){
    report={type:"gym-report-v3",person:key,name:plans[key]?.name||"Atleta",week:row.week_start,sessions:[]};
    grouped.set(groupKey,report);
   }
-  report.sessions.push({person:key,week:row.week_start,day:row.training_day,date:row.trained_on,exercises:row.exercises||[]});
+  report.sessions.push(session);
  }
- for(const report of reports){
+ for(const report of reports.filter(isGymReport)){
   const key=report.person+"|"+report.week;
   if(report.imported&&!grouped.has(key))grouped.set(key,report);
  }
+ rejectedCloudSessions=skipped;
  reports=[...grouped.values()].sort((a,b)=>b.week.localeCompare(a.week)||a.name.localeCompare(b.name));
  save();
 }
@@ -925,10 +934,10 @@ function renderCoachExercise(exercise,index,count,open){
    </div>
   </div>
   <details class="coach-exercise-fields" ${open?"open":""}>
-   <summary>Editar ejercicio · ${exercise.sets} series</summary>
+   <summary>Editar ejercicio · ${h(exercise.sets)} series</summary>
    <label>Nombre<input data-field="name" data-i="${index}" value="${h(exercise.name)}" maxlength="150"></label>
    <div class="dash-fields">
-    <label>Series<input type="number" min="1" max="30" data-field="sets" data-i="${index}" value="${exercise.sets}"></label>
+    <label>Series<input type="number" min="1" max="30" data-field="sets" data-i="${index}" value="${h(exercise.sets)}"></label>
     <label>Repeticiones<input data-field="reps" data-i="${index}" value="${h(exercise.reps)}" maxlength="50"></label>
    </div>
    <label>Ilustración<select data-field="kind" data-i="${index}">${Object.entries(kindNames).map(([kind,name])=>`<option value="${kind}" ${exercise.kind===kind?"selected":""}>${h(name)}</option>`).join("")}</select></label>
@@ -959,14 +968,16 @@ function refreshTeacherReports(){
  });
 }
 function renderReports(){
- const visibleReports=reports.filter(report=>
+ const visibleReports=reports.filter(report=>isGymReport(report)&&
   (!reportFilter?.week||report.week===reportFilter.week)&&(!reportFilter?.person||report.person===reportFilter.person));
+ const skipped=rejectedCachedReports.length+rejectedCloudSessions;
+ const warning=skipped?'<p class="note" role="status">Hay registros con formato no válido que no se muestran. Se conservaron sus datos originales para revisión.</p>':"";
  const title=[reportFilter?.week?"Semana del "+h(reportFilter.week):"Resúmenes semanales",h(reportFilter?.name)].filter(Boolean).join(" · ");
- el("#reportPanel").innerHTML='<div class="section">'+title+'</div><div class="actions"><button class="plain" type="button" id="refreshTeacherReports">Actualizar informes</button><span class="muted" id="refreshTeacherReportsStatus" role="status"></span></div><div id="coachBodyPanel" class="dashboard"></div><label class="plain fileLabel">Importar informes de atletas <input type="file" id="reportsFile" multiple accept=".json,application/json"></label>'+
+ el("#reportPanel").innerHTML='<div class="section">'+title+'</div><div class="actions"><button class="plain" type="button" id="refreshTeacherReports">Actualizar informes</button><span class="muted" id="refreshTeacherReportsStatus" role="status"></span></div><div id="coachBodyPanel" class="dashboard"></div><label class="plain fileLabel">Importar informes de atletas <input type="file" id="reportsFile" multiple accept=".json,application/json"></label>'+warning+
  (visibleReports.length?visibleReports.sort((a,b)=>b.week.localeCompare(a.week)).map(r=>{
  let sessions=r.sessions||[],all=sessions.flatMap(s=>s.exercises),expected=0,done=0,extra=0;
  for(const exercise of all){
-  if(!exercise.isExtra)expected+=exercise.sets;
+  if(!exercise.isExtra)expected+=Number(exercise.sets);
   exercise.checks.forEach((checked,index)=>{
    if(!checked)return;
    if(exercise.isExtra||index>=exercise.sets)extra++;
@@ -977,13 +988,13 @@ function renderReports(){
  sessions.map(s=>'<h3>'+h(labels[s.day])+'</h3>'+s.exercises.map(e=>{
   const done=e.checks.slice(0,e.sets).filter(Boolean).length;
   const extra=e.checks.slice(e.sets).filter(Boolean).length;
-  const progress=e.isExtra?(done+extra)+" series hechas":done+"/"+e.sets+(extra?" +"+extra+" extra":"");
-  return '<div class="reportRow"><span>'+h(e.name)+(e.isExtra?' · Extra':'')+'</span><strong>'+progress+'</strong></div>'+logSummary(e);
+  const progress=e.isExtra?(done+extra)+" series hechas":done+"/"+Number(e.sets)+(extra?" +"+extra+" extra":"");
+  return '<div class="reportRow"><span>'+h(e.name)+(e.isExtra?' · Extra':'')+'</span><strong>'+h(progress)+'</strong></div>'+logSummary(e);
  }).join("")).join("")+
  '<div class="actions"><button class="plain" data-pdf="'+reports.indexOf(r)+'">Descargar PDF</button><button class="plain" data-report="'+reports.indexOf(r)+'">Quitar informe local</button></div></article>'
  }).join(""):'<p class="muted">No hay entrenamientos registrados para esta selección.</p>');
  el("#refreshTeacherReports").onclick=refreshTeacherReports;
- el("#reportsFile").onchange=async ev=>{let files=Array.from(ev.target.files);let added=0;for(let f of files){try{let r=JSON.parse(await f.text());if(r.type!=="gym-report-v3"||typeof r.person!=="string"||typeof r.name!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(r.week)||!Array.isArray(r.sessions)||!r.sessions.every(s=>days.includes(s.day)&&Array.isArray(s.exercises)&&s.exercises.every(e=>typeof e.name==="string"&&Number.isInteger(e.sets)&&e.sets>0&&Array.isArray(e.checks)&&e.checks.every(v=>typeof v==="boolean"))))throw Error();reports=reports.filter(x=>x.person!==r.person||x.week!==r.week);reports.push({...r,imported:true});added++}catch{message("Se omitió un informe no válido.")}}save();renderReports();if(added)message("Informes importados: "+added)};
+ el("#reportsFile").onchange=async ev=>{let files=Array.from(ev.target.files);let added=0;for(let f of files){try{let r=JSON.parse(await f.text());if(!isGymReport(r))throw Error();reports=reports.filter(x=>x.person!==r.person||x.week!==r.week);reports.push({...r,imported:true});added++}catch{message("Se omitió un informe no válido.")}}save();renderReports();if(added)message("Informes importados: "+added)};
  document.querySelectorAll("[data-report]").forEach(b=>b.onclick=()=>{if(confirm("¿Quitar este informe local?")){reports.splice(+b.dataset.report,1);save();renderReports()}});
  document.querySelectorAll("[data-pdf]").forEach(b=>b.onclick=()=>exportWeeklyPDF(reports[+b.dataset.pdf]));
  renderCoachBodyPanel(el("#coachBodyPanel"));
@@ -1036,11 +1047,12 @@ el("#teacherLoginForm").onsubmit=async e=>{
  const identifier=el("#teacherEmail").value.trim();
  let {data,error}=await gymSupabase.auth.signInWithPassword({identifier,password:el("#teacherPassword").value});b.disabled=false;
  if(error){teacherAuthMessage(identifier.includes("@")?"No se pudo iniciar sesión. Revisa correo y contraseña.":error.message,true);return}
+ el("#teacherPassword").value="";
  try{await enterTeacher(data.user)}catch{teacherAuthMessage("No se pudo cargar el perfil.",true)}
 };
 el("#toggleTeacherPassword").onclick=event=>{let input=el("#teacherPassword"),visible=input.type==="password";input.type=visible?"text":"password";event.currentTarget.textContent=visible?"Ocultar":"Mostrar";event.currentTarget.setAttribute("aria-label",visible?"Ocultar contraseña":"Mostrar contraseña");event.currentTarget.setAttribute("aria-pressed",String(visible))};
 el("#teacherLogout").onclick=async()=>{await gymSupabase.auth.signOut();teacherUser=null;teacherProfile=null;el("#teacherUI").hidden=true;el("#teacherLogin").hidden=false;el("#teacherLogout").hidden=true;teacherAuthMessage("Sesión cerrada.")};
-async function initTeacher(){let {data,error}=await gymSupabase.auth.getSession();if(error){teacherAuthMessage("No se pudo conectar con Supabase.",true);return}if(data.session)await enterTeacher(data.session.user);else location.replace("index.html?login=1")}
+async function initTeacher(){readRememberedGymIdentifier();let {data,error}=await gymSupabase.auth.getSession();if(error){teacherAuthMessage("No se pudo conectar con Supabase.",true);return}if(data.session)await enterTeacher(data.session.user);else location.replace("index.html?login=1")}
 if(new URLSearchParams(location.search).get("embed")!=="1")location.replace("index.html");
 else{document.documentElement.classList.add("embedded");initTeacher().catch(()=>teacherAuthMessage("No se pudo conectar con Supabase.",true))}
 
