@@ -99,7 +99,7 @@ test("live controls navigate the actual page's handlers without changing session
  function node(key){return nodes[key]??={attributes:{},classList:{toggle(){}},setAttribute(k,v){this.attributes[k]=v},scrollIntoView(){this.scrolled=true}}}
  let preferences;
  const mock=vm.createContext({
-  el:node, matchMedia:()=>({matches:true}), document:{querySelectorAll:()=>[node("#liveAll"),node("#liveDetailAll")]},
+  el:node, GymAlternatives:{linked:()=>null}, matchMedia:()=>({matches:true}), document:{querySelectorAll:()=>[node("#liveAll"),node("#liveDetailAll")]},
   session:{exercises:[{name:"A",checks:[true,true]},{name:"B",checks:[true,false]}]},
   index:0,part:0,authUser:{id:"test-account"},read:()=>({enabled:false,seconds:120}),
   save:(k,v)=>{preferences={k,value:clone(v)}},renderList(){},detail(){}

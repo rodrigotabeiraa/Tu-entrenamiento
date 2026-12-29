@@ -8,11 +8,13 @@ const GymLive=(()=>{
   if(!exercise||exercise.routineRetired||!Array.isArray(exercise.checks))return -1;
   return exercise.checks.findIndex(value=>value===false);
  }
- function nextPending(exercises,current=0){
+ function nextPending(exercises,current=0,skip=()=>false){
   if(!Array.isArray(exercises)||!exercises.length)return null;
   const start=Math.max(0,Math.min(exercises.length-1,Number.isInteger(current)?current:0));
   for(let offset=0;offset<exercises.length;offset++){
-   const index=(start+offset)%exercises.length,set=firstPending(exercises[index]);
+   const index=(start+offset)%exercises.length;
+   if(skip(exercises[index]))continue;
+   const set=firstPending(exercises[index]);
    if(set>=0)return {index,set};
   }
   return null;

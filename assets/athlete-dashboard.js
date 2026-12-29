@@ -25,6 +25,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
       <nav class="athlete-nav" aria-label="Perfil del atleta">
         <button type="button" data-profile-view="progress" aria-controls="athleteProgress">Progreso</button>
         <button type="button" data-profile-view="insights" aria-controls="athleteInsights">Mapa y logros</button>
+        <button type="button" data-profile-view="recovery" aria-controls="athleteRecovery">Recuperación</button>
         <button type="button" data-profile-view="body" aria-controls="athleteBody">Datos corporales</button>
         <button type="button" data-profile-view="account" aria-controls="athleteAccount">Mi cuenta</button>
       </nav>
@@ -67,6 +68,9 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
           <h3>Logros y desafíos</h3>
           <div data-personal-insights></div>
         </section>
+      </section>
+      <section id="athleteRecovery" class="dashboard" data-profile-panel="recovery" aria-label="Recuperación personal" hidden>
+        <section class="dash-card recovery-journal"><h3>Diario de recuperación</h3><div data-recovery-journal></div></section>
       </section>
       <section id="athleteBody" class="dash-columns" data-profile-panel="body" aria-label="Datos corporales" hidden>
         <section class="dash-card">
@@ -114,7 +118,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
   find("[data-open-routine]").onclick = openRoutine;
   const viewButtons = [...root.querySelectorAll("[data-profile-view]")];
   const panels = [...root.querySelectorAll("[data-profile-panel]")];
-  let bodyLoaded = false, insightsLoaded = false;
+  let bodyLoaded = false, insightsLoaded = false, recoveryLoaded = false;
   function showProfileView(view) {
     viewButtons.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.profileView===view)));
     panels.forEach(panel=>{panel.hidden=panel.dataset.profilePanel!==view});
@@ -122,6 +126,10 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
       insightsLoaded=true;
       GymMuscleMap.render(find("[data-muscle-map]"),history,athlete,today,historyBlocked);
       GymInsights.render(find("[data-personal-insights]"),history,athlete,today,plan,historyBlocked);
+    }
+    if(view==="recovery"&&!recoveryLoaded){
+      recoveryLoaded=true;
+      GymRecoveryJournal.render(find("[data-recovery-journal]"),profile.id,today);
     }
     if(view==="body"&&!bodyLoaded){
       bodyLoaded=true;

@@ -1,0 +1,130 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const root=path.resolve(__dirname,".."),ctx=vm.createContext({});
+for(const name of ["exercise-catalog","routine-versions","session-sync","training-loads","adaptive-coach","live-workout","recovery-journal","exercise-alternatives"])vm.runInContext(fs.readFileSync(path.join(root,"assets",name+".js"),"utf8"),ctx);
+const {journal,alt,live,adaptive}=vm.runInContext("({journal:GymRecoveryJournal,alt:GymAlternatives,live:GymLive,adaptive:GymAdaptive})",ctx);
+const {reconcileGymRoutineSession,gymPlannedExercise,gymExpectedSeries,gymSessionSnapshot,mergeGymSession}=ctx;
+const clone=value=>JSON.parse(JSON.stringify(value));
+const today="2026-12-29";
+const fakeStorage=()=>{const data=new Map();return {getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)}};
+test("journal normalizes optional sleep and subjective fields, with no readiness score",()=>{
+ const value=journal.entry({date:today,sleepHours:"7,5",sleepQuality:"good",energy:"medium",fatigue:"low",score:99},today);
+ assert.deepEqual(clone(value),{date:today,sleepHours:7.5,sleepQuality:"good",energy:"medium",fatigue:"low"});
+ assert.equal(journal.entry({date:today,sleepHours:"0"},today).sleepHours,0);
+ assert.equal(journal.entry({date:today,energy:"low"},today).sleepHours,null);
+ for(const x of [{date:"2026-02-30",energy:"high"},{date:"2026-12-30",energy:"high"},{date:today,sleepHours:25},{date:today,sleepHours:"-1"},{date:today,sleepHours:"bad"},{date:today,sleepHours:false},{date:today,energy:"__proto__"},{date:today}])assert.throws(()=>journal.entry(x,today));
+});
+test("journal persists one row per date per account, supports editing and deletion without touching another account",()=>{
+ const storage=fakeStorage();
+ let rows=journal.save(storage,"profile-a",today,{date:today,energy:"high"},null);
+ assert.equal(rows.length,1);
+ journal.save(storage,"profile-b",today,{date:today,fatigue:"high"},null);
+ assert.equal(journal.read(storage,"profile-a",today)[0].fatigue,"");
+ assert.equal(journal.read(storage,"profile-b",today)[0].fatigue,"high");
+ const previous=rows[0];rows=journal.save(storage,"profile-a",today,{date:today,energy:"medium"},previous);
+ assert.equal(rows[0].energy,"medium");
+ assert.equal(journal.remove(storage,"profile-a",today,today,rows[0]).length,0);
+ assert.equal(journal.read(storage,"profile-b",today).length,1);
+});
+test("stale daily edits or removals cannot silently overwrite another tab",()=>{
+ const storage=fakeStorage();
+ const old=journal.save(storage,"p",today,{date:today,energy:"high"},null)[0];
+ journal.save(storage,"p",today,{date:today,energy:"low"},old);
+ assert.throws(()=>journal.save(storage,"p",today,{date:today,fatigue:"low"},old));
+ assert.throws(()=>journal.remove(storage,"p",today,today,old));
+ assert.equal(journal.read(storage,"p",today)[0].energy,"low");
+});
+test("private backup verifies account ownership and preserves existing entries on import",()=>{
+ const storage=fakeStorage();
+ journal.save(storage,"p",today,{date:today,energy:"low"},null);
+ const remote=fakeStorage();
+ journal.save(remote,"p",today,{date:today,energy:"high"},null);
+ journal.save(remote,"p",today,{date:"2026-12-28",sleepHours:8},null);
+ const backup=journal.backup(remote,"p",today);
+ assert.throws(()=>journal.restore(storage,"other",today,backup));
+ const outcome=journal.restore(storage,"p",today,backup);
+ assert.equal(outcome.added,1);assert.equal(outcome.skipped,1);
+ assert.equal(outcome.rows[0].energy,"low");assert.equal(outcome.rows[1].sleepHours,8);
+ assert.throws(()=>journal.restore(storage,"p",today,{...backup,entries:[backup.entries[0],backup.entries[0]]}));
+});
+test("storage failures propagate rather than claiming success or erasing unreadable records",()=>{
+ const storage=fakeStorage();storage.setItem(journal.key("p"),"bad json");
+ assert.throws(()=>journal.save(storage,"p",today,{date:today,energy:"high"},null));
+ assert.equal(storage.getItem(journal.key("p")),"bad json");
+ const blocked=fakeStorage();blocked.setItem=()=>{throw Error("no storage")};
+ assert.throws(()=>journal.save(blocked,"p",today,{date:today,sleepHours:7},null),/no storage/);
+});
+const plan={id:"press",name:"Pecho en máquina",kind:"chest",sets:4,reps:12,steps:["Controlar movimiento"]};
+const original={...gymPlannedExercise(plan,1),checks:[true,false,true,false],logs:[{weights:["70"],reps:["12"]},null,{weights:["70"],reps:["12"]}]};
+const incline={id:"incline",name:"Press inclinado",kind:"incline",sets:3,reps:12,steps:["Ajusta el asiento"]};
+const fly={id:"fly",name:"Apertura",kind:"fly",sets:3,reps:15,steps:["Ajusta la máquina"]};
+const shoulder={id:"shoulder",name:"Hombro",kind:"shoulder",sets:3,reps:12,steps:[]};
+test("alternatives only show compatible classified same-group individual movements and skip exercises already scheduled",()=>{
+ const options=alt.options(original,[original,incline,fly,shoulder,{...incline,parts:[{kind:"incline"}]},{...fly,reps:"10 por lado"}],[original,fly]);
+ assert.deepEqual(clone(options.map(x=>x.name)),["Press inclinado"]);
+ assert.equal(alt.remaining(original),2);
+ assert.equal(alt.remaining({...original,checks:[true,true,true,true]}),0);
+ assert.equal(alt.remaining({...original,routineRetired:true}),0);
+ assert.equal(alt.remaining({...original,parts:[{kind:"chest"}]}),0);
+});
+test("temporary alternative has only agreed pending series, empty logs, and a link; original is untouched",()=>{
+ const before=clone(original),replacement=alt.create(original,incline,[original],2,12,"extra-test-alternative");
+ assert.deepEqual(clone(original),before);
+ assert.deepEqual(clone(replacement.checks),[false,false]);
+ assert.equal(replacement.isExtra,true);assert.equal(replacement.name,incline.name);
+ assert.equal(replacement.logs,undefined);assert.equal(replacement.adaptiveFeedback,undefined);
+ assert.equal(alt.label(replacement),original.name);
+ assert.equal(alt.linked(original,[original,replacement]).id,replacement.id);
+ assert.equal(alt.linked({...original,name:"Otra máquina"},[replacement]),null);
+ assert.equal(alt.options(original,[fly],[original,replacement]).length,0);
+ assert.throws(()=>alt.create(original,incline,[original],3,12,"extra-unsafe"));
+ assert.throws(()=>alt.create(original,shoulder,[original],2,12,"extra-unsafe"));
+ assert.throws(()=>alt.create(original,fly,[original,fly],2,12,"extra-unsafe"));
+});
+test("linked extra is preserved by routine reconciliation and does not change expected series or recommendation",()=>{
+ const replacement=alt.create(original,incline,[original],2,12,"extra-test-alt");
+ replacement.checks[0]=true;replacement.logs=[{weights:["20"],reps:["12"]}];
+ const result=reconcileGymRoutineSession([original,replacement],[plan],2);
+ assert.equal(result.length,2);assert.equal(result[0].name,plan.name);assert.equal(result[0].checks[0],true);
+ assert.equal(result[1].name,incline.name);assert.equal(result[1].logs[0].weights[0],"20");
+ assert.equal(alt.label(result[1]),original.name);
+ assert.equal(gymExpectedSeries(result[0]),4);assert.equal(gymExpectedSeries(result[1]),0);
+ assert.equal(adaptive.assess(replacement,{},"p",1,today).status,"unsupported");
+ const prepared=gymPlannedExercise({...plan,alternativeFor:replacement.alternativeFor},2);
+ assert.equal(prepared.alternativeFor,undefined);
+});
+test("live navigation can route around the linked original without marking any of its series",()=>{
+ const replacement=alt.create(original,incline,[original],2,12,"extra-test-alt");
+ const list=[original,replacement],before=clone(list);
+ const skip=e=>!e.isExtra&&Boolean(alt.linked(e,list)?.sets>=e.checks.filter(done=>done===false).length);
+ assert.deepEqual(clone(live.nextPending(list,0,skip)),{index:1,set:0});
+ assert.deepEqual(clone(list),before);
+ replacement.checks=[true,true];assert.equal(live.nextPending(list,0,skip),null);
+ assert.deepEqual(original.checks,[true,false,true,false]);
+ const partial=alt.create(original,incline,[original],1,12,"extra-partial");
+ const partialList=[original,partial],skipPartial=e=>!e.isExtra&&Boolean(alt.linked(e,partialList)?.sets>=e.checks.filter(done=>done===false).length);
+ assert.deepEqual(clone(live.nextPending(partialList,0,skipPartial)),{index:0,set:1});
+ assert.deepEqual(clone(live.nextPending([original],0,e=>Boolean(alt.linked(e,[original])))),{index:0,set:1});
+});
+test("an alternative added on one device and an incompatible original edit on another trigger explicit review instead of losing data",()=>{
+ const base={week:"2026-12-28",day:1,date:today,exercises:[clone(original)]};
+ const local=clone(base);
+ local.exercises.push(alt.create(local.exercises[0],incline,local.exercises,2,12,"extra-test-alt"));
+ const remote=clone(base);remote.exercises[0].checks[1]=true;
+ const snapshot=gymSessionSnapshot(local);
+ assert.equal(snapshot.exercises[1].alternativeFor.originalName,original.name);
+ const result=mergeGymSession(base,local,remote);
+ assert.ok(result.conflicts.includes("exercises"));
+});
+test("both athlete and coach reports identify the actual exercise as alternative; private journal remains device-only",()=>{
+ const html=fs.readFileSync(path.join(root,"index.html"),"utf8"),coach=fs.readFileSync(path.join(root,"Area-del-profe.html"),"utf8"),dashboard=fs.readFileSync(path.join(root,"assets/athlete-dashboard.js"),"utf8"),source=fs.readFileSync(path.join(root,"assets/recovery-journal.js"),"utf8");
+ assert.match(html,/id="alternativeConsent" required/);
+ assert.match(html,/GymAlternatives\.create\(original,candidate,session\.exercises/);
+ assert.match(html,/if\(e\.routineRetired\|\|e\.alternativeFor\)continue/);
+ for(const page of [html,coach]){assert.match(page,/Alternativa de '\+h\(GymAlternatives\.label\(e\)\)/);assert.match(page,/assets\/exercise-alternatives\.js\?v=20261229-r6/)}
+ assert.match(dashboard,/data-profile-panel="recovery"/);assert.match(dashboard,/GymRecoveryJournal\.render\(find\("\[data-recovery-journal\]"\),profile\.id,today\)/);
+ assert.doesNotMatch(source,/gymSupabase|\bfetch\s*\(/);
+ assert.doesNotMatch(coach,/recovery-journal\.js/);
+ const version=JSON.parse(fs.readFileSync(path.join(root,"app-version.json"),"utf8"));assert.ok(html.includes(version.release));
+});

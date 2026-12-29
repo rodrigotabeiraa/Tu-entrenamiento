@@ -109,7 +109,7 @@ test("personal milestones escape exercise titles; integration uses a distinct ta
  assert.match(dash,/data-profile-panel="insights"/);
  assert.match(dash,/GymMuscleMap\.render\(find\("\[data-muscle-map\]"\),history,athlete,today,historyBlocked\)/);
  assert.match(dash,/GymInsights\.render\(find\("\[data-personal-insights\]"\),history,athlete,today,plan,historyBlocked\)/);
- assert.match(html,/29\/12\/2026 · r5/);
+ assert.ok(html.includes(JSON.parse(fs.readFileSync(path.join(root,"app-version.json"),"utf8")).release));
 });
 test("the map's actual text controls update selections and periods even without canvas support",()=>{
  function node(tag="div"){

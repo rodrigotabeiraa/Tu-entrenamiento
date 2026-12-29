@@ -327,3 +327,28 @@
 .insight-records li span{color:#ffb0b9;font-size:13px}
 .insight-records p:last-child{margin-bottom:0}
 @media(max-width:360px){.insight-kpis>div{padding:8px 6px}.insight-kpis small{font-size:11px}.muscle-legend{gap:9px}}
+
+/* Private recovery journal and temporary equipment alternatives. */
+.athlete-profile .athlete-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:520px){.athlete-profile .athlete-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.athlete-profile .athlete-nav button:last-child{grid-column:1/-1}}
+.recovery-journal h4{font-size:16px;margin:18px 0 8px}
+.journal-entry{display:block;text-align:left;width:100%;background:#241f26;color:#f4edf3;border:1px solid #49404b;border-radius:11px;padding:10px 12px;margin:6px 0}
+.journal-entry strong,.journal-entry small{display:block}
+.journal-entry small{color:#c8becb;margin-top:4px;font-size:13px;line-height:1.4}
+.journal-error{color:#ff9ba5!important}
+.journal-backup{margin:12px 0;padding:12px;border:1px solid #4a414b;border-radius:11px;background:#221d24}
+.journal-backup summary{cursor:pointer;font-size:14px;color:#ffc5cf;font-weight:700}
+.journal-backup label.journal-file{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;text-align:center;padding:8px 12px}
+.journal-file input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.journal-file:focus-within{outline:2px solid #ff5968;outline-offset:2px}
+.alternative-banner{background:#2b2027;border:1px solid #80515f;border-radius:12px;margin:12px 0;padding:11px;overflow-wrap:anywhere}
+.alternative-banner p{margin:6px 0;font-size:13px}
+.alternative-button{min-height:44px;margin-top:12px;width:100%}
+#alternativeDialog{width:min(560px,calc(100% - 24px));max-width:none;margin:auto;max-height:90vh;max-height:calc(100dvh - 32px);color-scheme:dark;overflow:auto;background:#17171a;color:#f4f4f5;border:1px solid #4c434d;border-radius:16px;padding:18px}
+#alternativeDialog::backdrop{background:#000b}
+#alternativeDialog h2{margin:0 0 8px}
+#alternativeDialog label{display:block;color:#f4edf4;font-size:14px;line-height:1.4;margin:8px 0}
+#alternativeDialog input:not([type=checkbox]),#alternativeDialog select{display:block;width:100%;padding:9px;margin-top:5px;border:1px solid #55515b;border-radius:8px;background:#101012;color:#f4f4f5;font:inherit;font-size:16px;min-height:44px}
+#alternativeDialog .dash-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#alternativeDialog .alternative-consent{display:flex;align-items:center;gap:10px;background:#2e222a;border:1px solid #80515f;border-radius:10px;padding:10px}
+#alternativeDialog .alternative-consent input{width:22px;height:22px;flex-shrink:0;accent-color:#ff5968}
