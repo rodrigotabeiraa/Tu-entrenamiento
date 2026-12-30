@@ -268,3 +268,45 @@ test("MOTI Coach and monthly records use the same personal analysis on home and 
  nav.openAnalysisPanel("coach");nav.openAnalysisPanel("records");nav.openAnalysisPanel("progress");
  assert.deepEqual(navActions,["progress","[data-moti-coach]","insights","[data-moti-records]","progress"]);
 });
+
+test("MOTI Review is read-only, scoped by athlete and uses earlier-date records",()=>{
+ const old={...session(1,ex,[true,true,true]),week:"2026-12-21",date:"2026-12-21"};
+ old.exercises[0].logs=[{weights:[100],reps:[12]},{reps:[12]},{reps:[12]}];
+ const latest=session(1,ex,[true,true,true]);
+ latest.exercises[0].logs=[{weights:[120],reps:[12]},{reps:[12]},{reps:[12]}];
+ const adaptive=vm.runInContext("GymAdaptive",ctx);
+ latest.exercises[0].adaptiveFeedback=adaptive.confirm(latest.exercises[0],"limit");
+ const other={...latest,person:"other"},future={...latest,week:"2027-01-04",date:"2027-01-04"};
+ const data={old,latest,other,future},before=copy(data);
+ const result=home.extraInsights(plan,data,athlete,week,"2026-12-29",false);
+ assert.equal(result.reviews.length,2);
+ const review=result.reviews[0];
+ assert.equal(review.totals.done,3);assert.equal(review.complete,true);
+ assert.equal(review.confirmed,1);assert.equal(review.met,1);
+ assert.deepEqual(copy(review.limits),["Press"]);
+ assert.equal(review.records.length,1);assert.equal(review.records[0].previous,100);assert.equal(review.records[0].latest,120);
+ assert.match(home.reviewMarkup(review),/al límite/);
+ assert.match(home.reviewMarkup(review),/54,43 kg/);
+ assert.deepEqual(copy(data),before);
+ assert.equal(home.extraInsights(plan,data,athlete,week,"2026-12-29",true).reviews,null);
+});
+
+test("MOTI Review handles partial sessions, same-date chronology and selector without modifying session",()=>{
+ const a=session(1,ex,[true,false,false]);
+ a.exercises[0].logs=[{weights:[100],reps:[12]}];
+ const b={...session(3,ex,[true,false,false]),date:a.date};
+ b.exercises[0].logs=[{weights:[120],reps:[12]}];
+ const result=home.extraInsights(plan,{a,b},athlete,week,"2026-12-29",false);
+ assert.equal(result.reviews.length,2);
+ assert.ok(result.reviews.every(r=>!r.complete&&r.records.length===0&&r.confirmed===0));
+ assert.match(home.reviewMarkup(result.reviews[0]),/Registro parcial/);
+ const selector={value:"0",replaceChildren(...options){this.options=options}},content={innerHTML:""};
+ ctx.Option=function(text,value){this.text=text;this.value=value};
+ const root={innerHTML:"",querySelector:k=>k==="[data-review-session]"?selector:content};
+ home.renderReviews(root,result.reviews);
+ assert.equal(selector.options.length,2);
+ assert.match(content.innerHTML,/Sesión 2/);
+ selector.value="1";selector.onchange();assert.match(content.innerHTML,/Sesión 1/);
+ const dashboard=fs.readFileSync(path.join(__dirname,"../assets/athlete-dashboard.js"),"utf8");
+ assert.match(dashboard,/GymAthleteHome\.renderReviews\(find\("\[data-session-reviews\]"\),homeInsights.reviews\)/);
+});

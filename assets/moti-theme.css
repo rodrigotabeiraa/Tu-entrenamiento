@@ -435,3 +435,24 @@ html.embedded {scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom,0px)
 .moti-record-empty {font-size:14px;color:var(--moti-sub);background:var(--moti-field);padding:12px;border-radius:10px}
 
 .moti-coach-period,.moti-athlete .home-coach p.moti-coach-period {font-size:12px;font-weight:650;color:var(--moti-sub);margin:12px 0 0}
+
+/* MOTI Review: read-only per-session analysis. */
+[data-moti-review] {scroll-margin-top:15px}
+.dashboard .dash-card.moti-review-card {border-color:var(--moti-red-line)}
+.moti-review-status {margin-top:12px;padding:12px;border-radius:10px;background:var(--moti-field);border-left:3px solid var(--moti-accent);display:grid;gap:4px}
+.moti-review-status strong {font-size:16px}
+.moti-review-status span {color:var(--moti-sub);font-size:13px;text-transform:capitalize}
+.moti-review-status small {color:var(--moti-sub);font-size:12px;line-height:1.35}
+.moti-review-observations {padding-left:19px;color:var(--moti-sub);font-size:13px;line-height:1.5;margin:12px 0}
+.moti-review-observations li+li {margin-top:5px}
+.moti-review-records {margin-top:10px}
+.moti-review-link {display:flex;width:100%;justify-content:space-between;border-bottom:1px solid var(--moti-border)}
+
+/* Pilot feedback: independent from the coach/athlete messages. */
+.moti-feedback summary{font-weight:750;cursor:pointer;color:var(--accent,#f36d72);padding:.3rem 0}
+.moti-feedback form{display:grid;gap:.65rem;margin-top:.7rem}
+.moti-feedback textarea{width:100%;min-height:6rem;box-sizing:border-box;border-radius:.65rem;padding:.75rem;font:inherit;background:#171c1e;color:#f4f4f4;border:1px solid #4c575a;resize:vertical}
+.moti-feedback-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem;margin-top:.9rem}
+.moti-feedback-report{display:grid;gap:.35rem;border-top:1px solid #495153;padding:.65rem 0;overflow-wrap:anywhere}
+.moti-feedback-report p{white-space:pre-wrap;margin:0}
+.moti-feedback-report small{display:block}
