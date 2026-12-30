@@ -229,3 +229,87 @@ test("daily tips are distinct for three weeks, stable within a day and don't pre
  assert.match(coach.coachHeading(),/Asistente inteligente · Análisis automático/);
  assert.match(coach.coachHeading(),/<svg/);
 });
+
+test("weekly focus prioritizes actual subjective limits even for partial non-load exercises, without borrowing other records",()=>{
+ const partial={...exercise({effort:null,checks:[true,false,false]}),name:"<img src=x>",reps:"30 seg",effortFeedback:{effort:"limit"}};
+ const missing=exercise({effort:null});
+ const unlogged={...exercise({effort:null,checks:[false,false,false]}),effortFeedback:{effort:"limit"}};
+ const retired={...partial,routineRetired:true};
+ const current=history([week,missing],[week,exercise({effort:"limit"}),"other"],[week,exercise({effort:"limit"}),athlete,3]);
+ current[0].exercises.push(partial,unlogged,retired);
+ current[2].date="2026-12-31";
+ const snapshot=clone(current),routine={days:{1:[plan],3:[plan]}};
+ const model=coach.coachOverview(routine,current,athlete,week,"2026-12-29");
+ const focus=coach.weeklyFocus(model,{plannedSlots:2,completedSlots:1,slots:[{planned:1},{planned:1}]});
+ assert.equal(model.now.activeExercises,2);
+ assert.equal(model.now.effortRecorded,1);
+ assert.equal(model.now.effortLimit,1);
+ assert.equal(model.now.confirmed,0);
+ assert.equal(model.now.confirmable,1);
+ assert.deepEqual(clone(focus.actions.map(a=>a.key)),["limit","confirm","effort"]);
+ assert.match(focus.actions[0].evidence,/1 registro de ejercicio/);
+ assert.match(focus.actions[0].evidence,/<img src=x>/);
+ const rendered=coach.focusMarkup(focus);
+ assert.match(rendered,/&lt;img src=x&gt;/);
+ assert.doesNotMatch(rendered,/<img src=x>/);
+ assert.deepEqual(clone(current),snapshot);
+});
+
+test("weekly focus uses existing planned sessions and completed records rather than dates, attendance or extra volume",()=>{
+ const model=coach.coachOverview({days:{1:[plan]}},history([week,exercise()]),athlete,week,"2026-12-29");
+ const overview={plannedSlots:3,completedSlots:1,slots:[{planned:1},{planned:1},{planned:1}],weekAttendance:20,actualSeries:999};
+ const focus=coach.weeklyFocus(model,overview);
+ assert.deepEqual(clone(focus.goals[0]),{label:"Sesiones previstas",done:1,total:3,description:"Sesiones con todas las series previstas registradas. El objetivo lo define tu profe."});
+ assert.equal(focus.goals[1].done,1);assert.equal(focus.goals[1].total,1);
+ assert.equal(focus.actions[0].key,"routine");
+ assert.match(coach.focusMarkup(focus,true),/1 \/ 3/);
+ assert.doesNotMatch(coach.focusMarkup(focus,true),/Sensaciones registradas/);
+ assert.match(coach.focusMarkup(focus),/Sensaciones registradas/);
+ assert.doesNotMatch(coach.focusMarkup(focus),/999|20 \/ 3/);
+});
+
+test("weekly focus distinguishes completed plans, unplanned slots and no plan without pressuring extra exercise",()=>{
+ const model=coach.coachOverview({days:{1:[plan]}},history([week,exercise()]),athlete,week,"2026-12-29");
+ const completed=coach.weeklyFocus(model,{plannedSlots:1,completedSlots:1,slots:[{planned:1}]});
+ assert.equal(completed.actions[0].key,"complete");assert.match(completed.actions[0].action,/No necesitás sumar sesiones/);
+ const incomplete=coach.weeklyFocus(model,{plannedSlots:3,completedSlots:1,slots:[{planned:1},{planned:0},{planned:0}]});
+ assert.equal(incomplete.actions[0].key,"planning");assert.match(incomplete.actions[0].evidence,/1 de 3/);
+ const noPlan=coach.weeklyFocus(model,{plannedSlots:0,completedSlots:0,slots:[]});
+ assert.equal(noPlan.actions[0].key,"no-plan");assert.ok(!noPlan.goals.some(g=>g.label==="Sesiones previstas"));
+ const noRecords=coach.coachOverview({},[],athlete,week,"2026-12-29");
+ const empty=coach.weeklyFocus(noRecords,{plannedSlots:0,completedSlots:0,slots:[]});
+ assert.equal(empty.goals.length,0);assert.doesNotMatch(coach.focusMarkup(empty),/<meter/);
+});
+
+test("progression is reviewable only without unresolved review or current limit signals; blocked history hides focus",()=>{
+ const model=coach.coachOverview({days:{1:[plan]}},history([week,exercise()],["2026-12-21",exercise()]),athlete,week,"2026-12-29");
+ const overview={plannedSlots:1,completedSlots:1,slots:[{planned:1}]};
+ assert.equal(coach.weeklyFocus(model,overview).actions[0].key,"progress");
+ assert.match(coach.weeklyFocus(model,overview).actions[0].action,/no autoriza ni aplica/);
+ const review=clone(model);review.entries.push({name:"Remo",result:{status:"review"}});
+ assert.equal(coach.weeklyFocus(review,overview).actions[0].key,"review");
+ assert.ok(!coach.weeklyFocus(review,overview).actions.some(a=>a.key==="progress"));
+ const limit=clone(model);limit.now.effortLimit=1;limit.now.effortLimitNames=["Remo"];
+ assert.equal(coach.weeklyFocus(limit,overview).actions[0].key,"limit");
+ assert.ok(!coach.weeklyFocus(limit,overview).actions.some(a=>a.key==="progress"));
+ assert.equal(coach.weeklyFocus({...model,blocked:true},overview),null);
+ assert.equal(coach.weeklyFocus(model,{...overview,blocked:true}),null);
+ assert.doesNotMatch(coach.overviewMarkup({...model,blocked:true,focus:coach.weeklyFocus(model,overview)}),/Tu enfoque semanal/);
+});
+
+test("weekly focus home and detailed recommendations share one model with compact and full views",()=>{
+ const routine={days:{1:[plan]}},records=history([week,exercise()]);
+ const model=coach.coachOverview(routine,records,athlete,week,"2026-12-29");
+ model.focus=coach.weeklyFocus(model,{plannedSlots:2,completedSlots:1,slots:[{planned:1},{planned:1}]});
+ const card=coach.overviewMarkup(model,true),view={innerHTML:""};
+ coach.dashboard(view,routine,records,athlete,week,false,model);
+ assert.match(card,/Tu enfoque semanal/);
+ assert.match(card,/Seguí tu planificación/);
+ assert.match(view.innerHTML,/Tu enfoque semanal/);
+ assert.match(view.innerHTML,/Seguí tu planificación/);
+ assert.match(view.innerHTML,/Confirmaciones de carga y reps/);
+ assert.match(view.innerHTML,/Recomendaciones por ejercicio/);
+ assert.match(card,/TIP DEL DÍA/);
+ assert.match(view.innerHTML,/mediante reglas/);
+ assert.match(read("assets/athlete-dashboard.js"),/homeInsights\.coach\.focus=GymAdaptive\.weeklyFocus\(homeInsights\.coach,overview\)/);
+});
