@@ -60,11 +60,22 @@ language sql stable security definer set search_path='' as $$
   select moti_pilot_private.live_session() and public.gym_can_access_training() and exists (
     select 1 from public.gym_profiles p where p.id=(select auth.uid()) and p.is_active and p.role in ('athlete','coach'))
 $$;
+create function moti_pilot_private.reporting_ready() returns boolean
+language sql stable security definer set search_path='' as $$
+  select moti_pilot_private.can_report() and exists (
+    select 1 from moti_pilot_private.owner o join auth.users u on u.id=o.user_id
+    where u.email_confirmed_at is not null and not coalesce(u.is_anonymous,false)
+      and (u.banned_until is null or u.banned_until <= now())
+      and not exists (select 1 from public.gym_profiles p where p.id=o.user_id)
+      and exists (select 1 from auth.mfa_factors f where f.user_id=o.user_id and f.status='verified' and f.factor_type='totp')
+  )
+$$;
 create function moti_pilot_private.submit_report(report_category text, report_description text, build_number integer, request_id uuid) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare sender uuid := (select auth.uid()); existing uuid;
 begin
   if moti_pilot_private.can_report() is not true then raise exception 'Acceso no autorizado' using errcode='42501'; end if;
+  if moti_pilot_private.reporting_ready() is not true then raise exception 'Canal de soporte aún no disponible' using errcode='55000'; end if;
   if request_id is null or report_category is null or report_category not in ('error','suggestion','question')
       or report_description is null or char_length(btrim(report_description)) not between 10 and 2000
       or build_number is null or build_number not between 2026000000 and 2147483647 then
@@ -134,6 +145,7 @@ end $$;
 -- Public API wrappers are SECURITY INVOKER. Privileged implementation is non-exposed.
 create function public.moti_pilot_owner_ready() returns boolean language sql security invoker set search_path='' as $$
  select moti_pilot_private.is_owner(false) $$;
+create function public.moti_pilot_reporting_ready() returns boolean language sql security invoker set search_path='' as $$ select moti_pilot_private.reporting_ready() $$;
 create function public.moti_pilot_submit(report_category text, report_description text, build_number integer, request_id uuid) returns uuid language sql security invoker set search_path='' as $$
  select moti_pilot_private.submit_report(report_category,report_description,build_number,request_id) $$;
 create function public.moti_pilot_my_reports() returns jsonb language sql security invoker set search_path='' as $$ select moti_pilot_private.my_reports() $$;
@@ -142,7 +154,7 @@ create function public.moti_pilot_inbox(page_offset integer) returns jsonb langu
 create function public.moti_pilot_respond(report_id uuid, new_status text, reply text) returns boolean language sql security invoker set search_path='' as $$ select moti_pilot_private.admin_respond(report_id,new_status,reply) $$;
 
 revoke execute on all functions in schema moti_pilot_private from public, anon, authenticated;
-grant execute on function moti_pilot_private.is_owner(boolean), moti_pilot_private.submit_report(text,text,integer,uuid), moti_pilot_private.my_reports(), moti_pilot_private.admin_summary(), moti_pilot_private.admin_inbox(integer), moti_pilot_private.admin_respond(uuid,text,text) to authenticated;
-revoke all on function public.moti_pilot_owner_ready(),public.moti_pilot_submit(text,text,integer,uuid),public.moti_pilot_my_reports(),public.moti_pilot_summary(),public.moti_pilot_inbox(integer),public.moti_pilot_respond(uuid,text,text) from public, anon, authenticated;
-grant execute on function public.moti_pilot_owner_ready(),public.moti_pilot_submit(text,text,integer,uuid),public.moti_pilot_my_reports(),public.moti_pilot_summary(),public.moti_pilot_inbox(integer),public.moti_pilot_respond(uuid,text,text) to authenticated;
+grant execute on function moti_pilot_private.reporting_ready(), moti_pilot_private.is_owner(boolean), moti_pilot_private.submit_report(text,text,integer,uuid), moti_pilot_private.my_reports(), moti_pilot_private.admin_summary(), moti_pilot_private.admin_inbox(integer), moti_pilot_private.admin_respond(uuid,text,text) to authenticated;
+revoke all on function public.moti_pilot_reporting_ready(),public.moti_pilot_owner_ready(),public.moti_pilot_submit(text,text,integer,uuid),public.moti_pilot_my_reports(),public.moti_pilot_summary(),public.moti_pilot_inbox(integer),public.moti_pilot_respond(uuid,text,text) from public, anon, authenticated;
+grant execute on function public.moti_pilot_reporting_ready(),public.moti_pilot_owner_ready(),public.moti_pilot_submit(text,text,integer,uuid),public.moti_pilot_my_reports(),public.moti_pilot_summary(),public.moti_pilot_inbox(integer),public.moti_pilot_respond(uuid,text,text) to authenticated;
 commit;

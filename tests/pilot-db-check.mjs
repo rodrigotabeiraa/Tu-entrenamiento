@@ -49,7 +49,7 @@ try{
  const send=(n,body="Synthetic report for permissions")=>one("select public.moti_pilot_submit('error',$1,2026122923,$2)",[body,rid(n)]);
  const mine=()=>one("select public.moti_pilot_my_reports()");
  await identity(null);await deny("select public.moti_pilot_my_reports()");
- await identity(1);assert.equal(await send(1),rid(1));assert.equal(await send(1),rid(1));
+ await identity(1);assert.equal(await one("select public.moti_pilot_reporting_ready()"),true);assert.equal(await send(1),rid(1));assert.equal(await send(1),rid(1));
  assert.equal((await mine()).length,1);await deny("select public.moti_pilot_summary()");
  await deny("select * from moti_pilot_private.feedback");
  await deny("insert into moti_pilot_private.owner(user_id) values($1)",[uid(1)]);
@@ -73,6 +73,7 @@ try{
  await identity(4,"aal2");await deny("select public.moti_pilot_summary()");
  await db.exec("reset role");await db.query("update auth.mfa_factors set status='verified' where id=$1",[factor]);
  await db.query("delete from auth.sessions where id=$1",[sid(4)]);await identity(4,"aal2");await deny("select public.moti_pilot_summary()");
+ await db.exec("reset role");await db.query("delete from moti_pilot_private.owner");await identity(1);assert.equal(await one("select public.moti_pilot_reporting_ready()"),false);await deny("select public.moti_pilot_submit('error','Support is not enabled yet',2026122923,$1)",[rid(22)]);assert.equal((await mine()).length,10);
  await db.exec("reset role");assert.equal(await one("select plan->>'secret' from public.gym_routines"),"private routine");
  assert.equal(await one("select exercises->>'secret' from public.gym_sessions"),"private exercise");
  console.log("PASS: PostgreSQL synthetic permissions, MFA, revoked sessions, isolation, idempotency, limits, audit and preservation.");

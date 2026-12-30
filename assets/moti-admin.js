@@ -26,6 +26,23 @@ const GymPilotAdmin=(()=>{
     return (Array.isArray(user?.factors)?user.factors:[]).filter(f=>f.factor_type==="totp"&&f.status==="verified");
    }catch(error){await logout();throw error}
   }
+  async function beginSetup(accessToken){
+   if(token)await logout();
+   token=accessToken;
+   try{if(await rpc("moti_pilot_owner_ready",{})!==true)throw Error("Enlace no autorizado.");return true}
+   catch(error){await logout();throw error}
+  }
+  async function setPassword(password){
+   if(!token||await rpc("moti_pilot_owner_ready",{})!==true)throw Error("Enlace no autorizado.");
+   if(typeof password!=="string"||password.length<12||password.length>128)throw Error("Usa entre 12 y 128 caracteres.");
+   const data=await auth("user",{password},"PUT");
+   if(!data?.id)throw Error("No se pudo establecer la contraseña.");
+   await logout();return true;
+  }
+  async function recover(email,redirect){
+   if(!email||!redirect)throw Error("Revisa el correo.");
+   return auth("recover?redirect_to="+encodeURIComponent(redirect),{email},"POST",null);
+  }
   async function enroll(){
    if(!token||await rpc("moti_pilot_owner_ready",{})!==true)throw Error("Acceso no autorizado.");
    const result=await auth("factors",{factor_type:"totp",friendly_name:"MOTI Admin"});
@@ -43,15 +60,15 @@ const GymPilotAdmin=(()=>{
    // No privilege inferred from the UI or from a decoded JWT. RPC checks AAL2 on the server.
    return rpc("moti_pilot_summary",{});
   }
-  return {login,enroll,verify,logout,summary:()=>rpc("moti_pilot_summary",{}),inbox:page_offset=>rpc("moti_pilot_inbox",{page_offset}),respond:(report_id,new_status,reply)=>rpc("moti_pilot_respond",{report_id,new_status,reply})};
+  return {login,enroll,verify,logout,beginSetup,setPassword,recover,summary:()=>rpc("moti_pilot_summary",{}),inbox:page_offset=>rpc("moti_pilot_inbox",{page_offset}),respond:(report_id,new_status,reply)=>rpc("moti_pilot_respond",{report_id,new_status,reply})};
  }
  const metrics=[["athletes","Atletas habilitados"],["coaches","Entrenadores habilitados"],["new_accounts_7d","Altas · 7 días"],["active_7d","Actividad detectada · 7 días"],["routine_assignments","Rutinas asignadas"],["session_records_7d","Registros de sesión · 7 días"],["open_reports","Reportes abiertos"]];
- function start(doc=document,service=client(URL_BASE,PUBLIC_KEY)){
-  const el=id=>doc.getElementById(id),login=el("adminLogin"),factor=el("adminFactor"),panel=el("adminPanel"),logoutButton=el("adminLogout"),status=el("adminStatus");
+ function start(doc=document,service=client(URL_BASE,PUBLIC_KEY),setupToken=null){
+  const el=id=>doc.getElementById(id),login=el("adminLogin"),factor=el("adminFactor"),panel=el("adminPanel"),setup=el("adminSetup"),logoutButton=el("adminLogout"),status=el("adminStatus");
   let epoch=0,offset=0,busy=false,enrolled=false;
-  function screen(name){login.hidden=name!=="login";factor.hidden=name!=="factor";panel.hidden=name!=="panel";logoutButton.hidden=name==="login"}
+  function screen(name){login.hidden=name!=="login";factor.hidden=name!=="factor";panel.hidden=name!=="panel";setup.hidden=name!=="setup";logoutButton.hidden=name==="login"}
   function say(message){status.textContent=message}
-  function clear(){enrolled=false;el("adminSecret").textContent="";el("adminSecret").hidden=true;el("adminEnrollment").hidden=true;el("adminEnroll").disabled=false;el("factorChoice").replaceChildren();el("adminMetrics").replaceChildren();el("adminReports").replaceChildren();factor.reset();el("adminPassword").value=""}
+  function clear(){enrolled=false;el("adminSecret").textContent="";el("adminSecret").hidden=true;el("adminEnrollment").hidden=true;el("adminEnroll").disabled=false;el("factorChoice").replaceChildren();el("adminMetrics").replaceChildren();el("adminReports").replaceChildren();factor.reset();setup.reset();el("adminPassword").value=""}
   async function exit(message="Sesión cerrada."){epoch++;busy=false;clear();screen("login");say(message);await service.logout()}
   function showSummary(data){
    const target=el("adminMetrics");target.replaceChildren();
@@ -125,11 +142,32 @@ const GymPilotAdmin=(()=>{
    }catch{if(epoch===current){el("adminCode").value="";say("No se pudo verificar el acceso. Comprueba el código y vuelve a intentar.");if(!panel.hidden)await exit("No se pudo cargar la bandeja. Inicia sesión nuevamente.")}}
    finally{if(epoch===current){busy=false;el("adminVerify").disabled=false}}
   };
+  el("adminRecover").onclick=async()=>{
+   if(busy)return;
+   const email=el("adminEmail").value.trim();if(!email||!el("adminEmail").checkValidity()){say("Escribe tu correo de administrador.");return}
+   busy=true;el("adminRecover").disabled=true;
+   try{await service.recover(email,location.origin+location.pathname);say("Si el correo está autorizado, recibirás un enlace. Revísalo desde tu correo privado.")}
+   catch{say("No se pudo solicitar el enlace. Inténtalo más tarde.")}
+   finally{busy=false;el("adminRecover").disabled=false}
+  };
+  setup.onsubmit=async e=>{
+   e.preventDefault();if(busy)return;
+   const password=el("adminNewPassword").value;
+   if(password!==el("adminConfirmPassword").value){say("Las contraseñas no coinciden.");return}
+   busy=true;const current=epoch;el("adminSavePassword").disabled=true;
+   try{await service.setPassword(password);if(epoch===current)await exit("Contraseña establecida. Ingresa y configura el segundo factor.")}
+   catch{if(epoch===current)say("No se pudo establecer la contraseña. Revisa los requisitos o solicita un nuevo enlace.")}
+   finally{if(epoch===current)busy=false;el("adminSavePassword").disabled=false}
+  };
   logoutButton.onclick=()=>{if(!busy)exit()};
   el("adminRefresh").onclick=()=>update();el("adminPrev").onclick=()=>update(-50);el("adminNext").onclick=()=>update(50);
   // Do not retain privileged screen state when leaving the page.
   window.addEventListener("pagehide",()=>{epoch++;clear();screen("login");void service.logout()});
   screen("login");
+  if(setupToken){
+   busy=true;const current=++epoch;say("Comprobando el enlace privado…");
+   service.beginSetup(setupToken).then(()=>{if(epoch===current){screen("setup");say("Elige tu contraseña personal.")}}).catch(()=>{if(epoch===current)say("El enlace no es válido para esta cuenta. Solicita uno nuevo.")}).finally(()=>{if(epoch===current)busy=false});
+  }
  }
  return {client,start,metrics};
 })();

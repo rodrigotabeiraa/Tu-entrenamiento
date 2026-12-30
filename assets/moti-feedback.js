@@ -13,7 +13,7 @@ const GymFeedback=(()=>{
   });
   if(!response.ok){
    let details;try{details=await response.json()}catch{}
-   const message=details?.code==="22023"?"Revisa el formulario o inténtalo más tarde (máximo 10 reportes al día).":
+   const message=details?.code==="55000"?"El canal de soporte todavía no está habilitado.":details?.code==="22023"?"Revisa el formulario o inténtalo más tarde (máximo 10 reportes al día).":
     response.status===401||response.status===403?"No tienes acceso. Vuelve a iniciar sesión.":"No se pudo conectar con MOTI Feedback. Inténtalo más tarde.";
    throw Error(message);
   }
@@ -28,7 +28,7 @@ const GymFeedback=(()=>{
    if(!guard())throw Error("La sesión cambió.");
    return result;
   }
-  return {list:()=>call("moti_pilot_my_reports"),submit:async (category,description,requestId)=>call("moti_pilot_submit",{...validated(category,description),request_id:requestId})};
+  return {ready:()=>call("moti_pilot_reporting_ready"),list:()=>call("moti_pilot_my_reports"),submit:async (category,description,requestId)=>call("moti_pilot_submit",{...validated(category,description),request_id:requestId})};
  }
  function textNode(parent,tag,value,cls){
   const node=document.createElement(tag);node.textContent=String(value??"");
@@ -46,32 +46,36 @@ const GymFeedback=(()=>{
   }
  }
  function mount(root,service,guard){
-  root.innerHTML='<details class="dash-card moti-feedback"><summary>Ayuda y sugerencias</summary><p class="muted">Envía un mensaje privado al responsable de MOTI. No se adjuntan entrenamientos, contraseñas ni capturas automáticamente.</p><form><label>Categoría<select name="category"><option value="error">Reportar un error</option><option value="suggestion">Sugerir una mejora</option><option value="question">Consulta</option></select></label><label>Descripción<textarea name="description" rows="4" minlength="10" maxlength="2000" required placeholder="Contanos qué pasó o qué mejorarías"></textarea></label><p class="muted">No incluyas contraseñas ni datos sensibles propios o de otras personas.</p><button type="submit" class="next">Enviar a MOTI</button><p role="status" data-feedback-status></p></form><div class="moti-feedback-head"><h3>Mis reportes</h3><button type="button" class="plain" data-feedback-refresh>Actualizar</button></div><div data-feedback-list aria-live="polite"></div></details>';
+  root.innerHTML='<details class="dash-card moti-feedback"><summary>Ayuda y sugerencias</summary><p class="muted">Envía un mensaje privado al responsable de MOTI para mejorar la app durante el piloto. No se adjuntan entrenamientos, contraseñas ni capturas automáticamente.</p><form><label>Categoría<select name="category"><option value="error">Reportar un error</option><option value="suggestion">Sugerir una mejora</option><option value="question">Consulta</option></select></label><label>Descripción<textarea name="description" rows="4" minlength="10" maxlength="2000" required placeholder="Contanos qué pasó o qué mejorarías"></textarea></label><p class="muted">No incluyas contraseñas ni datos sensibles propios o de otras personas.</p><button type="submit" class="next">Enviar a MOTI</button><p role="status" data-feedback-status></p></form><div class="moti-feedback-head"><h3>Mis reportes</h3><button type="button" class="plain" data-feedback-refresh>Actualizar</button></div><div data-feedback-list aria-live="polite"></div></details>';
   const details=root.querySelector("details"),form=root.querySelector("form"),status=root.querySelector("[data-feedback-status]"),list=root.querySelector("[data-feedback-list]"),refresh=root.querySelector("[data-feedback-refresh]"),button=form.querySelector("button");
   const alive=()=>root.isConnected&&guard();
-  let seq=0,pending=null;
+  let seq=0,pending=null,available=false,sending=false;
+  button.disabled=true;
   async function load(){
    if(!alive()||!details.open)return;
    const attempt=++seq;refresh.disabled=true;
-   try{const rows=await service.list();if(alive()&&seq===attempt)renderRows(list,Array.isArray(rows)?rows:[])}
-   catch{if(alive()&&seq===attempt){list.textContent="No se pudieron consultar los reportes. Inténtalo nuevamente."}}
+   try{
+    const [ready,rows]=await Promise.all([service.ready(),service.list()]);
+    if(alive()&&seq===attempt){available=ready===true;button.disabled=sending||!available;renderRows(list,Array.isArray(rows)?rows:[]);if(!available&&!sending)status.textContent="El canal de soporte se habilitará cuando el responsable configure su acceso.";else if(status.textContent.startsWith("El canal de soporte"))status.textContent=""}
+   }
+   catch{if(alive()&&seq===attempt){available=false;button.disabled=true;list.textContent="No se pudieron consultar los reportes. Inténtalo nuevamente."}}
    finally{if(alive()&&seq===attempt)refresh.disabled=false}
   }
   details.addEventListener("toggle",()=>{if(details.open)load()});
   refresh.onclick=load;
   form.onsubmit=async e=>{
-   e.preventDefault();if(!alive()||button.disabled)return;
+   e.preventDefault();if(!alive()||button.disabled||!available||sending)return;
    let input;try{input=validated(form.elements.category.value,form.elements.description.value)}catch(error){status.textContent=error.message;return}
    const signature=JSON.stringify(input);
    if(!pending||pending.signature!==signature)pending={signature,id:crypto.randomUUID()};
-   button.disabled=true;form.elements.category.disabled=true;form.elements.description.disabled=true;status.textContent="Enviando…";
+   sending=true;button.disabled=true;form.elements.category.disabled=true;form.elements.description.disabled=true;status.textContent="Enviando…";
    try{
     const id=await service.submit(input.report_category,input.report_description,pending.id);
     if(!alive())return;
     if(id!==pending.id)throw Error("No se pudo confirmar la recepción.");
     pending=null;form.reset();status.textContent="Reporte recibido. Puedes seguir su respuesta aquí.";await load();
    }catch(error){if(alive())status.textContent=error.message||"No se pudo confirmar el envío. Inténtalo nuevamente."}
-   finally{if(alive()){button.disabled=false;form.elements.category.disabled=false;form.elements.description.disabled=false}}
+   finally{sending=false;if(alive()){button.disabled=!available;form.elements.category.disabled=false;form.elements.description.disabled=false}}
   };
  }
  return {categories,statuses,BUILD,validated,rpc,api,mount,textNode};

@@ -58,3 +58,20 @@ test("admin and athlete/coach integrations load scoped modules without service c
  const standalone=fs.readFileSync(path.join(root,"assets/moti-admin.js"),"utf8");
  assert.doesNotMatch(standalone,/localStorage|sessionStorage|service_role/);
 });
+test("feedback readiness uses the authenticated server, not local privilege flags",async()=>{
+ const api=feedback.api({auth:{getSession:async()=>({data:{session:{user:{id:"test"},access_token:"token"}}})}},"https://test.invalid","public","test",()=>true,async(url)=>{assert.ok(url.endsWith("moti_pilot_reporting_ready"));return result(false)});
+ assert.equal(await api.ready(),false);
+});
+test("invite/recovery session cannot update a password until owner authorization has passed",async()=>{
+ const calls=[],service=admin.client("https://test.invalid","public",async(url,req)=>{calls.push({url,req});if(url.endsWith("moti_pilot_owner_ready"))return result(false);return result(null)});
+ await assert.rejects(()=>service.beginSetup("synthetic-invite"),/no autorizado/);
+ assert.ok(!calls.some(c=>c.req.method==="PUT"));await assert.rejects(()=>service.setPassword("synthetic password long enough"));
+});
+test("confirmed owner setup changes password through Supabase Auth and ends the setup session",async()=>{
+ const calls=[],service=admin.client("https://test.invalid","public",async(url,req)=>{calls.push({url,req});if(url.endsWith("moti_pilot_owner_ready"))return result(true);if(url.endsWith("/user"))return result({id:"owner"});return result(null)});
+ assert.equal(await service.beginSetup("synthetic-invite"),true);
+ await assert.rejects(()=>service.setPassword("short"),/12 y 128/);
+ assert.equal(await service.setPassword("synthetic password long enough"),true);
+ assert.ok(calls.some(c=>c.url.endsWith("/user")&&c.req.method==="PUT"));
+ await assert.rejects(()=>service.summary(),/Inicia sesión/);
+});
