@@ -7,7 +7,7 @@ test("feedback sends only explicitly entered category, description, build and id
  const calls=[],expected="test-user";
  const api=feedback.api({auth:{getSession:async()=>({data:{session:{user:{id:expected},access_token:"test-token"}}})}},"https://test.invalid","public",expected,()=>true,async(url,options)=>{calls.push({url,options});return result("request")});
  assert.equal(await api.submit("suggestion","  A synthetic suggestion  ","request"),"request");
- assert.deepEqual(JSON.parse(calls[0].options.body),{report_category:"suggestion",report_description:"A synthetic suggestion",build_number:2026122923,request_id:"request"});
+ assert.deepEqual(JSON.parse(calls[0].options.body),{report_category:"suggestion",report_description:"A synthetic suggestion",build_number:JSON.parse(fs.readFileSync(path.join(root,"app-version.json"),"utf8")).build,request_id:"request"});
  assert.equal(calls[0].options.cache,"no-store");
  assert.equal(calls[0].options.headers.Authorization,"Bearer test-token");
  await assert.rejects(()=>api.submit("unknown","A synthetic suggestion","request"));

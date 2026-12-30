@@ -262,13 +262,27 @@ const GymAdaptive = (() => {
       Object.hasOwn(DAYS,s.day)&&dateMs(s.week)!==null&&s.week<=week&&dateMs(s.date)!==null&&s.date<=today);
     const current=scope.filter(s=>s.date>=week),previous=scope.filter(s=>s.date>=shift(week,-7)&&s.date<=shift(today,-7));
     function stats(sessions){
-      let active=0,series=0,complete=0,confirmable=0,confirmed=0,met=0,limit=0;
+      let active=0,series=0,complete=0,confirmable=0,confirmed=0,met=0,limit=0,activeExercises=0,effortRecorded=0,effortLimit=0;
+      const effortLimitNames=new Set();
       for(const s of sessions){
         let logged=0;
         for(const e of s.exercises){
           const done=Array.isArray(e?.checks)?e.checks.filter(x=>x===true).length:0;
           if(!done)continue;
           logged+=done;
+          // Subjective feedback is useful even for an unsupported or partial
+          // exercise. It never confirms the load or prescribes an increase.
+          if(!e.routineRetired){
+            activeExercises++;
+            const info=feedbackInfo(e);
+            if(info){
+              effortRecorded++;
+              if(info.effort==="limit"){
+                effortLimit++;
+                if(typeof e.name==="string"&&e.name.trim()&&effortLimitNames.size<2)effortLimitNames.add(e.name.trim());
+              }
+            }
+          }
           const target=prescription(e);
           if(!target||!e.checks.slice(0,target.sets).every(x=>x===true)||e.checks.length<target.sets)continue;
           complete++;
@@ -278,7 +292,7 @@ const GymAdaptive = (() => {
         }
         if(logged){active++;series+=logged}
       }
-      return {sessions:active,series,complete,confirmable,confirmed,met,limit};
+      return {sessions:active,series,complete,confirmable,confirmed,met,limit,activeExercises,effortRecorded,effortLimit,effortLimitNames:[...effortLimitNames]};
     }
     const now=stats(current),prior=stats(previous),entries=[];
     for(const day of [1,3,5,2,4,6]){
@@ -313,6 +327,82 @@ const GymAdaptive = (() => {
     }
     return {blocked:false,now,prior,entries,tip,title,message};
   }
+  // Focus is based on the same weekly plan and actual-date history shown in
+  // the athlete dashboard. Never set a new quota, award strength points,
+  // infer readiness, require a workout, or persist a change.
+  function weeklyFocus(model,overview){
+    if(!model||!overview||model.blocked||overview.blocked||!model.now)return null;
+    const now=model.now,goals=[],actions=[];
+    const validCount=n=>Number.isSafeInteger(n)&&n>=0;
+    const planned=overview.plannedSlots,completed=overview.completedSlots;
+    const validPlan=validCount(planned)&&planned<=6&&validCount(completed)&&completed<=planned&&planned>0;
+    const scheduled=validPlan?(overview.slots||[]).filter(s=>s.planned>0).length:0;
+    if(validPlan){
+      goals.push({label:"Sesiones previstas",done:completed,total:planned,description:"Sesiones con todas las series previstas registradas. El objetivo lo define tu profe."});
+    }
+    if(validCount(now.activeExercises)&&now.activeExercises>0&&validCount(now.effortRecorded)&&now.effortRecorded<=now.activeExercises){
+      goals.push({label:"Sensaciones registradas",done:now.effortRecorded,total:now.activeExercises,description:"Registros de ejercicio con series realizadas y sensación voluntaria."});
+    }
+    if(validCount(now.confirmable)&&now.confirmable>0&&validCount(now.confirmed)&&now.confirmed<=now.confirmable){
+      goals.push({label:"Confirmaciones de carga y reps",done:now.confirmed,total:now.confirmable,description:"Ejercicios individuales terminados con datos que permiten confirmar."});
+    }
+    const entries=Array.isArray(model.entries)?model.entries:[];
+    const count=status=>entries.filter(e=>e?.result?.status===status).length;
+    const review=count("review"),ready=count("ready");
+    const examples=names=>names.length?" Por ejemplo: "+names.join(", ")+".":"";
+    const namesFor=status=>[...new Set(entries.filter(e=>e?.result?.status===status&&typeof e.name==="string"&&e.name.trim()).map(e=>e.name.trim()))].slice(0,2);
+    const add=(key,title,evidence,action)=>actions.push({key,title,evidence,action});
+    if(now.effortLimit>0){
+      add("limit","Revisá las sensaciones al límite",now.effortLimit+" "+(now.effortLimit===1?"registro de ejercicio indica":"registros de ejercicio indican")+" sensación al límite esta semana."+examples(now.effortLimitNames||[]),
+        "Comentá cómo te sentiste con tu profe antes de cambiar las cargas; el registro no mide tu recuperación.");
+    }else if(review){
+      add("review","Conversá con tu profe",review+" "+(review===1?"ejercicio de la rutina necesita":"ejercicios de la rutina necesitan")+" revisión según sus últimas confirmaciones."+examples(namesFor("review")),
+        "Consultá las recomendaciones por ejercicio y decidí los cambios con tu entrenador.");
+    }
+    if(now.confirmable>now.confirmed){
+      const missing=now.confirmable-now.confirmed;
+      add("confirm","Mejorá la calidad de tus registros",missing+" "+(missing===1?"ejercicio terminado aún sin confirmar":"ejercicios terminados aún sin confirmar")+".",
+        "Si ya entrenaste, revisá las cargas y reps reales y confirma la sensación. No marques series que no hiciste.");
+    }
+    if(now.activeExercises>now.effortRecorded){
+      const missing=now.activeExercises-now.effortRecorded;
+      add("effort","Registrá cómo te sentiste",missing+" "+(missing===1?"registro todavía no tiene":"registros todavía no tienen")+" sensación de esfuerzo.",
+        "Cuando revises esos ejercicios, registrá la sensación si la recordás. No hace falta inventar una carga ni una sensación.");
+    }
+    // Do not foreground progression while any review or limit signal exists.
+    if(ready&&!review&&!now.effortLimit){
+      add("progress","Revisá una posible progresión",ready+" "+(ready===1?"ejercicio tiene":"ejercicios tienen")+" dos sesiones comparables confirmadas con margen."+examples(namesFor("ready")),
+        "Revisá el detalle con tu profe; MOTI Coach no autoriza ni aplica cambios de carga.");
+    }
+    if(validPlan&&completed===planned){
+      add("complete","Semana registrada",completed+" de "+planned+" sesiones con sus series previstas registradas.",
+        "Podés revisar el resumen y respetar tu descanso. No necesitás sumar sesiones para mejorar esta meta.");
+    }else if(validPlan&&completed<planned){
+      if(scheduled<planned){
+        add("planning","Revisá la programación",scheduled+" de "+planned+" sesiones semanales tienen ejercicios planificados.",
+          "Si faltan sesiones, consultá a tu profe. No hace falta crear ejercicios por tu cuenta.");
+      }else {
+        add("routine","Seguí tu planificación",completed+" de "+planned+" sesiones previstas con su registro completo.",
+          "Organizá las sesiones pendientes según tu disponibilidad, la rutina del profe y tu descanso.");
+      }
+    }else if(!validPlan){
+      add("no-plan","Consultá tu rutina","No hay un objetivo semanal de sesiones disponible.","Consultá la programación de tu profe; podés revisar el historial sin fijar una meta nueva.");
+    }
+    if(!actions.length){
+      add("reference","Construí tu referencia","Todavía no hay suficientes registros comparables.","Cuando entrenes, registrá lo que realmente hagas y, si podés, cómo se sintió.");
+    }
+    return {goals,actions:actions.slice(0,3)};
+  }
+  function focusMarkup(focus,compact=false){
+    if(!focus||!focus.actions?.length)return "";
+    const action=f=>'<div class="moti-focus-action"><strong>'+escape(f.title)+'</strong><p>'+escape(f.evidence)+'</p><small>'+escape(f.action)+'</small></div>';
+    const validGoals=(focus.goals||[]).filter(g=>Number.isSafeInteger(g?.done)&&Number.isSafeInteger(g?.total)&&g.done>=0&&g.total>0&&g.done<=g.total);
+    const goals=compact?validGoals.filter(g=>g.label==="Sesiones previstas"):validGoals;
+    const markup=goals.length?'<div class="moti-focus-goals">'+goals.map(g=>'<div class="moti-focus-goal"><div><span>'+escape(g.label)+'</span><strong>'+g.done+' / '+g.total+'</strong></div><meter min="0" max="'+g.total+'" value="'+g.done+'" aria-label="'+escape(g.label)+'"></meter>'+(!compact?'<small>'+escape(g.description)+'</small>':'')+'</div>').join("")+'</div>':"";
+    return '<section class="moti-focus" aria-label="Enfoque semanal"><h4>Tu enfoque semanal</h4>'+action(focus.actions[0])+markup+
+      (!compact&&focus.actions.length>1?'<div class="moti-focus-next"><h5>También podés revisar</h5>'+focus.actions.slice(1).map(action).join("")+'</div>':'')+
+      (!compact?'<p class="moti-coach-footnote">Objetivos de registro, no una evaluación de tu rendimiento ni una exigencia de entrenar más. No modifican la rutina.</p>':'')+'</section>';
+  }
   function coachHeading(){
     // Small circuit/spark identity, not a claim of a generative AI service.
     return '<div class="moti-coach-heading"><span class="moti-coach-mark"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="18" height="18" rx="5"/><path d="M12 7V3m8 4V3m-8 26v-4m8 4v-4M7 12H3m4 8H3m26-8h-4m4 8h-4M16 10l1.9 4.1L22 16l-4.1 1.9L16 22l-1.9-4.1L10 16l4.1-1.9Z"/></svg></span><div><h3>MOTI Coach</h3><span>Asistente inteligente · Análisis automático</span></div></div>';
@@ -331,7 +421,8 @@ const GymAdaptive = (() => {
       (now.limit?'<li>'+now.limit+' '+(now.limit===1?"ejercicio confirmado se sintió":"ejercicios confirmados se sintieron")+' al límite. Coméntalo con el profe antes de cambiar cargas.</li>':'')+
       (prior.series?'<li>En el mismo tramo de la semana pasada registraste '+prior.series+' series; ahora llevas '+now.series+'. Las series no miden fuerza por sí solas.</li>':'')+
       '</ul></div>';
-    return summary+metrics+(!model.blocked?'<p class="moti-coach-footnote">*Ejercicios individuales terminados con carga y reps registradas.</p>':'')+detail+tipMarkup(model.tip);
+    const focus=model.blocked?"":focusMarkup(model.focus,compact);
+    return focus+(focus&&compact?"":summary)+metrics+(!model.blocked?'<p class="moti-coach-footnote">*Ejercicios individuales terminados con carga y reps registradas.</p>':'')+detail+tipMarkup(model.tip);
   }
   function dashboard(root,plan,records,athlete,beforeWeek,blocked,model=null) {
     if (!root) return;
@@ -360,5 +451,5 @@ const GymAdaptive = (() => {
     const info=feedbackInfo(exercise);
     return info?info.label+(info.confirmed?"":" · Solo sensación; cargas y reps sin confirmar"):null;
   }
-  return {prescription,observation,confirm,history,assess,card,feedbackMarkup,renderFeedback,dashboard,feedbackLabel,feedbackInfo,invalidateConfirmation,coachOverview,coachHeading,overviewMarkup,dailyTip};
+  return {prescription,observation,confirm,history,assess,card,feedbackMarkup,renderFeedback,dashboard,feedbackLabel,feedbackInfo,invalidateConfirmation,coachOverview,coachHeading,overviewMarkup,dailyTip,weeklyFocus,focusMarkup};
 })();

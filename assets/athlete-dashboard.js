@@ -125,6 +125,9 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
   const overview=GymAthleteHome.build(plan,history,athlete,monday(),today,version,historyBlocked);
   const homePanel=find("#athleteStart");
   const homeInsights=GymAthleteHome.extraInsights(plan,history,athlete,overview.week,today,historyBlocked);
+  // The focus and its evidence are shared by Inicio and Progreso; no new data
+  // is collected and routine completion is the same reconciled home model.
+  homeInsights.coach.focus=GymAdaptive.weeklyFocus(homeInsights.coach,overview);
   find("[data-home-kicker]").textContent=overview.weekComplete?"Tu semana de entrenamiento":overview.pending.length?"Tu próximo entrenamiento":"Tu entrenamiento"; 
   const homeHeader=document.getElementById("motiHomeActions"),bell=homeHeader.querySelector("[data-home-bell]");
   const service=GymCoachWorkspace.api(gymSupabase,GYM_SUPABASE_URL,GYM_SUPABASE_KEY,profile.id);
