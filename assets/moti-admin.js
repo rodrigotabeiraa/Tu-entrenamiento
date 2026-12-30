@@ -8,7 +8,16 @@ const GymPilotAdmin=(()=>{
    const result=await fetcher(base+"/auth/v1/"+path,{method,cache:"no-store",headers:{apikey:key,
     ...(current?{Authorization:"Bearer "+current}:{}),...(body===undefined?{}:{"Content-Type":"application/json"})},
     ...(body===undefined?{}:{body:JSON.stringify(body)})});
-   if(!result.ok)throw Error("No se pudo verificar el acceso. Revisa tus datos o intenta nuevamente.");
+   if(!result.ok){
+    let errorCode="";try{errorCode=(await result.json())?.error_code||""}catch{}
+    const messages={
+     mfa_factor_name_conflict:"Hay una configuración pendiente. Inicia sesión nuevamente y prepara una nueva clave.",
+     mfa_verification_failed:"El código no coincide. Usa el código actual de la clave más reciente.",
+     mfa_challenge_expired:"El código venció. Ingresa el nuevo código de tu autenticador.",
+     insufficient_aal:"Ya existe un autenticador verificado. Inicia sesión nuevamente con él."
+    };
+    throw Error(messages[errorCode]||"No se pudo verificar el acceso. Revisa tus datos o intenta nuevamente.");
+   }
    if(result.status===204)return null;return result.json();
   }
   async function logout(){
@@ -45,6 +54,17 @@ const GymPilotAdmin=(()=>{
   }
   async function enroll(){
    if(!token||await rpc("moti_pilot_owner_ready",{})!==true)throw Error("Acceso no autorizado.");
+   // An interrupted setup leaves an unverified factor whose name is still reserved.
+   // Only the owner's explicitly restarted, unverified MOTI Admin setup is removed.
+   // Auth independently requires AAL2 to remove a verified factor.
+   const user=await auth("user",undefined,"GET");
+   const factors=Array.isArray(user?.factors)?user.factors:[];
+   if(factors.some(f=>f.status==="verified"))throw Error("Ya existe un autenticador verificado. Cierra sesión e ingresa nuevamente.");
+   for(const f of factors){
+    if(f.status==="unverified"&&f.factor_type==="totp"&&f.friendly_name==="MOTI Admin"&&typeof f.id==="string"&&f.id){
+     await auth("factors/"+encodeURIComponent(f.id),undefined,"DELETE");
+    }
+   }
    const result=await auth("factors",{factor_type:"totp",friendly_name:"MOTI Admin"});
    if(!result?.id||!result?.totp?.secret)throw Error("No se pudo iniciar la configuración.");
    return {id:result.id,secret:result.totp.secret};
@@ -68,7 +88,7 @@ const GymPilotAdmin=(()=>{
   let epoch=0,offset=0,busy=false,enrolled=false;
   function screen(name){login.hidden=name!=="login";factor.hidden=name!=="factor";panel.hidden=name!=="panel";setup.hidden=name!=="setup";logoutButton.hidden=name==="login"}
   function say(message){status.textContent=message}
-  function clear(){enrolled=false;el("adminSecret").textContent="";el("adminSecret").hidden=true;el("adminEnrollment").hidden=true;el("adminEnroll").disabled=false;el("factorChoice").replaceChildren();el("adminMetrics").replaceChildren();el("adminReports").replaceChildren();factor.reset();setup.reset();el("adminPassword").value=""}
+  function clear(){enrolled=false;el("adminSecret").textContent="";el("adminSecret").hidden=true;el("adminCopy").hidden=true;el("adminEnrollment").hidden=true;el("adminEnroll").disabled=false;el("adminEnroll").textContent="Preparar autenticador";el("factorChoice").replaceChildren();el("adminMetrics").replaceChildren();el("adminReports").replaceChildren();factor.reset();setup.reset();el("adminPassword").value=""}
   async function exit(message="Sesión cerrada."){epoch++;busy=false;clear();screen("login");say(message);await service.logout()}
   function showSummary(data){
    const target=el("adminMetrics");target.replaceChildren();
@@ -126,20 +146,30 @@ const GymPilotAdmin=(()=>{
    finally{if(epoch===current){busy=false;button.disabled=false}}
   };
   el("adminEnroll").onclick=async()=>{
-   if(busy||enrolled)return;busy=true;const current=epoch;el("adminEnroll").disabled=true;
+   if(busy)return;busy=true;const current=epoch;el("adminEnroll").disabled=true;
+   // The previous key is invalid once a new setup has been requested.
+   el("adminSecret").textContent="";el("adminSecret").hidden=true;el("adminCopy").hidden=true;
+   el("factorChoice").replaceChildren();el("adminCode").value="";el("adminVerify").disabled=true;
    try{
     const data=await service.enroll();if(epoch!==current)return;
     const option=doc.createElement("option");option.value=data.id;option.textContent="Nuevo autenticador";el("factorChoice").replaceChildren(option);
-    enrolled=true;el("adminSecret").textContent=data.secret;el("adminSecret").hidden=false;el("adminVerify").disabled=false;say("Añade la clave a tu autenticador TOTP y escribe el código. No compartas la clave.");
-   }catch{if(epoch===current)say("No se pudo preparar el autenticador. Revisa la configuración o inicia sesión de nuevo.")}
-   finally{if(epoch===current){busy=false;el("adminEnroll").disabled=enrolled}}
+    enrolled=true;el("adminSecret").textContent=data.secret;el("adminSecret").hidden=false;el("adminCopy").hidden=false;
+    el("adminEnroll").textContent="Generar nueva clave";el("adminVerify").disabled=false;
+    say("Clave preparada. Usa esta clave (no la de un intento anterior) en tu autenticador y escribe el código actual.");
+   }catch(error){if(epoch===current)say(error.message||"No se pudo preparar el autenticador. Inicia sesión nuevamente.")}
+   finally{if(epoch===current){busy=false;el("adminEnroll").disabled=false}}
+  };
+  el("adminCopy").onclick=async()=>{
+   if(!enrolled||busy||el("adminSecret").hidden)return;
+   try{await navigator.clipboard.writeText(el("adminSecret").textContent);say("Clave copiada. Pégala solo en tu autenticador; no la compartas.")}
+   catch{say("Selecciona y copia la clave manualmente. No la compartas.")}
   };
   factor.onsubmit=async e=>{
    e.preventDefault();if(busy)return;busy=true;const current=epoch;el("adminVerify").disabled=true;
    try{
     const data=await service.verify(el("factorChoice").value,el("adminCode").value.trim());
     if(epoch!==current)return;clear();offset=0;screen("panel");showSummary(data);say("Acceso verificado.");await loadInbox();
-   }catch{if(epoch===current){el("adminCode").value="";say("No se pudo verificar el acceso. Comprueba el código y vuelve a intentar.");if(!panel.hidden)await exit("No se pudo cargar la bandeja. Inicia sesión nuevamente.")}}
+   }catch(error){if(epoch===current){el("adminCode").value="";say(error.message||"No se pudo verificar el acceso. Comprueba el código y vuelve a intentar.");if(!panel.hidden)await exit("No se pudo cargar la bandeja. Inicia sesión nuevamente.")}}
    finally{if(epoch===current){busy=false;el("adminVerify").disabled=false}}
   };
   el("adminRecover").onclick=async()=>{

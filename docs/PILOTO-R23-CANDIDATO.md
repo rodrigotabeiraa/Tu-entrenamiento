@@ -26,3 +26,7 @@ La migración versionada es aditiva; `supabase/proposals/pilot_admin_feedback.sq
 Si hay un incidente, revocar EXECUTE de los siete RPC `moti_pilot_*` públicos a authenticated (y las rutinas correspondientes del esquema privado si procede); retirar UI por un commit correctivo y mantener reportes y auditoría protegidos. No borrar tablas con datos reales. La app deportiva no depende de estos RPC. El propietario debe completar su configuración personalmente.
 
 La migración aditiva `20261230011917_gym_moti_pilot_admin_feedback.sql` fue aplicada en el proyecto del piloto tras las pruebas aisladas. Al terminar la migración no había propietario asignado y Feedback permanecía cerrado. La activación de la cuenta es una operación separada.
+
+### Corrección de reintento del doble factor
+
+Un enrolamiento TOTP interrumpido conserva su nombre de factor incluso si no se verificó. Al preparar otra clave, el cliente consulta los factores del usuario autenticado y retira solo una configuración no verificada de tipo TOTP denominada MOTI Admin; nunca un factor verificado ni de otra aplicación. La comprobación AAL2 del servidor no cambia. La clave se muestra y se puede copiar solo durante la configuración; no se guarda en la app. El mensaje de error indica usar la clave y el código actuales. Pruebas: 200 pruebas Node pasaron, más flujo real de GoTrue/PostgREST/PostgreSQL aislado y pantalla móvil con reintento tras cerrar sesión, código incorrecto y acceso verificado. Sin migraciones ni modificación administrativa de factores en producción.
