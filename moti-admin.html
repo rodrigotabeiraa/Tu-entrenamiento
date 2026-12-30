@@ -7,7 +7,7 @@
 <title>MOTI Admin</title>
 <link rel="stylesheet" href="assets/moti-admin.css?v=20261229-r23">
 <script defer src="assets/moti-feedback.js?v=20261229-r23-safe"></script>
-<script defer src="assets/moti-admin.js?v=20261229-r23-safe"></script>
+<script defer src="assets/moti-admin.js?v=20261229-r23-mfa2"></script>
 <script defer src="assets/moti-admin-page.js?v=20261229-r23-safe"></script>
 </head>
 <body><main>
@@ -27,7 +27,12 @@
 </form>
 <form id="adminFactor" class="card" hidden>
  <h2>Segundo factor</h2>
- <div id="adminEnrollment" hidden><p>Configura tu autenticador TOTP con la clave de configuración. No compartas esta clave.</p><button id="adminEnroll" type="button">Preparar autenticador</button><code id="adminSecret" hidden></code></div>
+ <div id="adminEnrollment" hidden>
+  <p>1. Prepara la clave. 2. Añádela a una cuenta nueva en tu autenticador (introducir clave manualmente, código por tiempo o TOTP). 3. Vuelve aquí e introduce el código de seis dígitos que aparece en el autenticador.</p>
+  <p class="muted">Si ya lo intentaste, debes usar la clave más reciente. Generar una nueva clave reemplaza solo una configuración pendiente, no un autenticador verificado.</p>
+  <button id="adminEnroll" type="button">Preparar autenticador</button>
+  <code id="adminSecret" hidden></code><button type="button" id="adminCopy" hidden>Copiar clave de configuración</button>
+ </div>
  <label>Autenticador<select id="factorChoice" required></select></label>
  <label>Código de 6 dígitos<input id="adminCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
  <button type="submit" id="adminVerify">Verificar</button>

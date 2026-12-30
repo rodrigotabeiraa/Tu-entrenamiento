@@ -75,3 +75,55 @@ test("confirmed owner setup changes password through Supabase Auth and ends the 
  assert.ok(calls.some(c=>c.url.endsWith("/user")&&c.req.method==="PUT"));
  await assert.rejects(()=>service.summary(),/Inicia sesión/);
 });
+test("abandoned MFA enrollment is replaced on explicit restart without touching other factors",async()=>{
+ let factors=[
+  {id:"old",status:"unverified",factor_type:"totp",friendly_name:"MOTI Admin"},
+  {id:"other",status:"unverified",factor_type:"totp",friendly_name:"Other app"},
+  {id:"phone",status:"unverified",factor_type:"phone",friendly_name:"MOTI Admin phone"}
+ ],sequence=0;
+ const deleted=[],service=admin.client("https://test.invalid","public",async(url,req)=>{
+  if(url.includes("/token?"))return result({access_token:"aal1"});
+  if(url.endsWith("moti_pilot_owner_ready"))return result(true);
+  if(url.endsWith("/user"))return result({factors});
+  if(req.method==="DELETE"){
+   const id=url.split("/").pop();deleted.push(id);factors=factors.filter(f=>f.id!==id);return result({id});
+  }
+  if(url.endsWith("/factors")){
+   assert.ok(!factors.some(f=>f.friendly_name==="MOTI Admin"),"name must be freed before enrolling");
+   const id="fresh"+(++sequence);factors.push({id,status:"unverified",factor_type:"totp",friendly_name:"MOTI Admin"});
+   return result({id,totp:{secret:"TESTONLY"+sequence}});
+  }
+  return result(null);
+ });
+ assert.equal((await service.login("owner@example.invalid","synthetic")).length,0);
+ assert.deepEqual(deleted,[],"login alone must not alter enrollment");
+ const first=await service.enroll();assert.equal(first.id,"fresh1");
+ const second=await service.enroll();assert.equal(second.id,"fresh2");
+ assert.deepEqual(deleted,["old","fresh1"]);assert.ok(factors.some(f=>f.id==="other")&&factors.some(f=>f.id==="phone"));
+});
+test("a verified factor blocks enrollment and never reaches DELETE",async()=>{
+ const calls=[],service=admin.client("https://test.invalid","public",async(url,req)=>{
+  calls.push({url,method:req.method});
+  if(url.includes("/token?"))return result({access_token:"aal1"});
+  if(url.endsWith("moti_pilot_owner_ready"))return result(true);
+  if(url.endsWith("/user"))return result({factors:[{id:"ok",status:"verified",factor_type:"totp",friendly_name:"MOTI Admin"},{id:"unfinished",status:"unverified",factor_type:"totp",friendly_name:"MOTI Admin"}]});
+  return result(null);
+ });
+ assert.equal((await service.login("owner@example.invalid","synthetic")).length,1);
+ await assert.rejects(()=>service.enroll(),/Ya existe un autenticador verificado/);
+ assert.ok(!calls.some(c=>c.method==="DELETE"||c.url.endsWith("/factors")));
+});
+test("MFA invalid codes produce a recovery instruction and never authorize the panel",async()=>{
+ const calls=[],service=admin.client("https://test.invalid","public",async(url,req)=>{
+  calls.push(url);
+  if(url.includes("/token?"))return result({access_token:"aal1"});
+  if(url.endsWith("moti_pilot_owner_ready"))return result(true);
+  if(url.endsWith("/user"))return result({factors:[{id:"f",factor_type:"totp",status:"verified"}]});
+  if(url.endsWith("/challenge"))return result({id:"c"});
+  if(url.endsWith("/verify"))return {ok:false,status:422,json:async()=>({error_code:"mfa_verification_failed",msg:"Sensitive server error is not rendered"})};
+  return result(null);
+ });
+ await service.login("owner@example.invalid","synthetic");
+ await assert.rejects(()=>service.verify("f","123456"),/El código no coincide/);
+ assert.ok(!calls.some(u=>u.endsWith("moti_pilot_summary")));
+});

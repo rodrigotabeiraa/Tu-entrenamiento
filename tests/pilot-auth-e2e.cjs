@@ -48,8 +48,13 @@ function totp(secret){const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";let acc=
  assert.equal(loginResult.ok,true,"actual new password login");
  const svc=GymPilotAdmin.client(base,"public",fetcher);
  assert.equal((await svc.login(owner.email,updatedPass)).length,0);
+ const abandoned=await svc.enroll();
+ assert.ok(abandoned.id&&abandoned.secret);
+ await svc.logout();
+ assert.equal((await svc.login(owner.email,updatedPass)).length,0);
  const factor=await svc.enroll();
- assert.ok(factor.id&&factor.secret);
+ assert.ok(factor.id&&factor.secret&&factor.id!==abandoned.id);
+ const abandonedExists=await db.query("select count(*)::int as n from auth.mfa_factors where id=$1",[abandoned.id]);assert.equal(abandonedExists.rows[0].n,0);
  const summary=await svc.verify(factor.id,totp(factor.secret));
  assert.equal(summary.athletes,3);assert.equal(summary.coaches,1);assert.equal(summary.open_reports,0);assert.equal(summary.routine_assignments,1);
  assert.equal(await ok(rpc(at,"moti_pilot_reporting_ready"),"verified owner ready"),true);
@@ -68,6 +73,7 @@ function totp(secret){const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";let acc=
  const s=await db.query("select s.aal::text as aal, f.status::text as status, f.factor_type::text as type from auth.sessions s join auth.mfa_factors f on f.id=s.factor_id where s.user_id=$1 and s.aal='aal2'",[owner.id]);assert.ok(s.rows.some(r=>r.aal==="aal2"&&r.status==="verified"&&r.type==="totp"),"real auth factor association");
  await svc.logout();await assert.rejects(()=>svc.summary(),/Inicia sesión/);
  const ownerAgain=GymPilotAdmin.client(base,"public",fetcher);const factors=await ownerAgain.login(owner.email,updatedPass);assert.equal(factors.length,1);
+ await assert.rejects(()=>ownerAgain.enroll(),/Ya existe un autenticador verificado/);
  // A new challenge for the same factor must use a fresh TOTP period if replay protection applies.
  const remain=30000-(Date.now()%30000);await new Promise(r=>setTimeout(r,remain+1200));
  await ownerAgain.verify(factors[0].id,totp(factor.secret));
