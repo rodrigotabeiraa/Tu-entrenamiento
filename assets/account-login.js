@@ -57,6 +57,34 @@ async function requestGymUsernameSession(base, key, username, password) {
   return {data:null,error:{message:"No se pudo ingresar con usuario. Puedes intentarlo con tu correo."}};
 }
 
+// A valid Auth login is not necessarily a sports account. Check the caller's
+// own server-authorized profile *before* saving a sports session. In particular,
+// a platform-owner password-only session must not be stored by this client.
+async function gymSportsProfileAccess(base,key,session,fetcher=fetch) {
+  if(!session?.access_token||typeof session.user?.id!=="string"||!session.user.id)
+    return {ok:false,code:"gym_sports_access_unavailable"};
+  try {
+    const params=new URLSearchParams({select:"id,role",id:"eq."+session.user.id});
+    const response=await fetcher(base+"/rest/v1/gym_profiles?"+params,{
+      method:"GET",cache:"no-store",headers:{apikey:key,Authorization:"Bearer "+session.access_token}
+    });
+    if(!response.ok)return {ok:false,code:"gym_sports_access_unavailable"};
+    const rows=await response.json();
+    if(!Array.isArray(rows))return {ok:false,code:"gym_sports_access_unavailable"};
+    if(rows.length===1&&rows[0]?.id===session.user.id&&["athlete","coach"].includes(rows[0]?.role))return {ok:true};
+    return {ok:false,code:"gym_sports_profile_required"};
+  }catch{return {ok:false,code:"gym_sports_access_unavailable"}}
+}
+
+// Revoke only the rejected provisional session, never all sessions of the
+// account (the owner may already have a separate verified Admin session).
+async function gymDiscardAuthSession(base,key,session,fetcher=fetch) {
+  if(!session?.access_token)return;
+  try{await fetcher(base+"/auth/v1/logout?scope=local",{
+    method:"POST",cache:"no-store",headers:{apikey:key,Authorization:"Bearer "+session.access_token}
+  })}catch{}
+}
+
 function gymAccountActions(base,key,getSession,storeUser) {
   async function request(path,method,body) {
     try {

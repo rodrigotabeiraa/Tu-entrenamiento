@@ -477,3 +477,10 @@ html.embedded {scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom,0px)
 .moti-focus-next h5 {font-size:13px;color:var(--moti-sub);margin:2px 0}
 .moti-focus-next .moti-focus-action {border-left-width:1px}
 .moti-focus .moti-coach-footnote {margin:0}
+
+
+/* Public navigation only: authorization remains in the isolated Admin page. */
+.moti-admin-entry {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:44px;padding:11px 13px;color:var(--moti-sub);text-decoration:none;font-size:13px;border:1px solid var(--moti-border);border-radius:10px;background:var(--moti-field)}
+.moti-admin-entry strong {color:var(--moti-accent);font-size:14px}
+.moti-admin-entry:hover,.moti-admin-entry:focus-visible {border-color:var(--moti-accent)}
+#authGate>.moti-admin-entry {margin-top:14px}
