@@ -83,6 +83,11 @@ const GymPilotAdmin=(()=>{
   return {login,enroll,verify,logout,beginSetup,setPassword,recover,summary:()=>rpc("moti_pilot_summary",{}),inbox:page_offset=>rpc("moti_pilot_inbox",{page_offset}),respond:(report_id,new_status,reply)=>rpc("moti_pilot_respond",{report_id,new_status,reply})};
  }
  const metrics=[["athletes","Atletas habilitados"],["coaches","Entrenadores habilitados"],["new_accounts_7d","Altas · 7 días"],["active_7d","Actividad detectada · 7 días"],["routine_assignments","Rutinas asignadas"],["session_records_7d","Registros de sesión · 7 días"],["open_reports","Reportes abiertos"]];
+ function senderLabel(row){
+  const role=row.sender_role==="coach"?"Entrenador":row.sender_role==="athlete"?"Atleta":"Cuenta anterior";
+  const name=typeof row.sender_name==="string"?row.sender_name.trim():"";
+  return name?name+" · "+role:role+" · Nombre no compartido o no disponible";
+ }
  function start(doc=document,service=client(URL_BASE,PUBLIC_KEY),setupToken=null){
   const el=id=>doc.getElementById(id),login=el("adminLogin"),factor=el("adminFactor"),panel=el("adminPanel"),setup=el("adminSetup"),logoutButton=el("adminLogout"),status=el("adminStatus");
   let epoch=0,offset=0,busy=false,enrolled=false;
@@ -106,7 +111,8 @@ const GymPilotAdmin=(()=>{
    for(const row of items){
     const article=doc.createElement("article");article.className="report";target.append(article);
     GymFeedback.textNode(article,"h3",GymFeedback.categories[row.category]||"Reporte");
-    GymFeedback.textNode(article,"small",(row.sender_role==="coach"?"Entrenador":row.sender_role==="athlete"?"Atleta":"Cuenta anterior")+" · "+new Date(row.created_at).toLocaleString("es-UY")+" · versión "+row.app_build);
+    GymFeedback.textNode(article,"strong",senderLabel(row),"report-sender");
+    GymFeedback.textNode(article,"small",new Date(row.created_at).toLocaleString("es-UY")+" · versión "+row.app_build);
     GymFeedback.textNode(article,"p",row.description,"description");
     const form=doc.createElement("form");article.append(form);
     const stateLabel=GymFeedback.textNode(form,"label","Estado"),select=doc.createElement("select");stateLabel.append(select);
@@ -199,5 +205,5 @@ const GymPilotAdmin=(()=>{
    service.beginSetup(setupToken).then(()=>{if(epoch===current){screen("setup");say("Elige tu contraseña personal.")}}).catch(()=>{if(epoch===current)say("El enlace no es válido para esta cuenta. Solicita uno nuevo.")}).finally(()=>{if(epoch===current)busy=false});
   }
  }
- return {client,start,metrics};
+ return {client,start,metrics,senderLabel};
 })();

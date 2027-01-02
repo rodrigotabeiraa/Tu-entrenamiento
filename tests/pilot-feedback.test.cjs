@@ -127,3 +127,30 @@ test("MFA invalid codes produce a recovery instruction and never authorize the p
  await assert.rejects(()=>service.verify("f","123456"),/El código no coincide/);
  assert.ok(!calls.some(u=>u.endsWith("moti_pilot_summary")));
 });
+
+test("named feedback requires explicit true, never sends a profile name or user identifier, and keeps anonymous legacy compatibility",async()=>{
+ const calls=[],uid="fixture-athlete";
+ const api=feedback.api({auth:{getSession:async()=>({data:{session:{user:{id:uid},access_token:"fixture-token"}}})}},"https://test.invalid","public",uid,()=>true,async(url,options)=>{calls.push({url,options});return result("request")});
+ for(const choice of [undefined,false,"true",true])await api.submit("question","Synthetic support request","request",choice);
+ assert.deepEqual(calls.map(c=>c.url.split("/").at(-1)),["moti_pilot_submit","moti_pilot_submit","moti_pilot_submit","moti_pilot_submit_named"]);
+ for(const c of calls)assert.deepEqual(Object.keys(JSON.parse(c.options.body)).sort(),["build_number","report_category","report_description","request_id"]);
+ assert.ok(calls.every(c=>c.options.headers.Authorization==="Bearer fixture-token"));
+});
+test("feedback has an unchecked per-message name consent, includes the choice in retry identity and disables it during submission",()=>{
+ const src=fs.readFileSync(path.join(root,"assets/moti-feedback.js"),"utf8");
+ assert.match(src,/<input type="checkbox" name="shareName">/);
+ assert.doesNotMatch(src,/<input[^>]*name="shareName"[^>]*checked/);
+ assert.match(src,/Compartir mi nombre de perfil con MOTI Admin/);
+ assert.match(src,/JSON\.stringify\(\{\.\.\.input,shareName\}\)/);
+ assert.match(src,/shareName\.disabled=true/);assert.match(src,/shareName\.disabled=false/);
+ assert.match(src,/pending\.id,shareName\)/);
+});
+test("Admin labels only server-provided profile names and handles legacy or deleted profiles without identity inference",()=>{
+ assert.equal(admin.senderLabel({sender_name:"  Nombre de prueba  ",sender_role:"athlete"}),"Nombre de prueba · Atleta");
+ assert.equal(admin.senderLabel({sender_name:"Profe de prueba",sender_role:"coach"}),"Profe de prueba · Entrenador");
+ assert.equal(admin.senderLabel({sender_role:"athlete",description:"Soy una persona"}),"Atleta · Nombre no compartido o no disponible");
+ assert.equal(admin.senderLabel({sender_role:"unknown",sender_name:null}),"Cuenta anterior · Nombre no compartido o no disponible");
+ assert.equal(admin.senderLabel({sender_role:"athlete",sender_name:"<img src=x>"}),"<img src=x> · Atleta");
+ const src=fs.readFileSync(path.join(root,"assets/moti-admin.js"),"utf8");
+ assert.match(src,/GymFeedback\.textNode\(article,"strong",senderLabel\(row\),"report-sender"\)/);
+});

@@ -10,7 +10,8 @@ const roles={'athlete-token':'athlete','coach-token':'coach','owner-aal1':'owner
  // Optional local Chromium package, installed outside this repository.
  const packed=process.env.MOTI_CHROMIUM_MODULE?require(process.env.MOTI_CHROMIUM_MODULE):null;
  const browser=await chromium.launch({executablePath:packed?await packed.executablePath():process.env.MOTI_CHROME_PATH,headless:true,args:packed?packed.args.filter(a=>a!=='--single-process'):['--no-sandbox']});
- const calls=[],errors=[];
+ const calls=[],errors=[],reports=[{id:'legacy-fixture',category:'question',description:'Synthetic legacy feedback',app_build:2026122923,created_at:'2026-12-30T12:00:00Z',status:'pending',response:null,sender_role:'athlete',sender_name:null,share_sender_name:false,sender:'athlete'}];
+ const senderName='Atleta ficticio <b>texto</b>';
  try{
  const context=await browser.newContext({viewport:{width:390,height:844},timezoneId:'America/Montevideo'});
  context.on('page',page=>page.on('pageerror',e=>errors.push(e.message)));
@@ -37,7 +38,7 @@ const roles={'athlete-token':'athlete','coach-token':'coach','owner-aal1':'owner
   if(p.endsWith('/auth/v1/user'))return role?reply(userFor(role)):reply({},401);
   if(p.endsWith('/gym_profiles')){
    if(!role||role==='owner')return reply([]);
-   const own={id:role+'-fixture',role:role==='coach'?'coach':'athlete',display_name:role==='coach'?'Entrenador ficticio':'Atleta ficticio',legacy_key:null,is_active:true,session_count:3};
+   const own={id:role+'-fixture',role:role==='coach'?'coach':'athlete',display_name:role==='coach'?'Entrenador ficticio':senderName,legacy_key:null,is_active:true,session_count:3};
    return reply(req.headers().accept?.includes('object+json')?own:[own]);
   }
   if(p.endsWith('/gym_routines'))return reply([]);
@@ -46,7 +47,23 @@ const roles={'athlete-token':'athlete','coach-token':'coach','owner-aal1':'owner
   if(p.endsWith('/factors/totp-fixture/challenge'))return reply({id:'challenge-fixture'});
   if(p.endsWith('/factors/totp-fixture/verify'))return body?.code==='123456'&&role==='owner'?reply({access_token:'owner-aal2'}):reply({error_code:'mfa_verification_failed'},422);
   if(p.endsWith('/moti_pilot_summary'))return auth==='owner-aal2'?reply({athletes:2,coaches:1,new_accounts_7d:2,active_7d:2,routine_assignments:2,session_records_7d:5,open_reports:0}):reply({},403);
-  if(p.endsWith('/moti_pilot_inbox'))return auth==='owner-aal2'?reply([]):reply({},403);
+  if(p.endsWith('/moti_pilot_reporting_ready'))return reply(role==='athlete'||role==='coach');
+  if(p.endsWith('/moti_pilot_my_reports'))return role==='athlete'||role==='coach'?reply(reports.filter(r=>r.sender===role).map(({sender_name,sender_role,sender,...rest})=>rest)):reply({},403);
+  if(p.endsWith('/moti_pilot_submit')||p.endsWith('/moti_pilot_submit_named')){
+   if(role!=='athlete'&&role!=='coach')return reply({},403);
+   assert.deepEqual(Object.keys(body).sort(),['build_number','report_category','report_description','request_id']);
+   const existing=reports.find(r=>r.id===body.request_id&&r.sender===role);
+   if(!existing){
+    const share=p.endsWith('/moti_pilot_submit_named');
+    reports.unshift({id:body.request_id,category:body.report_category,description:body.report_description,app_build:body.build_number,created_at:new Date().toISOString(),status:'pending',response:null,sender:role,sender_role:role,sender_name:share?(role==='coach'?'Entrenador ficticio':senderName):null,share_sender_name:share});
+   }
+   return reply(body.request_id);
+  }
+  if(p.endsWith('/moti_pilot_inbox'))return auth==='owner-aal2'?reply(reports.map(({sender,share_sender_name,...r})=>r)):reply({},403);
+  if(p.endsWith('/moti_pilot_respond')&&auth==='owner-aal2'){
+   const r=reports.find(r=>r.id===body.report_id);if(!r)return reply({},404);
+   r.status=body.new_status;r.response=body.reply;return reply(true);
+  }
   if(method==='GET'&&p.startsWith('/rest/v1/'))return reply([]);
   return reply({},403);
  });
@@ -107,16 +124,46 @@ const roles={'athlete-token':'athlete','coach-token':'coach','owner-aal1':'owner
  assert.equal(JSON.parse(await stored(page)).user.id,'athlete-fixture');
  await page.locator('[data-moti-nav=profile]').click();await page.locator('#athleteProfileMenu .moti-admin-entry').waitFor({state:'visible'});
  await overflow(page);
+ const support=page.locator('#athleteProfileMenu .moti-feedback');
+ await support.locator('summary').click();
+ const consent=support.locator('input[name=shareName]');
+ await consent.waitFor({state:'visible'});assert.equal(await consent.isChecked(),false);
+ for(const width of [320,390]){await page.setViewportSize({width,height:844});await overflow(page)}
+ const sendSupport=async(message,named)=>{
+  await support.locator('select[name=category]').selectOption('question');
+  await support.locator('textarea[name=description]').fill(message);
+  if(named)await consent.check();else await consent.uncheck();
+  await support.locator('button[type=submit]').click();
+  await support.locator('[data-feedback-list]').getByText(message,{exact:true}).waitFor();
+  assert.equal(await consent.isChecked(),false,'consent must reset after each successful report');
+ };
+ await sendSupport('Synthetic anonymous feedback',false);
+ await sendSupport('Synthetic named feedback',true);
+ assert.equal(reports.find(r=>r.description==='Synthetic anonymous feedback').sender_name,null);
+ assert.equal(reports.find(r=>r.description==='Synthetic named feedback').sender_name,senderName);
+ assert.ok(await support.locator('[data-feedback-list]').getByText('Compartiste tu nombre de perfil',{exact:true}).isVisible());
  const [adminTab]=await Promise.all([context.waitForEvent('page'),page.locator('#athleteProfileMenu .moti-admin-entry').click()]);
  await adminTab.waitForURL(origin+'/moti-admin.html');await adminLogin(adminTab,'owner@example.invalid');await adminTab.locator('#adminFactor').waitFor({state:'visible'});
  await adminTab.locator('#adminCode').fill('123456');await adminTab.locator('#adminVerify').click();
  await adminTab.locator('#adminPanel').waitFor({state:'visible'});
+ const named=adminTab.locator('#adminReports .report').filter({hasText:'Synthetic named feedback'});
+ const anonymous=adminTab.locator('#adminReports .report').filter({hasText:'Synthetic anonymous feedback'});
+ const legacy=adminTab.locator('#adminReports .report').filter({hasText:'Synthetic legacy feedback'});
+ await named.waitFor({state:'visible'});
+ assert.equal(await named.locator('.report-sender').innerText(),senderName+' · Atleta');
+ assert.equal(await named.locator('.report-sender b').count(),0,'a profile name is text, not HTML');
+ assert.match(await anonymous.locator('.report-sender').innerText(),/Nombre no compartido/);
+ assert.match(await legacy.locator('.report-sender').innerText(),/Nombre no compartido/);
+ for(const width of [320,390]){await adminTab.setViewportSize({width,height:844});await overflow(adminTab)}
+ await named.locator('select').selectOption('resolved');await named.locator('textarea').fill('Respuesta sintética a tu consulta.');
+ await named.locator('button').click();await adminTab.getByText('Respuesta guardada.',{exact:true}).waitFor();
+ await support.locator('[data-feedback-refresh]').click();await support.locator('[data-feedback-list]').getByText('Respuesta sintética a tu consulta.',{exact:true}).waitFor();
  assert.equal(JSON.parse(await stored(page)).user.id,'athlete-fixture');assert.equal(JSON.parse(await stored(adminTab)).user.id,'athlete-fixture');
  await adminTab.locator('#adminLogout').click();await adminTab.locator('#adminLogin').waitFor({state:'visible'});
  assert.equal(JSON.parse(await stored(page)).user.id,'athlete-fixture');
  assert.ok(!calls.some(c=>c.path.endsWith('/logout')&&c.auth.startsWith('owner')&&c.query!=='?scope=local'));
  assert.equal(errors.length,0,errors.join('\n'));
- console.log(JSON.stringify({checks:['main login navigation 320/390','owner rejected by sports form without persisted credentials','athlete rejected by admin','wrong TOTP rejected','AAL2 verified','admin return','temporary password gate','coach iframe','athlete alias','profile opens admin in separate tab','athlete session preserved when admin closes','no JS errors'],mockRequests:calls.length,errors}));
+ console.log(JSON.stringify({checks:['main login navigation 320/390','owner rejected by sports form without persisted credentials','athlete rejected by admin','wrong TOTP rejected','AAL2 verified','admin return','temporary password gate','coach iframe','athlete alias','profile opens admin in separate tab','athlete session preserved when admin closes','anonymous and named feedback','legacy report not identified','profile name escaped','admin reply delivered','no JS errors'],mockRequests:calls.length,errors}));
  await context.close();
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
