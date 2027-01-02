@@ -484,3 +484,6 @@ html.embedded {scroll-padding-bottom:calc(86px + env(safe-area-inset-bottom,0px)
 .moti-admin-entry strong {color:var(--moti-accent);font-size:14px}
 .moti-admin-entry:hover,.moti-admin-entry:focus-visible {border-color:var(--moti-accent)}
 #authGate>.moti-admin-entry {margin-top:14px}
+
+.moti-feedback .moti-feedback-consent {display:flex;align-items:flex-start;gap:10px;line-height:1.4;cursor:pointer;padding:5px 0}
+.moti-feedback .moti-feedback-consent input {width:20px;height:20px;min-height:20px;flex:none;accent-color:var(--moti-accent,#f36d72);margin:1px 0 0}
