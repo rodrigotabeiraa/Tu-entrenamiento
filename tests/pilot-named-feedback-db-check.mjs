@@ -56,7 +56,7 @@ try{
  await identity(1);await send(1);
  await identity(4,"aal2");await one("select public.moti_pilot_respond($1,'resolved','Respuesta anterior')",[rid(1)]);
  await db.exec("reset role");
- await db.exec(fs.readFileSync(path.join(root,"supabase/migrations/20270102130000_moti_feedback_sender_name.sql"),"utf8"));
+ await db.exec(fs.readFileSync(path.join(root,"supabase/migrations/20270102125015_moti_feedback_sender_name.sql"),"utf8"));
  await identity(4,"aal2");const legacy=row(await inbox(),1);assert.equal(legacy.sender_name,null);assert.equal(legacy.response,"Respuesta anterior");assert.equal(legacy.status,"resolved");
  // Legacy API and current named API share the same idempotency and quota.
  await identity(1);assert.equal(await send(1,true),rid(1));assert.equal(row(await mine(),1).share_sender_name,false,"retry must never identify a prior report");
