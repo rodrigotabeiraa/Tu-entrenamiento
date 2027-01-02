@@ -26,6 +26,7 @@ function renderAthleteDashboard(root, profile, email, history, openRoutine, plan
         <section class="dash-card moti-profile-identity"><div class="moti-avatar" aria-hidden="true">${h(String(profile.display_name||"Atleta").slice(0,1).toUpperCase())}</div><div><h3>${h(profile.display_name)}</h3><p class="muted">Tu perfil de atleta</p></div></section>
         <div data-profile-extras class="dashboard home-dashboard"></div>
         <div data-athlete-feedback></div>
+        <a class="moti-admin-entry" href="moti-admin.html" target="_blank" rel="noopener noreferrer"><span>Acceso del propietario</span><strong>MOTI Admin →</strong></a>
         <button class="plain moti-logout" type="button" data-profile-logout>Cerrar sesión</button>
       </section>
       <section id="athleteStart" class="home-dashboard" data-profile-panel="home" aria-label="Inicio"></section>

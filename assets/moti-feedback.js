@@ -1,7 +1,7 @@
 const GymFeedback=(()=>{
  const categories={error:"Error",suggestion:"Sugerencia",question:"Consulta"};
  const statuses={pending:"Pendiente",reviewing:"En revisión",resolved:"Resuelto"};
- const BUILD=2026122924;
+ const BUILD=2026123025;
  function validated(category,description){
   const clean=String(description??"").trim();
   if(!Object.hasOwn(categories,category)||clean.length<10||clean.length>2000)throw Error("Escribe una descripción de 10 a 2000 caracteres.");
